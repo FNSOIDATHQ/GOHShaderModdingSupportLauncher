@@ -653,7 +653,8 @@ internal static class UiSmokeTest
         if (translationPreferences is not { Enabled: false, Language: "", ShowOriginal: false, Provider: ModTranslationProviders.Google } ||
             string.Concat(chunks) != new string('a', 899) + "🙂" + new string('b', 905) || chunks.Any(chunk => char.IsHighSurrogate(chunk[^1])) ||
             !page.GetLogicalDescendants().OfType<CheckBox>().Any(control => control.Name == "subscriptionTranslate" && control.IsChecked != true) ||
-            !page.GetLogicalDescendants().OfType<ComboBox>().Any(control => control.Name == "subscriptionTranslationProvider" && control.SelectedIndex == 0 && control.ItemCount == 2) ||
+            !page.GetLogicalDescendants().OfType<ComboBox>().Any(control => control.Name == "subscriptionTranslationProvider" && control.SelectedIndex == 0 &&
+                control.Items.OfType<ComboBoxItem>().Any(item => Equals(item.Tag, ModTranslationProviders.MyMemory) && Equals(item.Content, "MyMemory"))) ||
             !page.GetLogicalDescendants().OfType<ComboBox>().Any(control => control.Name == "subscriptionTranslationLanguage" && control.SelectedIndex == 0) ||
             !page.GetLogicalDescendants().OfType<ComboBox>().Any(control => control.Name == "subscriptionTranslationDisplay" && !control.IsEnabled))
             throw new InvalidOperationException("Subscription translation controls, defaults, Unicode chunks or source-generated preferences failed.");

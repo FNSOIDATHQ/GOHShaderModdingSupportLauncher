@@ -787,14 +787,15 @@ Manual changes outside mods cannot be undone here.</value></data>
   <data name="MS_TranslationSettingsInvalid" xml:space="preserve"><value>Translation preferences could not be read. Automatic translation is off.</value></data>
   <data name="MS_TranslationSettingsFailed" xml:space="preserve"><value>Translation preferences could not be saved.</value></data>
   <data name="MS_TranslationDocument" xml:space="preserve"><value>Current text translation</value></data>
-  <data name="MS_StatusPhase_Translation" xml:space="preserve"><value>Google translation</value></data>
+  <data name="MS_StatusPhase_Translation" xml:space="preserve"><value>Translation</value></data>
   <data name="MS_TranslationProgress" xml:space="preserve"><value>Translating {0}/{1} text parts</value></data>
-  <data name="MS_TranslationCompleted" xml:space="preserve"><value>Google translation complete</value></data>
+  <data name="MS_TranslationCompleted" xml:space="preserve"><value>Translation complete</value></data>
   <data name="MS_TranslationFallback" xml:space="preserve"><value>{0} text parts kept in the original language</value></data>
   <data name="MS_TranslationError_Unavailable" xml:space="preserve"><value>The translation service is unavailable.</value></data>
   <data name="MS_TranslationError_Offline" xml:space="preserve"><value>The translation service could not be reached.</value></data>
   <data name="MS_TranslationError_Timeout" xml:space="preserve"><value>The translation request timed out.</value></data>
-  <data name="MS_TranslationError_RateLimited" xml:space="preserve"><value>Google has temporarily limited translation requests. Retry later.</value></data>
+  <data name="MS_TranslationError_RateLimited" xml:space="preserve"><value>The provider has temporarily limited translation requests. Retry later.</value></data>
+  <data name="MS_TranslationError_QuotaExceeded" xml:space="preserve"><value>MyMemory’s daily anonymous translation quota has been reached. Try again after the quota resets.</value></data>
   <data name="MS_TranslationError_InvalidResponse" xml:space="preserve"><value>The translation response was invalid.</value></data>
   <data name="MS_TranslationError_TooLarge" xml:space="preserve"><value>This text exceeds the automatic translation limit.</value></data>
   <data name="Navigation_Expand" xml:space="preserve"><value>Expand navigation</value></data>

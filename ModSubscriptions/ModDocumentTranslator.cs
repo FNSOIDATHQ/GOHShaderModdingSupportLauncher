@@ -60,7 +60,7 @@ internal sealed partial class ModDocumentTranslator(IModTextTranslator translato
         bool stopped = false;
         if (batchTranslator is not null)
         {
-            var pending = Texts(document.Blocks).SelectMany(UnprotectedParts).SelectMany(text => Chunks(text, translator.Capabilities.ChunkLength)).Select(text => text.Trim())
+            var pending = Texts(document.Blocks).SelectMany(UnprotectedParts).SelectMany(ProviderChunks).Select(text => text.Trim())
                 .Where(text => text.Any(char.IsLetter)).Distinct(StringComparer.Ordinal).Take(4097).ToArray();
             if (pending.Length > 4096) throw new ModTranslationException(ModTranslationError.TooLarge);
             try
@@ -89,7 +89,7 @@ internal sealed partial class ModDocumentTranslator(IModTextTranslator translato
                 int offset = 0;
                 async Task AppendText(string source)
                 {
-                    foreach (string chunk in Chunks(source, translator.Capabilities.ChunkLength))
+                    foreach (string chunk in ProviderChunks(source))
                     {
                         timeout.Token.ThrowIfCancellationRequested();
                         string trimmed = chunk.Trim();
@@ -157,8 +157,11 @@ internal sealed partial class ModDocumentTranslator(IModTextTranslator translato
         return result;
     }
 
+    internal IEnumerable<string> ProviderChunks(string text) =>
+        Chunks(text, translator.Capabilities.ChunkLength, translator.Capabilities.MaxUtf8Bytes);
+
     // Prefer paragraph/sentence/word boundaries, leaving whitespace and UTF-16 pairs intact.
-    internal static IEnumerable<string> Chunks(string text, int limit = 700)
+    internal static IEnumerable<string> Chunks(string text, int limit = 700, int? maxUtf8Bytes = null)
     {
         if (limit < 2) throw new ArgumentOutOfRangeException(nameof(limit));
         int start = 0;
@@ -172,15 +175,31 @@ internal sealed partial class ModDocumentTranslator(IModTextTranslator translato
             int end = Math.Min(text.Length, start + limit);
             int newline = text.AsSpan(start, end - start).IndexOfAny('\r', '\n');
             if (newline >= 0) end = start + newline;
-            else if (end < text.Length)
+            if (maxUtf8Bytes is { } bytes)
+                end = start + Utf8PrefixLength(text.AsSpan(start, end - start), bytes);
+            if (end < text.Length && (newline < 0 || end < start + newline))
             {
+                int halfway = start + (end - start) / 2;
                 int boundary = end;
-                while (boundary > start + limit / 2 && !char.IsWhiteSpace(text[boundary - 1]) && text[boundary - 1] is not ('.' or '!' or '?' or '。' or '！' or '？')) boundary--;
-                if (boundary > start + limit / 2) end = boundary;
+                while (boundary > halfway && !char.IsWhiteSpace(text[boundary - 1]) && text[boundary - 1] is not ('.' or '!' or '?' or '。' or '！' or '？')) boundary--;
+                if (boundary > halfway) end = boundary;
                 if (char.IsHighSurrogate(text[end - 1])) end--;
             }
             yield return text[start..end]; start = end;
         }
+    }
+
+    private static int Utf8PrefixLength(ReadOnlySpan<char> text, int maxBytes)
+    {
+        if (maxBytes < 4) throw new ArgumentOutOfRangeException(nameof(maxBytes));
+        int length = 0;
+        foreach (Rune rune in text.EnumerateRunes())
+        {
+            if (rune.Utf8SequenceLength > maxBytes) break;
+            maxBytes -= rune.Utf8SequenceLength;
+            length += rune.Utf16SequenceLength;
+        }
+        return length;
     }
 
     private static IEnumerable<string> Texts(IEnumerable<ModContentBlock> blocks)

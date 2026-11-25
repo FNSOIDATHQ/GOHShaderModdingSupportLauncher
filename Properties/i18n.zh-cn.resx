@@ -787,14 +787,15 @@
   <data name="MS_TranslationSettingsInvalid" xml:space="preserve"><value>无法读取翻译设置，自动翻译已关闭。</value></data>
   <data name="MS_TranslationSettingsFailed" xml:space="preserve"><value>无法保存翻译设置。</value></data>
   <data name="MS_TranslationDocument" xml:space="preserve"><value>当前正文翻译</value></data>
-  <data name="MS_StatusPhase_Translation" xml:space="preserve"><value>Google 翻译</value></data>
+  <data name="MS_StatusPhase_Translation" xml:space="preserve"><value>翻译</value></data>
   <data name="MS_TranslationProgress" xml:space="preserve"><value>正在翻译 {0}/{1} 段文字</value></data>
-  <data name="MS_TranslationCompleted" xml:space="preserve"><value>Google 翻译完成</value></data>
+  <data name="MS_TranslationCompleted" xml:space="preserve"><value>翻译完成</value></data>
   <data name="MS_TranslationFallback" xml:space="preserve"><value>{0} 段文字保留原文</value></data>
   <data name="MS_TranslationError_Unavailable" xml:space="preserve"><value>翻译服务暂不可用。</value></data>
   <data name="MS_TranslationError_Offline" xml:space="preserve"><value>无法连接翻译服务。</value></data>
   <data name="MS_TranslationError_Timeout" xml:space="preserve"><value>翻译请求超时。</value></data>
-  <data name="MS_TranslationError_RateLimited" xml:space="preserve"><value>Google 已临时限制翻译请求，请稍后重试。</value></data>
+  <data name="MS_TranslationError_RateLimited" xml:space="preserve"><value>翻译服务已临时限制请求，请稍后重试。</value></data>
+  <data name="MS_TranslationError_QuotaExceeded" xml:space="preserve"><value>MyMemory 的每日匿名翻译额度已用完，请在额度恢复后重试。</value></data>
   <data name="MS_TranslationError_InvalidResponse" xml:space="preserve"><value>翻译响应格式无效。</value></data>
   <data name="MS_TranslationError_TooLarge" xml:space="preserve"><value>当前正文超出自动翻译上限。</value></data>
   <data name="Navigation_Expand" xml:space="preserve"><value>展开导航栏</value></data>

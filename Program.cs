@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Win32;
+using GOHShaderModdingSupportLauncher.ModSubscriptions;
 
 namespace GOHShaderModdingSupportLauncher;
 
@@ -16,6 +17,7 @@ internal static class Program
             arg.Equals("--check-launcher-update", StringComparison.OrdinalIgnoreCase) ||
             arg.Equals("--check-google-translation", StringComparison.OrdinalIgnoreCase) ||
             arg.Equals("--check-transmart-translation", StringComparison.OrdinalIgnoreCase) ||
+            arg.Equals("--check-mymemory-translation", StringComparison.OrdinalIgnoreCase) ||
             arg.Equals("--check-moddb-images", StringComparison.OrdinalIgnoreCase));
         AppDiagnostics.Initialize();
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
@@ -37,9 +39,11 @@ internal static class Program
         if (Array.Exists(args, arg => arg.Equals("--check-launcher-update", StringComparison.OrdinalIgnoreCase)))
             return LauncherUpdateDiagnostics.RunAsync().GetAwaiter().GetResult();
         if (Array.Exists(args, arg => arg.Equals("--check-transmart-translation", StringComparison.OrdinalIgnoreCase)))
-            return ModSourceDiagnostics.RunTranslationAsync(tranSmart: true).GetAwaiter().GetResult();
+            return ModSourceDiagnostics.RunTranslationAsync(ModTranslationProviders.TranSmart).GetAwaiter().GetResult();
+        if (Array.Exists(args, arg => arg.Equals("--check-mymemory-translation", StringComparison.OrdinalIgnoreCase)))
+            return ModSourceDiagnostics.RunTranslationAsync(ModTranslationProviders.MyMemory).GetAwaiter().GetResult();
         if (Array.Exists(args, arg => arg.Equals("--check-google-translation", StringComparison.OrdinalIgnoreCase)))
-            return ModSourceDiagnostics.RunTranslationAsync().GetAwaiter().GetResult();
+            return ModSourceDiagnostics.RunTranslationAsync(ModTranslationProviders.Google).GetAwaiter().GetResult();
         if (Array.Exists(args, arg => arg.Equals("--check-moddb", StringComparison.OrdinalIgnoreCase)))
             return ModSourceDiagnostics.RunAsync().GetAwaiter().GetResult();
         NativeBundle.Initialize();

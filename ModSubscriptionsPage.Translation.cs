@@ -37,7 +37,11 @@ public sealed partial class ModSubscriptionsPage
         var controls = Row(); controls.HorizontalAlignment = HorizontalAlignment.Center;
         translateToggle = new CheckBox { Name = "subscriptionTranslate", Content = T("AutoTranslate"), VerticalAlignment = VerticalAlignment.Center };
         translationProvider = new ComboBox { Name = "subscriptionTranslationProvider", Width = 160,
-            ItemsSource = new[] { "Google", T("TranslationProviderTranSmart") } };
+            ItemsSource = new ComboBoxItem[] {
+                new() { Content = "Google", Tag = ModTranslationProviders.Google },
+                new() { Content = T("TranslationProviderTranSmart"), Tag = ModTranslationProviders.TranSmart },
+                new() { Content = "MyMemory", Tag = ModTranslationProviders.MyMemory }
+            } };
         Avalonia.Automation.AutomationProperties.SetName(translationProvider, T("TranslationProvider"));
         ToolTip.SetTip(translationProvider, T("TranslationProvider"));
         translationLanguage = new ComboBox { Name = "subscriptionTranslationLanguage", Width = 138,
@@ -59,7 +63,8 @@ public sealed partial class ModSubscriptionsPage
     {
         updatingTranslationControls = true;
         translateToggle.IsChecked = translationPreferences.Enabled;
-        translationProvider.SelectedIndex = translationPreferences.Provider == ModTranslationProviders.TranSmart ? 1 : 0;
+        translationProvider.SelectedItem = translationProvider.Items.OfType<ComboBoxItem>()
+            .First(item => Equals(item.Tag, translationPreferences.Provider));
         int index = 0;
         foreach (var item in translationLanguage.Items.Cast<ComboBoxItem>())
         {
@@ -93,7 +98,7 @@ public sealed partial class ModSubscriptionsPage
         translationPreferenceRevision++;
         SaveReadingPosition();
         var value = new ModTranslationSettings { Enabled = translateToggle.IsChecked == true,
-            Provider = translationProvider.SelectedIndex == 1 ? ModTranslationProviders.TranSmart : ModTranslationProviders.Google,
+            Provider = translationProvider.SelectedItem is ComboBoxItem { Tag: string id } ? id : currentTranslationProvider,
             Language = translationLanguage.SelectedIndex > 0 ? ModTranslationSettings.Languages[translationLanguage.SelectedIndex - 1] : "",
             ShowOriginal = translationDisplay.SelectedIndex == 1 };
         SelectTranslationProvider(value.Provider);

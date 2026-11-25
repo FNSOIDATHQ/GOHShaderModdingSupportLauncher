@@ -19,6 +19,7 @@ internal abstract class ModBatchTextTranslator : IModBatchTextTranslator, IModTr
     private readonly HttpClient client;
     private readonly SemaphoreSlim gate = new(1, 1);
     private DateTimeOffset nextRequest, limitedUntil;
+    private ModTranslationError limitReason;
     public abstract string Provider { get; }
     public abstract ModTranslationCapabilities Capabilities { get; }
     protected abstract HttpRequestMessage CreateRequest(IReadOnlyList<string> texts, string language);
@@ -48,7 +49,8 @@ internal abstract class ModBatchTextTranslator : IModBatchTextTranslator, IModTr
         long generation;
         lock (cacheGate) generation = cacheGeneration;
         if (!Capabilities.SupportsLanguage(language)) throw new ModTranslationException(ModTranslationError.UnsupportedLanguage);
-        if (texts.Count > 4096 || texts.Any(text => string.IsNullOrWhiteSpace(text) || text.Length > Capabilities.ChunkLength))
+        if (texts.Count > 4096 || texts.Any(text => string.IsNullOrWhiteSpace(text) || text.Length > Capabilities.ChunkLength ||
+            Capabilities.MaxUtf8Bytes is { } maxBytes && Encoding.UTF8.GetByteCount(text) > maxBytes))
             throw new ModTranslationException(ModTranslationError.TooLarge);
         await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
@@ -109,7 +111,8 @@ internal abstract class ModBatchTextTranslator : IModBatchTextTranslator, IModTr
 
     private async Task<string[]> RequestAsync(IReadOnlyList<string> texts, string language, CancellationToken token)
     {
-        if (limitedUntil > DateTimeOffset.UtcNow) throw new ModTranslationException(ModTranslationError.RateLimited, limitedUntil);
+        if (limitedUntil > DateTimeOffset.UtcNow)
+            throw new ModTranslationException(limitReason, limitReason == ModTranslationError.QuotaExceeded ? null : limitedUntil);
         for (int attempt = 0; ; attempt++)
         {
             TimeSpan delay = nextRequest - DateTimeOffset.UtcNow;
@@ -124,6 +127,7 @@ internal abstract class ModBatchTextTranslator : IModBatchTextTranslator, IModTr
                 nextRequest = DateTimeOffset.UtcNow.AddMilliseconds(1000);
                 if (response.StatusCode == HttpStatusCode.TooManyRequests || response.StatusCode == HttpStatusCode.ServiceUnavailable && response.Headers.RetryAfter is not null)
                 {
+                    limitReason = ModTranslationError.RateLimited;
                     limitedUntil = response.Headers.RetryAfter?.Date ?? DateTimeOffset.UtcNow.Add(response.Headers.RetryAfter?.Delta ?? TimeSpan.FromMinutes(1));
                     if (limitedUntil < DateTimeOffset.UtcNow.AddSeconds(1)) limitedUntil = DateTimeOffset.UtcNow.AddSeconds(1);
                     // A brief server-specified pause can recover in this operation. Longer
@@ -149,6 +153,13 @@ internal abstract class ModBatchTextTranslator : IModBatchTextTranslator, IModTr
                 token.ThrowIfCancellationRequested();
                 using var json = JsonDocument.Parse(bytes.ToArray(), new JsonDocumentOptions { MaxDepth = 16 });
                 return ParseResponse(json.RootElement, texts, language);
+            }
+            catch (ModTranslationException ex) when (ex.Error is ModTranslationError.QuotaExceeded or ModTranslationError.RateLimited && ex.RetryAfter is null)
+            {
+                // The service may omit the reset time. Suppress immediate repeat requests.
+                limitReason = ex.Error;
+                limitedUntil = DateTimeOffset.UtcNow.AddMinutes(1);
+                throw;
             }
             catch (OperationCanceledException) when (!token.IsCancellationRequested)
             { if (attempt >= 2) throw new ModTranslationException(ModTranslationError.Timeout); nextRequest = DateTimeOffset.UtcNow.AddSeconds(attempt == 0 ? 1 : 3); }

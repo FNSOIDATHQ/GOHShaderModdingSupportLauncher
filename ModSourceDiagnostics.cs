@@ -7,12 +7,11 @@ namespace GOHShaderModdingSupportLauncher;
 // It never creates subscriptions, downloads archives or touches a game directory.
 internal static class ModSourceDiagnostics
 {
-    internal static async Task<int> RunTranslationAsync(bool tranSmart = false)
+    internal static async Task<int> RunTranslationAsync(string provider)
     {
-        string provider = tranSmart ? "TranSmart" : "Google";
         AppDiagnostics.Log(provider + " translation check: anonymous production WinHTTP, public sample text only; no game files or subscription changes.");
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(120));
-        using ModBatchTextTranslator translator = tranSmart ? new TranSmartModTextTranslator() : new GoogleModTextTranslator();
+        using var translator = ModTranslationProviders.Create(provider);
         try
         {
             string shortText = await translator.TranslateAsync("Mod installation instructions.", "zh-CN", timeout.Token).ConfigureAwait(false);
@@ -26,7 +25,8 @@ internal static class ModSourceDiagnostics
                 russianSucceeded = true;
                 AppDiagnostics.Log(provider + " public Russian-to-Chinese sample: " + russian);
             }
-            catch (ModTranslationException ex) when (ex.Error is ModTranslationError.Unavailable or ModTranslationError.UnsupportedLanguage)
+            catch (ModTranslationException ex) when (provider != ModTranslationProviders.MyMemory &&
+                ex.Error is ModTranslationError.Unavailable or ModTranslationError.UnsupportedLanguage)
             { AppDiagnostics.Log(provider + " Russian-to-Chinese sample unavailable: " + ex.Error + "; source text retained."); }
             string english = await translator.TranslateAsync("安装模组之前请备份游戏文件。", "en", timeout.Token).ConfigureAwait(false);
             if (!english.Any(char.IsAsciiLetter) || english.Contains("安装", StringComparison.Ordinal))
@@ -55,7 +55,7 @@ internal static class ModSourceDiagnostics
             using var cancelled = new CancellationTokenSource(); cancelled.Cancel();
             try { await translator.TranslateAsync("Cancelled public sample", "en", cancelled.Token).ConfigureAwait(false); return 1; }
             catch (OperationCanceledException) when (cancelled.IsCancellationRequested) { }
-            AppDiagnostics.Log($"{provider} translation check passed: short text; {text.Length} public characters in {ModDocumentTranslator.Chunks(text, translator.Capabilities.ChunkLength).Count()} chunks; English to Chinese and Chinese to English; Russian-to-Chinese={russianSucceeded}; protected values, line breaks, code, originals, cache and cancellation; HTTP requests={translator.RequestCount}, cached pieces={translator.CacheHits}.");
+            AppDiagnostics.Log($"{provider} translation check passed: short text; {text.Length} public characters in {engine.ProviderChunks(text).Count()} chunks; English to Chinese and Chinese to English; Russian-to-Chinese={russianSucceeded}; protected values, line breaks, code, originals, cache and cancellation; HTTP requests={translator.RequestCount}, cached pieces={translator.CacheHits}.");
             return 0;
         }
         catch (ModTranslationException ex)
