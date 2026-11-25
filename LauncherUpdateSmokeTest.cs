@@ -15,6 +15,101 @@ internal static class LauncherUpdateSmokeTest
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token) => send(request, token);
     }
 
+    private sealed class SampleStream(byte[] data, bool slow) : MemoryStream(data)
+    {
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken token = default)
+        {
+            if (slow) await Task.Delay(8, token).ConfigureAwait(false);
+            return await base.ReadAsync(buffer, token).ConfigureAwait(false);
+        }
+    }
+
+    private static void CheckDownloadRoutes()
+    {
+        var cdn = new Uri("https://release-assets.githubusercontent.com/fixture");
+        var asset = new LauncherReleaseAsset("456", new Uri(GitHubLauncherUpdateClient.ReleasesPage, "/fixture"),
+            16 * 1024 * 1024, new string('0', 64));
+        var first = IPAddress.Parse("192.0.2.1");
+        var second = IPAddress.Parse("192.0.2.2");
+        byte[] sample = new byte[LauncherUpdateDownloadHandler.SampleBytes];
+        var ordinary = new List<Uri>();
+        var probes = new List<IPAddress>();
+        IPAddress? winner = null;
+        bool direct = true, ignoreRange = false;
+        int lookups = 0;
+        CancellationTokenSource? cancelDuringSample = null;
+        LauncherUpdateDownloadHandler Create() => new(asset, new Handler((request, _) =>
+        {
+            ordinary.Add(request.RequestUri!);
+            if (request.RequestUri!.Host == "api.github.com")
+                Require(request.Headers.Accept.Single().MediaType == "application/octet-stream", "asset API media type");
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
+        }), _ => direct, (_, _) =>
+        {
+            lookups++;
+            return Task.FromResult<IPAddress[]>([first, second]);
+        }, (_, address) => new HttpMessageInvoker(new Handler((request, token) =>
+        {
+            Require(request.RequestUri == cdn, "original CDN hostname");
+            if (request.Headers.Range == null)
+            {
+                winner = address;
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
+            }
+            var range = request.Headers.Range.Ranges.Single();
+            Require(range.From == 0 && range.To == sample.Length - 1, "bounded range");
+            probes.Add(address);
+            cancelDuringSample?.Cancel();
+            token.ThrowIfCancellationRequested();
+            if (ignoreRange) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("full file") });
+            var result = new HttpResponseMessage(HttpStatusCode.PartialContent) { Content = new StreamContent(new SampleStream(sample, address == first)) };
+            result.Content.Headers.ContentRange = new ContentRangeHeaderValue(0, sample.Length - 1, asset.Size);
+            return Task.FromResult(result);
+        })));
+
+        using (var handler = Create())
+        using (var client = new HttpClient(handler))
+        {
+            Require(handler.Allows(handler.AssetApi) && !handler.Allows(new Uri(handler.AssetApi, "457")), "only selected asset API URL");
+            using var api = client.GetAsync(handler.AssetApi).GetAwaiter().GetResult();
+            using var download = client.GetAsync(cdn).GetAwaiter().GetResult();
+            Require(ordinary.SequenceEqual([handler.AssetApi]) && probes.SequenceEqual([first, second]) && winner == second,
+                "select faster payload stream and issue real GET on winning route");
+        }
+        ignoreRange = true;
+        probes.Clear();
+        using (var client = new HttpClient(Create()))
+        {
+            Require(client.GetStringAsync(cdn).GetAwaiter().GetResult() == "full file" && probes.SequenceEqual([first]),
+                "reuse 200 response when CDN ignores Range");
+        }
+        direct = false;
+        using (var client = new HttpClient(Create()))
+        using (var download = client.GetAsync(cdn).GetAwaiter().GetResult())
+            Require(ordinary.Last() == cdn && lookups == 2, "proxy route skips direct DNS and samples");
+        direct = true;
+        using (var client = new HttpClient(Create()))
+        using (var request = new HttpRequestMessage(HttpMethod.Get, cdn))
+        {
+            request.Headers.Range = new RangeHeaderValue(500, null);
+            using var download = client.SendAsync(request).GetAwaiter().GetResult();
+            Require(lookups == 2, "resume skips initial samples");
+        }
+        using var cancel = new CancellationTokenSource();
+        cancelDuringSample = cancel;
+        probes.Clear();
+        using (var client = new HttpClient(Create()))
+        {
+            try { client.GetAsync(cdn, cancel.Token).GetAwaiter().GetResult().Dispose(); }
+            catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+            {
+                Require(probes.SequenceEqual([first]), "cancellation stops candidate selection");
+                return;
+            }
+            throw new InvalidOperationException("Route sampling ignored cancellation.");
+        }
+    }
+
     private static void Require(bool ok, string reason)
     { if (!ok) throw new InvalidOperationException("Launcher update: " + reason); }
 
@@ -79,6 +174,7 @@ internal static class LauncherUpdateSmokeTest
         const string longName = "GOHShaderModdingSupportLauncher.exe", shortName = "GOHSMSLauncher.exe";
         string valid = Json("v4.01", digest, longName);
         var release = GitHubLauncherUpdateClient.ParseRelease(valid, "4.00");
+        Check("throughput selection, proxy routing, HTTP Range and cancellation", CheckDownloadRoutes);
         string shortJson = Json("4.11", digest, shortName);
         var shortRelease = GitHubLauncherUpdateClient.ParseRelease(shortJson, "4.10");
         Check("numeric versions and v4.00 formatting", () =>

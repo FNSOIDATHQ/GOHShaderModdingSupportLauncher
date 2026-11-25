@@ -7,6 +7,9 @@ public partial class MainWindow
     private readonly CancellationTokenSource launcherUpdateLifetime = new();
     internal bool SuppressLauncherUpdates { get; set; }
 
+    internal void SetUpdateAcceleration(bool enabled) =>
+        UpdateInterfacePreferences(preferences => preferences with { AccelerateLauncherUpdates = enabled });
+
     internal async Task CheckLauncherUpdateAsync(bool manual = false)
     {
         // Existing offline UI fixtures suppress all remote activation; the updater has an explicit switch too.
@@ -22,7 +25,8 @@ public partial class MainWindow
         bool handedOff = false, prompted = false;
         try
         {
-            launcherUpdates ??= new(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(settingsPath))!, "launcher-update.json"));
+            launcherUpdates ??= new(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(settingsPath))!, "launcher-update.json"),
+                accelerateDownloads: () => InterfacePreferences.AccelerateLauncherUpdates);
             var result = await launcherUpdates.CheckAsync(AppVersion.Current, force: manual, launcherUpdateLifetime.Token);
             if (!IsVisible || launcherUpdateLifetime.IsCancellationRequested) return;
             if (!manual && result.Release.State != LauncherUpdateState.Available)

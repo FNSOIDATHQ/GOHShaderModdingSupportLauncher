@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace GOHShaderModdingSupportLauncher;
 
-internal sealed record UiPreferences
+internal sealed record UiPreferences(bool AccelerateLauncherUpdates = true)
 {
     public int Version { get; init; } = 1;
     public bool NavigationCollapsed { get; init; }

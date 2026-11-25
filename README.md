@@ -164,6 +164,8 @@ Under **Settings → Proxy server**, choose **Use Windows proxy settings** (the 
 
 ### Launcher updates
 
+**Settings → Proxy server → Accelerate launcher updates** is on by default and takes effect on the next download. It uses the official GitHub asset API. For direct downloads of 8 MiB or more, the launcher compares small samples from up to three CDN addresses and uses the one with the shortest estimated download time. Proxied downloads use your configured proxy.
+
 The launcher checks the official GitHub **Latest** release in the background after startup. Successful checks are cached for six hours in `launcher-update.json` beside the launcher settings. **About → Check for updates** refreshes the check and also works before game/profile paths are configured. Anonymous requests use the launcher’s proxy settings. GitHub API cooldowns are shared with Mod subscriptions. Connection, rate-limit and metadata failures preserve the previous successful snapshot.
 
 Only a strictly newer numeric version is offered, with an optional `v` prefix and two to four numeric components (for example, `v4.00` or `v4.00.1`). Equal versions and older releases never replace the current launcher. Previews, legacy WPF attachments and unsupported version formats remain available through **Open GitHub release**. For automatic updates, exactly one attachment must match either `GOHSMSLauncher.exe` or `GOHShaderModdingSupportLauncher.exe` and have a valid GitHub `sha256` digest. Releases must contain the final Windows x64 single-file EXE produced by `Publish-Aot.ps1`, including its appended native library bundle; the script prints the complete EXE's SHA-256 after packaging.

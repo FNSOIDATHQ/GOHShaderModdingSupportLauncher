@@ -31,10 +31,11 @@ internal sealed class GitHubLauncherUpdateClient : IDisposable
     private readonly AnonymousModHttpClient http;
     private readonly ModFileTransferClient transfer;
     private readonly Func<DateTimeOffset> clock;
+    private readonly Func<bool>? accelerateDownloads;
     private readonly SemaphoreSlim checkGate = new(1, 1);
 
     internal GitHubLauncherUpdateClient(string statePath, AnonymousModHttpClient? http = null,
-        ModFileTransferClient? transfer = null, Func<DateTimeOffset>? clock = null)
+        ModFileTransferClient? transfer = null, Func<DateTimeOffset>? clock = null, Func<bool>? accelerateDownloads = null)
     {
         this.statePath = Path.GetFullPath(statePath);
         downloadRoot = Path.Combine(Path.GetDirectoryName(this.statePath)!, "Updates");
@@ -42,6 +43,7 @@ internal sealed class GitHubLauncherUpdateClient : IDisposable
             Diagnostic = entry => AppDiagnostics.Log("Launcher update HTTP: " + entry) });
         this.transfer = transfer ?? new(new ModTransferOptions { AllowHost = IsDownloadHost });
         this.clock = clock ?? (() => DateTimeOffset.UtcNow);
+        this.accelerateDownloads = accelerateDownloads;
     }
 
     internal async Task<LauncherUpdateCheck> CheckAsync(string currentVersion, bool force, CancellationToken token = default)
@@ -169,6 +171,7 @@ internal sealed class GitHubLauncherUpdateClient : IDisposable
     {
         if (release.State != LauncherUpdateState.Available || release.Asset is not { } asset)
             throw new InvalidOperationException(Text("LU_InvalidAsset"));
+        bool accelerate = accelerateDownloads?.Invoke() == true;
         LauncherUpdate.CheckTarget(target);
         string targetHash = await Task.Run(() => LauncherUpdate.Hash(target), token).ConfigureAwait(false);
         string directory = Path.Combine(downloadRoot, Guid.NewGuid().ToString("N"));
@@ -181,15 +184,21 @@ internal sealed class GitHubLauncherUpdateClient : IDisposable
         {
             var file = new RemoteModFile { Id = "launcher:" + asset.Id, Revision = asset.Sha256,
                 Name = Path.GetFileName(asset.DownloadUrl.AbsolutePath), PageUrl = release.PageUrl, SizeBytes = asset.Size };
+            var handler = accelerate ? new LauncherUpdateDownloadHandler(asset) : null;
+            using var optimized = handler == null ? null : new ModFileTransferClient(handler,
+                new ModTransferOptions { AllowHost = handler.Allows }, ModHostLimiter.Shared);
             for (int attempt = 0; ; attempt++)
             {
+                var client = attempt == 0 && optimized != null ? optimized : transfer;
+                var url = attempt == 0 && handler != null ? handler.AssetApi : asset.DownloadUrl;
                 try
                 {
-                    await transfer.TransferAsync(new(file, asset.DownloadUrl, clock()), partial, resume, progress, token).ConfigureAwait(false);
+                    await client.TransferAsync(new(file, url, clock()), partial, resume, progress, token).ConfigureAwait(false);
                     break;
                 }
                 catch (Exception ex) when (attempt < transfer.MaxRetries && !token.IsCancellationRequested &&
-                    (ex is HttpRequestException || ex is OperationCanceledException || ex is EndOfStreamException))
+                    (ex is OperationCanceledException or EndOfStreamException ||
+                     ex is HttpRequestException && ModHttpDiagnostics.FromException(url, ModHttpStage.Failed, attempt, ex, 0).FailureKind != ModHttpFailureKind.Tls))
                 { await Task.Delay(transfer.RetryDelay, token).ConfigureAwait(false); }
             }
             await using (var input = File.OpenRead(partial))

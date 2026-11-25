@@ -34,6 +34,7 @@ namespace GOHShaderModdingSupportLauncher
 
             pathConfirm.IsChecked = main.universalVars.AlwaysConfirm;
             hideDonationBanner.IsChecked = main.InterfacePreferences.HideDonationBanner;
+            accelerateLauncherUpdates.IsChecked = main.InterfacePreferences.AccelerateLauncherUpdates;
             rememberWindowPlacement.IsChecked = !main.InterfacePreferences.DisableWindowPlacement;
             clearCache.IsChecked = main.universalVars.NeedClearCache;
             restore.IsChecked = main.universalVars.NeedRestore;
@@ -197,6 +198,9 @@ namespace GOHShaderModdingSupportLauncher
 
         private void hideDonationBanner_Click(object sender, RoutedEventArgs e) =>
             main.SetDonationBannerHidden(hideDonationBanner.IsChecked == true);
+
+        private void accelerateLauncherUpdates_Click(object sender, RoutedEventArgs e) =>
+            main.SetUpdateAcceleration(accelerateLauncherUpdates.IsChecked == true);
 
         private void rememberWindowPlacement_Click(object sender, RoutedEventArgs e) =>
             main.SetRememberWindowPlacement(rememberWindowPlacement.IsChecked == true);

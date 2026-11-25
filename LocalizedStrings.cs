@@ -122,6 +122,7 @@ public sealed class LocalizedStrings : INotifyPropertyChanged
         nameof(S_ProxyAddress),
         nameof(S_ProxyRestart),
         nameof(S_ProxyInvalid),
+        nameof(S_AccelerateUpdates),
         nameof(S_LockModList),
         nameof(S_PathConfirm),
         nameof(S_PathsRequired),
@@ -266,6 +267,7 @@ public sealed class LocalizedStrings : INotifyPropertyChanged
     public string S_ProxyAddress => this[nameof(S_ProxyAddress)];
     public string S_ProxyRestart => this[nameof(S_ProxyRestart)];
     public string S_ProxyInvalid => this[nameof(S_ProxyInvalid)];
+    public string S_AccelerateUpdates => this[nameof(S_AccelerateUpdates)];
     public string S_LockModList => this[nameof(S_LockModList)];
     public string S_PathConfirm => this[nameof(S_PathConfirm)];
     public string S_PathsRequired => this[nameof(S_PathsRequired)];

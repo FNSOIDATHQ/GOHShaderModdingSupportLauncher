@@ -22,6 +22,12 @@ internal static class LauncherUpdateUiSmokeTest
         static Button FindButton(Window dialog, string name) => dialog.GetLogicalDescendants().OfType<Button>().Single(b => b.Name == name);
         static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         string directory = Directory.CreateDirectory(Path.Combine(root, "launcher-update-ui")).FullName;
+        string preferencesPath = Path.Combine(directory, "ui-preferences.json");
+        var preferences = new UiPreferencesStore(preferencesPath);
+        Require(preferences.Load().AccelerateLauncherUpdates, "new installations enable update acceleration");
+        File.WriteAllText(preferencesPath, """{"version":1,"hideDonationBanner":true}""");
+        Require(preferences.Load() is { AccelerateLauncherUpdates: true, HideDonationBanner: true },
+            "older preferences inherit the acceleration default");
         string target = Path.Combine(directory, "launcher.exe");
         File.WriteAllText(target, "unchanged launcher");
         var original = LocalizedStrings.Instance.Culture;
@@ -72,6 +78,17 @@ internal static class LauncherUpdateUiSmokeTest
                     { SuppressSubscriptionActivation = true, SuppressLauncherUpdates = true };
                 try
                 {
+                    var settings = new Settings(main);
+                    var accelerate = settings.FindControl<CheckBox>("accelerateLauncherUpdates")!;
+                    Require(accelerate.IsChecked == true && (string?)accelerate.Content == LocalizedStrings.Instance.S_AccelerateUpdates,
+                        "update acceleration defaults on and is localized");
+                    accelerate.IsChecked = false;
+                    Click(accelerate);
+                    Require(!main.InterfacePreferences.AccelerateLauncherUpdates && !preferences.Load().AccelerateLauncherUpdates,
+                        "disabling update acceleration survives a reload");
+                    accelerate.IsChecked = true;
+                    Click(accelerate);
+                    Require(preferences.Load().AccelerateLauncherUpdates, "re-enabling update acceleration saves immediately");
                     main.UpdatePathAvailability();
                     var footer = main.FindControl<ListBox>("footerNavigation")!;
                     Require(footer.Items.OfType<ListBoxItem>().Single(i => i.Tag as string == "About").IsEnabled, "About remains enabled without game paths");
