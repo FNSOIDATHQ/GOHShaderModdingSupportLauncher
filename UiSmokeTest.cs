@@ -492,6 +492,32 @@ internal static class UiSmokeTest
         AppDiagnostics.Log("ModDB preview self-test passed: larger uncropped previews with source and host isolation.");
     }
 
+    private static void CheckHiddenSubscriptionLink(SelectableTextBlock paragraph, HyperlinkButton link)
+    {
+        var container = new Border { IsVisible = false };
+        var window = new Window { Content = container, Width = 320, Height = 160, ShowInTaskbar = false };
+        try
+        {
+            window.Show();
+            container.Child = paragraph;
+            // RenderCore reads TextLayout even when a hidden ancestor prevented measure.
+            _ = paragraph.TextLayout;
+            if (link.IsMeasureValid)
+                throw new InvalidOperationException("Reading hidden document text layout measured its inline link.");
+            Dispatcher.UIThread.RunJobs();
+            if (link.IsMeasureValid)
+                throw new InvalidOperationException("Rendering a hidden document measured its inline link.");
+
+            container.IsVisible = true;
+            window.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+            if (!link.IsArrangeValid || link.Bounds.Width <= 0 || link.Bounds.Height <= 0)
+                throw new InvalidOperationException("A revealed document did not lay out its inline link.");
+        }
+        finally { window.Close(); }
+        AppDiagnostics.Log("Subscription inline link self-test passed: render while hidden and lay out when revealed.");
+    }
+
     private static void CheckSubscriptionDocument(ModSubscriptionsPage page)
     {
         var document = GitHubParser.ReadmeDocument("Before\n\n![Caption](https://raw.githubusercontent.com/example/mod/main/picture.png)\n\nAfter [guide](https://example.org/guide)",
@@ -502,9 +528,12 @@ internal static class UiSmokeTest
         if (!ModDocumentParser.HasDocument(restored) || restored.Blocks is not [{ Kind: ModBlockKind.Paragraph }, { Kind: ModBlockKind.Image }, { Kind: ModBlockKind.Paragraph }] ||
             panel.Children.Count != 3 || panel.Children[0] is not SelectableTextBlock ||
             !panel.Children[1].GetLogicalDescendants().OfType<Image>().Any() ||
-            !panel.Children[2].GetLogicalDescendants().OfType<HyperlinkButton>().Any())
+            panel.Children[2] is not SelectableTextBlock linkedParagraph ||
+            linkedParagraph.GetLogicalDescendants().OfType<HyperlinkButton>().SingleOrDefault() is not { } link)
             throw new InvalidOperationException("Ordered subscription document serialization or rendering failed.");
         AppDiagnostics.Log("Subscription document self-test passed: source-generated JSON, paragraph/image order and inline links.");
+        panel.Children.Remove(linkedParagraph);
+        CheckHiddenSubscriptionLink(linkedParagraph, link);
         var inline = panel.Children[1];
         if (inline.GetLogicalDescendants().OfType<TextBlock>().Any(text => text.Text?.Contains("Caption") == true) ||
             inline.GetLogicalDescendants().OfType<Button>().Any() ||
