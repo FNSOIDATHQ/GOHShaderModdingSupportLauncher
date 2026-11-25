@@ -120,7 +120,7 @@ internal static class LauncherUpdateSmokeTest
         throw new InvalidOperationException("Launcher update accepted " + reason);
     }
 
-    private static string Json(string tag, string digest, params string[] assetNames)
+    internal static string Json(string tag, string digest, params string[] assetNames)
     {
         var assets = assetNames.Select((name, index) => $$"""
             {"id":{{456 + index}},"name":"{{name}}","state":"uploaded","size":512,"digest":"sha256:{{digest}}",
@@ -194,10 +194,10 @@ internal static class LauncherUpdateSmokeTest
         });
         Check("both supported names in one release are ambiguous", () =>
             Require(GitHubLauncherUpdateClient.ParseRelease(Json("4.11", digest, longName, shortName), "4.10").IssueKey == "LU_MissingAsset", "ambiguous assets"));
-        Check("same version and local newer never downgrade", () =>
+        Check("latest checks only offer strictly newer versions", () =>
         {
-            Require(GitHubLauncherUpdateClient.ParseRelease(valid, "4.01.0").State == LauncherUpdateState.Current, "same version");
-            Require(GitHubLauncherUpdateClient.ParseRelease(valid, "4.02").State == LauncherUpdateState.LocalNewer, "newer local");
+            Require(GitHubLauncherUpdateClient.ParseRelease(valid, "4.01.0") is { State: LauncherUpdateState.Current, Asset: null }, "same version");
+            Require(GitHubLauncherUpdateClient.ParseRelease(valid, "4.02") is { State: LauncherUpdateState.LocalNewer, Asset: null }, "newer local");
         });
         Check("legacy Beta and preview flags", () =>
         {
@@ -292,6 +292,34 @@ internal static class LauncherUpdateSmokeTest
             });
             return client.DownloadAsync(selected, target, report ?? ((_, _) => { }), token).GetAwaiter().GetResult();
         }
+        Check("paged history and verified download of an older target", () =>
+        {
+            string cache = Path.Combine(fixture, "history.json");
+            var first = Enumerable.Range(1, GitHubLauncherUpdateClient.HistoryPageSize)
+                .Select(i => Json("5." + i, digest, shortName)).ToArray();
+            string preview = Json("4.00-beta", digest, shortName).Replace("\"prerelease\":false", "\"prerelease\":true");
+            string draft = Json("6.0", digest, shortName).Replace("\"draft\":false", "\"draft\":true");
+            string firstPage = "[" + string.Join(",", first) + "]";
+            string lastPage = "[" + string.Join(",", first[^1], valid, preview, draft, Json("1.2", digest, "legacy.exe")) + "]";
+            int page = 0;
+            using var client = Client(cache, (request, _) =>
+            {
+                page++;
+                Require(request.RequestUri == new Uri($"https://api.github.com/repos/{GitHubLauncherUpdateClient.Repository}/releases?per_page={first.Length}&page={page}")
+                    && request.Headers.Authorization is null, "paged anonymous release list");
+                return Task.FromResult(Response(HttpStatusCode.OK, page switch { 1 => firstPage, 2 => lastPage, _ => throw new Exception("Unexpected page") }));
+            });
+            var history = client.GetHistoryAsync("5.1", default).GetAwaiter().GetResult();
+            Require(page == 2 && history.Count == first.Length + 3 && !File.Exists(cache), "all public tags once, independent of latest cache");
+            Require(history[0] is { State: LauncherUpdateState.Current, Asset: not null }, "current version is reinstallable");
+            Require(history[^2] is { IsPrerelease: true, State: LauncherUpdateState.ManualOnly, Asset: not null }, "explicit pre-release selection");
+            Require(history[^1] is { IssueKey: "LU_MissingAsset", Asset: null } && history[^1].PageUrl.AbsolutePath.EndsWith("/tag/1.2"), "incompatible release remains browsable");
+            var older = history[^3];
+            Require(older is { State: LauncherUpdateState.LocalNewer, Tag: "v4.01" }, "older release on the second page");
+            var candidate = Download(executable, older);
+            try { Require(LauncherUpdate.Hash(candidate.Source) == digest && File.ReadAllText(target) == "old version", "verified selected downgrade"); }
+            finally { client.CleanDownload(candidate); }
+        });
         Check("verified streaming download preserves the installed file", () =>
         {
             long progress = 0;

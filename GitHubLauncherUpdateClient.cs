@@ -7,10 +7,10 @@ using GOHShaderModdingSupportLauncher.ModSubscriptions;
 
 namespace GOHShaderModdingSupportLauncher;
 
-internal enum LauncherUpdateState { Available, Current, LocalNewer, Unsupported, NoRelease }
+internal enum LauncherUpdateState { Available, Current, LocalNewer, ManualOnly, Unsupported, NoRelease }
 internal sealed record LauncherReleaseAsset(string Id, Uri DownloadUrl, long Size, string Sha256);
 internal sealed record LauncherRelease(string Tag, string Notes, DateTimeOffset? PublishedAt, Uri PageUrl,
-    LauncherUpdateState State, LauncherReleaseAsset? Asset = null, string? IssueKey = null);
+    LauncherUpdateState State, LauncherReleaseAsset? Asset = null, string? IssueKey = null, bool IsPrerelease = false);
 internal sealed record LauncherUpdateCheck(LauncherRelease Release, DateTimeOffset CheckedAt, bool FromCache);
 internal sealed record LauncherUpdateCache(int Version, DateTimeOffset CheckedAt, int Status, string? Body, string? ETag);
 
@@ -25,6 +25,7 @@ internal sealed class GitHubLauncherUpdateClient : IDisposable
     internal const string AssetName = "GOHShaderModdingSupportLauncher.exe";
     internal static readonly Uri ReleasesPage = new($"https://github.com/{Repository}/releases");
     internal static readonly Uri LatestApi = new($"https://api.github.com/repos/{Repository}/releases/latest");
+    internal const int HistoryPageSize = 10;
     internal static readonly TimeSpan CacheLifetime = TimeSpan.FromHours(6);
     private const long MaxAssetBytes = 256L * 1024 * 1024;
     private readonly string statePath, downloadRoot;
@@ -79,6 +80,28 @@ internal sealed class GitHubLauncherUpdateClient : IDisposable
         _ => throw new InvalidDataException(Text("LU_InvalidResponse"))
     };
 
+    internal async Task<IReadOnlyList<LauncherRelease>> GetHistoryAsync(string currentVersion, CancellationToken token)
+    {
+        var releases = new List<LauncherRelease>();
+        var tags = new HashSet<string>(StringComparer.Ordinal);
+        for (int page = 1; ; page++)
+        {
+            var uri = new Uri($"https://api.github.com/repos/{Repository}/releases?per_page={HistoryPageSize}&page={page}");
+            string json = await http.GetJsonAsync(uri, GitHubParser.IsApi, token).ConfigureAwait(false);
+            using var document = JsonDocument.Parse(json);
+            var entries = document.RootElement;
+            if (entries.ValueKind != JsonValueKind.Array) throw new InvalidDataException(Text("LU_InvalidResponse"));
+            foreach (var entry in entries.EnumerateArray())
+            {
+                token.ThrowIfCancellationRequested();
+                if (entry.GetProperty("draft").GetBoolean()) continue;
+                var release = ParseRelease(entry, currentVersion, fromHistory: true);
+                if (tags.Add(release.Tag)) releases.Add(release);
+            }
+            if (entries.GetArrayLength() < HistoryPageSize) return releases;
+        }
+    }
+
     private LauncherUpdateCache? ReadCache(DateTimeOffset now)
     {
         try
@@ -129,21 +152,37 @@ internal sealed class GitHubLauncherUpdateClient : IDisposable
         try
         {
             using var doc = JsonDocument.Parse(json);
-            var root = doc.RootElement;
+            return ParseRelease(doc.RootElement, currentVersion, fromHistory: false);
+        }
+        catch (JsonException ex) { throw new InvalidDataException(Text("LU_InvalidResponse"), ex); }
+    }
+
+    private static LauncherRelease ParseRelease(JsonElement root, string currentVersion, bool fromHistory)
+    {
+        LauncherRelease? result = null;
+        try
+        {
             if (root.GetProperty("id").GetInt64() <= 0) throw new JsonException();
             string tag = root.GetProperty("tag_name").GetString() ?? "";
-            if (tag.Length > 128) throw new JsonException();
+            if (tag.Length is 0 or > 128) throw new JsonException();
             string notes = root.TryGetProperty("body", out var body) && body.ValueKind == JsonValueKind.String ? body.GetString()! : "";
             if (notes.Length > 64 * 1024) notes = notes[..(64 * 1024)];
-            DateTimeOffset? published = root.TryGetProperty("published_at", out var date) && date.TryGetDateTimeOffset(out var when) ? when : null;
-            var result = new LauncherRelease(tag, notes, published, ReleasesPage, LauncherUpdateState.Unsupported);
-            if (root.GetProperty("draft").GetBoolean() || root.GetProperty("prerelease").GetBoolean() ||
-                !TryVersion(tag, out var remote)) return result with { IssueKey = "LU_UnsupportedRelease" };
+            DateTimeOffset? published = root.TryGetProperty("published_at", out var date) && date.ValueKind == JsonValueKind.String &&
+                date.TryGetDateTimeOffset(out var when) ? when : null;
+            bool preview = root.GetProperty("prerelease").GetBoolean();
+            result = new LauncherRelease(tag, notes, published, ReleasesPage, LauncherUpdateState.Unsupported, IsPrerelease: preview);
+            if (root.GetProperty("draft").GetBoolean()) return result with { IssueKey = "LU_UnsupportedRelease" };
             var page = new Uri($"https://github.com/{Repository}/releases/tag/{Uri.EscapeDataString(tag)}");
             if (root.GetProperty("html_url").GetString() != page.AbsoluteUri) throw new JsonException();
             result = result with { PageUrl = page };
-            if (!TryVersion(currentVersion, out var local)) return result with { IssueKey = "LU_UnknownVersion" };
-            if (remote <= local) return result with { State = remote == local ? LauncherUpdateState.Current : LauncherUpdateState.LocalNewer };
+            bool numbered = TryVersion(tag, out var remote);
+            if (!fromHistory && (preview || !numbered)) return result with { IssueKey = "LU_UnsupportedRelease" };
+            var state = LauncherUpdateState.ManualOnly;
+            if (numbered && TryVersion(currentVersion, out var local))
+                state = remote == local ? LauncherUpdateState.Current :
+                    remote < local ? LauncherUpdateState.LocalNewer : LauncherUpdateState.Available;
+            if (!fromHistory && state == LauncherUpdateState.ManualOnly) return result with { IssueKey = "LU_UnknownVersion" };
+            if (!fromHistory && state != LauncherUpdateState.Available) return result with { State = state };
 
             var matches = root.GetProperty("assets").EnumerateArray().Where(asset =>
                 asset.GetProperty("name").GetString() is AssetName or "GOHSMSLauncher.exe").ToArray();
@@ -159,17 +198,20 @@ internal sealed class GitHubLauncherUpdateClient : IDisposable
             if (id <= 0 || size is <= 0 or > MaxAssetBytes || item.GetProperty("state").GetString() != "uploaded" ||
                 item.GetProperty("browser_download_url").GetString() != url.AbsoluteUri)
                 return result with { IssueKey = "LU_InvalidAsset" };
-            return result with { State = LauncherUpdateState.Available,
+            return result with { State = state,
                 Asset = new(id.ToString(CultureInfo.InvariantCulture), url, size, digest[7..].ToUpperInvariant()) };
         }
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException or FormatException or ArgumentException or OverflowException)
-        { throw new InvalidDataException(Text("LU_InvalidResponse"), ex); }
+        {
+            if (fromHistory && result is not null) return result with { IssueKey = "LU_InvalidResponse" };
+            throw new InvalidDataException(Text("LU_InvalidResponse"), ex);
+        }
     }
 
     internal async Task<LauncherUpdate.Candidate> DownloadAsync(LauncherRelease release, string target,
         Action<long, long?> progress, CancellationToken token)
     {
-        if (release.State != LauncherUpdateState.Available || release.Asset is not { } asset)
+        if (release.Asset is not { } asset)
             throw new InvalidOperationException(Text("LU_InvalidAsset"));
         bool accelerate = accelerateDownloads?.Invoke() == true;
         LauncherUpdate.CheckTarget(target);

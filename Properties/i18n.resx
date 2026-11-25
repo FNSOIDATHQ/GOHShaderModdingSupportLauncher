@@ -1053,6 +1053,15 @@ Manual changes outside mods cannot be undone here.</value></data>
   </data>
   <data name="LU_CurrentVersion" xml:space="preserve"><value>Current version:</value></data>
   <data name="LU_ReleaseVersion" xml:space="preserve"><value>GitHub release:</value></data>
+  <data name="LU_LoadingHistory" xml:space="preserve"><value>Loading release history…</value></data>
+  <data name="LU_EmptyHistory" xml:space="preserve"><value>No public releases were found.</value></data>
+  <data name="LU_HistoryFailed" xml:space="preserve"><value>Could not load release history. Try again.</value></data>
+  <data name="LU_TargetVersion" xml:space="preserve"><value>Target version</value></data>
+  <data name="LU_Prerelease" xml:space="preserve"><value>Pre-release</value></data>
+  <data name="LU_InstallSelected" xml:space="preserve"><value>Installing this release backs up your current launcher as old.exe and restarts the launcher.</value></data>
+  <data name="LU_DowngradeTo" xml:space="preserve"><value>Downgrade to {0}</value></data>
+  <data name="LU_Reinstall" xml:space="preserve"><value>Reinstall {0}</value></data>
+  <data name="LU_InstallVersion" xml:space="preserve"><value>Install {0}</value></data>
   <data name="LU_Published" xml:space="preserve"><value>Published:</value></data>
   <data name="LU_DownloadSize" xml:space="preserve"><value>Download size:</value></data>
   <data name="LU_Available" xml:space="preserve"><value>A newer release is available. Download and update to close the launcher, keep the current EXE as old.exe, and restart. Remove the backup after confirming the new version works.</value></data>

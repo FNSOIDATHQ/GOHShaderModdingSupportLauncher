@@ -10,9 +10,9 @@ namespace GOHShaderModdingSupportLauncher;
 // Part of the shipped offline UI diagnostic; uses a cancellable synthetic transfer only.
 internal static class LauncherUpdateUiSmokeTest
 {
-    private sealed class Handler(Func<CancellationToken, Task<HttpResponseMessage>> send) : HttpMessageHandler
+    private sealed class Handler(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> send) : HttpMessageHandler
     {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token) => send(token);
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token) => send(request, token);
     }
 
     internal static void Run(string root)
@@ -38,39 +38,69 @@ internal static class LauncherUpdateUiSmokeTest
                 LocalizedStrings.Instance.SetCulture(CultureInfo.GetCultureInfo(language));
                 var limiter = new ModHostLimiter();
                 var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                Uri? downloadUrl = null;
+                string digest = new string('0', 64);
+                string HistoryRelease(string tag) => LauncherUpdateSmokeTest.Json(tag, digest, GitHubLauncherUpdateClient.AssetName);
+                string older = HistoryRelease("1.01").Replace("Release notes", "Older notes");
+                string history = "[" + string.Join(",", older, HistoryRelease(AppVersion.Current),
+                    LauncherUpdateSmokeTest.Json("1.00", digest, "legacy.exe")) + "]";
+                int historyRequests = 0;
                 using var client = new GitHubLauncherUpdateClient(Path.Combine(directory, language + ".json"),
-                    new AnonymousModHttpClient(new Handler(_ => throw new Exception("Unexpected UI metadata request")),
+                    new AnonymousModHttpClient(new Handler((_, _) => Task.FromResult(++historyRequests == 2
+                        ? new HttpResponseMessage(HttpStatusCode.InternalServerError)
+                        : new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(history, System.Text.Encoding.UTF8, "application/json") })),
                         new ModHttpOptions { HostInterval = TimeSpan.Zero, MaxRetries = 0 }, limiter),
-                    new ModFileTransferClient(new Handler(async token =>
+                    new ModFileTransferClient(new Handler(async (request, token) =>
                     {
+                        downloadUrl = request.RequestUri;
                         started.TrySetResult();
                         await Task.Delay(Timeout.InfiniteTimeSpan, token).ConfigureAwait(false);
                         return new HttpResponseMessage(HttpStatusCode.OK);
                     }), new ModTransferOptions { HostInterval = TimeSpan.Zero, MaxRetries = 0,
                         AllowHost = GitHubLauncherUpdateClient.IsDownloadHost }, limiter));
-                var release = new LauncherRelease("v4.01", "First line\nSecond line", DateTimeOffset.UtcNow,
-                    GitHubLauncherUpdateClient.ReleasesPage, LauncherUpdateState.Available,
-                    new("456", new($"https://github.com/{GitHubLauncherUpdateClient.Repository}/releases/download/v4.01/{GitHubLauncherUpdateClient.AssetName}"), 512, new string('0', 64)));
+                var release = new LauncherRelease(AppVersion.Current, "First line\nSecond line", DateTimeOffset.UtcNow,
+                    GitHubLauncherUpdateClient.ReleasesPage, LauncherUpdateState.Current);
                 var check = new LauncherUpdateCheck(release, DateTimeOffset.UtcNow, false);
                 var dialog = new LauncherUpdateDialog(check, client, target);
                 dialog.Show();
                 try
                 {
-                    Require(FindButton(dialog, "downloadUpdateButton").Content as string == LocalizedStrings.Instance.Get("LU_Download"), "localized action");
+                    var download = FindButton(dialog, "downloadUpdateButton");
                     Require(dialog.GetLogicalDescendants().OfType<TextBlock>().Any(t => t.Text?.Contains(AppVersion.Current, StringComparison.Ordinal) == true), "current version");
-                    Click(FindButton(dialog, "downloadUpdateButton"));
+                    ModActivationSmokeTest.Pump(dialog.PendingHistory);
+                    var versions = dialog.GetLogicalDescendants().OfType<ComboBox>().Single();
+                    Require(historyRequests == 1 && versions.IsEffectivelyVisible && versions.IsEnabled && versions.ItemCount == 3 &&
+                        versions.SelectedIndex == 1 && download.IsEnabled && !FindButton(dialog, "retryHistoryButton").IsVisible &&
+                        (string?)download.Content == string.Format(LocalizedStrings.Instance.Get("LU_Reinstall"), AppVersion.Current), "open directly on the checked release with all targets available");
+                    versions.SelectedIndex = 2;
+                    Require(!download.IsEnabled && FindButton(dialog, "openReleaseButton").IsEnabled, "incompatible history entry");
+                    versions.SelectedIndex = 0;
+                    Require(download.IsEnabled && (string?)download.Content == string.Format(LocalizedStrings.Instance.Get("LU_DowngradeTo"), "1.01") &&
+                        dialog.GetLogicalDescendants().OfType<TextBlock>().Any(t => t.Text == "Older notes\nSecond line"), "selected downgrade and notes");
+                    Click(download);
                     ModActivationSmokeTest.Pump(started.Task);
-                    Require(!FindButton(dialog, "downloadUpdateButton").IsEnabled, "prevent concurrent download");
+                    Require(!download.IsEnabled && !versions.IsEnabled && downloadUrl?.AbsolutePath.EndsWith("/1.01/" + GitHubLauncherUpdateClient.AssetName) == true,
+                        "selected attachment and locked target during download");
                     Click(FindButton(dialog, "cancelUpdateButton"));
                     ModActivationSmokeTest.Pump(dialog.PendingDownload);
-                    Require(FindButton(dialog, "downloadUpdateButton").IsEnabled && File.ReadAllText(target) == "unchanged launcher", "cancel and retry preserve installed file");
+                    Require(download.IsEnabled && versions.IsEnabled && versions.SelectedIndex == 0 &&
+                        File.ReadAllText(target) == "unchanged launcher", "cancel and retry preserve selected version and installed file");
                 }
                 finally { dialog.Close(); }
                 var unsupported = new LauncherUpdateDialog(check with { Release = release with
-                    { State = LauncherUpdateState.Unsupported, Asset = null, IssueKey = "LU_MissingDigest" } }, client, target);
+                    { Tag = "1.00", State = LauncherUpdateState.Unsupported, Asset = null, IssueKey = "LU_MissingDigest" } }, client, target);
                 unsupported.Show();
                 try
                 {
+                    ModActivationSmokeTest.Pump(unsupported.PendingHistory);
+                    var versions = unsupported.GetLogicalDescendants().OfType<ComboBox>().Single();
+                    var retry = FindButton(unsupported, "retryHistoryButton");
+                    Require(retry.IsEffectivelyVisible && versions.SelectedItem is ComboBoxItem { Content: "1.00" } &&
+                        unsupported.GetLogicalDescendants().OfType<TextBlock>().Any(t => t.Text?.StartsWith(LocalizedStrings.Instance.Get("LU_HistoryFailed")) == true),
+                        "keep the checked release visible if automatic loading fails");
+                    Click(retry);
+                    ModActivationSmokeTest.Pump(unsupported.PendingHistory);
+                    Require(historyRequests == 3 && !retry.IsVisible && versions.IsEnabled && versions.SelectedIndex == 2, "retry restores the full list");
                     Require(!FindButton(unsupported, "downloadUpdateButton").IsEnabled && FindButton(unsupported, "openReleaseButton").IsEnabled, "manual review for unsupported release");
                 }
                 finally { unsupported.Close(); }

@@ -1053,6 +1053,15 @@
   </data>
   <data name="LU_CurrentVersion" xml:space="preserve"><value>当前版本：</value></data>
   <data name="LU_ReleaseVersion" xml:space="preserve"><value>GitHub 发布版本：</value></data>
+  <data name="LU_LoadingHistory" xml:space="preserve"><value>正在加载历史版本…</value></data>
+  <data name="LU_EmptyHistory" xml:space="preserve"><value>暂无公开发布的版本。</value></data>
+  <data name="LU_HistoryFailed" xml:space="preserve"><value>历史版本加载失败，请重试。</value></data>
+  <data name="LU_TargetVersion" xml:space="preserve"><value>目标版本</value></data>
+  <data name="LU_Prerelease" xml:space="preserve"><value>预览版</value></data>
+  <data name="LU_InstallSelected" xml:space="preserve"><value>安装后启动器将重启，当前程序将备份为 old.exe。</value></data>
+  <data name="LU_DowngradeTo" xml:space="preserve"><value>回退到 {0}</value></data>
+  <data name="LU_Reinstall" xml:space="preserve"><value>重新安装 {0}</value></data>
+  <data name="LU_InstallVersion" xml:space="preserve"><value>安装 {0}</value></data>
   <data name="LU_Published" xml:space="preserve"><value>发布时间：</value></data>
   <data name="LU_DownloadSize" xml:space="preserve"><value>下载大小：</value></data>
   <data name="LU_Available" xml:space="preserve"><value>发现新版本。点击“下载并更新”后，启动器将关闭，将当前程序备份为 old.exe，完成更新并重启。确认新版正常后可手动删除备份。</value></data>

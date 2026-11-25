@@ -11,8 +11,10 @@ internal static class LauncherUpdateDiagnostics
         {
             using var client = new GitHubLauncherUpdateClient(cache);
             var result = await client.CheckAsync(AppVersion.Current, force: true).ConfigureAwait(false);
+            var history = await client.GetHistoryAsync(AppVersion.Current, CancellationToken.None).ConfigureAwait(false);
             AppDiagnostics.Log($"Launcher release metadata read successfully. Current={AppVersion.Current}; tag={result.Release.Tag}; " +
-                $"state={result.Release.State}; issue={result.Release.IssueKey ?? "none"}. No attachment downloaded or applied.");
+                $"state={result.Release.State}; issue={result.Release.IssueKey ?? "none"}; public releases={history.Count}; " +
+                $"eligible history targets={string.Join(", ", history.Where(r => r.Asset != null).Select(r => r.Tag))}. No attachment downloaded or applied.");
             return 0;
         }
         catch (Exception ex) { AppDiagnostics.Log("Launcher release metadata check failed.", ex); return 1; }
