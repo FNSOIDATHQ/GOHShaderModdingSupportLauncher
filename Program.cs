@@ -33,6 +33,7 @@ internal static class Program
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static int RunApplication(string[] args)
     {
+        ModSubscriptions.ModAnonymousTransport.ProxySettings = new LauncherProxyStore(FileManager.SettingsPath).Load();
         if (Array.Exists(args, arg => arg.Equals("--check-launcher-update", StringComparison.OrdinalIgnoreCase)))
             return LauncherUpdateDiagnostics.RunAsync().GetAwaiter().GetResult();
         if (Array.Exists(args, arg => arg.Equals("--check-transmart-translation", StringComparison.OrdinalIgnoreCase)))

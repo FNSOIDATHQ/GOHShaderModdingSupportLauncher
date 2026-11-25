@@ -1164,4 +1164,11 @@ Manual changes outside mods cannot be undone here.</value></data>
   <data name="MP_TooLarge" xml:space="preserve"><value>This file is too large to preview.</value></data>
   <data name="MS_ChooseInstallation" xml:space="preserve"><value>Choose an installation directory</value></data>
   <data name="MS_InstallationUnavailable" xml:space="preserve"><value>The installed Mod was not found. Refresh the Mod manager.</value></data>
+  <data name="S_Proxy" xml:space="preserve"><value>Proxy server</value></data>
+  <data name="S_ProxySystem" xml:space="preserve"><value>Use Windows proxy settings</value></data>
+  <data name="S_ProxyDirect" xml:space="preserve"><value>Connect directly</value></data>
+  <data name="S_ProxyCustom" xml:space="preserve"><value>Use a custom HTTP proxy</value></data>
+  <data name="S_ProxyAddress" xml:space="preserve"><value>HTTP proxy address</value></data>
+  <data name="S_ProxyRestart" xml:space="preserve"><value>Proxy changes take effect the next time you start the launcher.</value></data>
+  <data name="S_ProxyInvalid" xml:space="preserve"><value>Enter an HTTP proxy address such as http://127.0.0.1:7890. Use only the host and optional port.</value></data>
 </root>

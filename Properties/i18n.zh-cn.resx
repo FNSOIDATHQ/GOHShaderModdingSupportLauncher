@@ -1164,4 +1164,11 @@
   <data name="MP_TooLarge" xml:space="preserve"><value>文件过大，无法预览。</value></data>
   <data name="MS_ChooseInstallation" xml:space="preserve"><value>选择安装目录</value></data>
   <data name="MS_InstallationUnavailable" xml:space="preserve"><value>未找到对应的已安装 Mod，请刷新 Mod 管理器。</value></data>
+  <data name="S_Proxy" xml:space="preserve"><value>代理服务器</value></data>
+  <data name="S_ProxySystem" xml:space="preserve"><value>使用 Windows 代理设置</value></data>
+  <data name="S_ProxyDirect" xml:space="preserve"><value>直接连接</value></data>
+  <data name="S_ProxyCustom" xml:space="preserve"><value>使用自定义 HTTP 代理</value></data>
+  <data name="S_ProxyAddress" xml:space="preserve"><value>HTTP 代理地址</value></data>
+  <data name="S_ProxyRestart" xml:space="preserve"><value>代理设置将在下次启动时生效。</value></data>
+  <data name="S_ProxyInvalid" xml:space="preserve"><value>请输入 HTTP 代理地址，例如 http://127.0.0.1:7890。地址仅包含主机和可选端口。</value></data>
 </root>

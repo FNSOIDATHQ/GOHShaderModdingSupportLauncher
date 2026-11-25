@@ -157,6 +157,7 @@ internal static class UiSmokeTest
                 else footer.SelectedIndex = i - primary.Items.Count;
                 if (host.Content?.GetType() != expected[i])
                     throw new InvalidOperationException($"Navigation page {i} failed to load.");
+                if (host.Content is Settings settingsPage) CheckProxySettings(settingsPage, window);
                 if (i == 1)
                 {
                     var manager = (ModManager)host.Content;
@@ -428,6 +429,52 @@ internal static class UiSmokeTest
 
     private static string? NavigationLabel(ListBoxItem item) => item.GetLogicalDescendants().OfType<TextBlock>()
         .Single(control => control.Classes.Contains("navigationLabel")).Text;
+
+    private static void CheckProxySettings(Settings page, MainWindow window)
+    {
+        var mode = page.FindControl<ComboBox>("proxyMode")!;
+        var address = page.FindControl<TextBox>("proxyAddress")!;
+        var invalid = page.FindControl<TextBlock>("proxyInvalid")!;
+        if (mode.SelectedItem != page.FindControl<ComboBoxItem>("systemProxy") || address.IsVisible)
+            throw new InvalidOperationException("Expected Windows proxy settings by default.");
+        mode.SelectedItem = page.FindControl<ComboBoxItem>("customProxy");
+        address.Text = "http://user:password@localhost:7890";
+        Dispatcher.UIThread.RunJobs();
+        if (!address.IsVisible || !invalid.IsVisible)
+            throw new InvalidOperationException("The proxy editor accepted a credentialed address.");
+        address.Text = "127.0.0.1:7890";
+        Dispatcher.UIThread.RunJobs();
+        if (invalid.IsVisible || window.ProxyStore.Load() != LauncherProxySettings.SystemProxy)
+            throw new InvalidOperationException("Expected a valid proxy draft awaiting the normal settings save.");
+        var footer = window.FindControl<ListBox>("footerNavigation")!;
+        footer.SelectedIndex = 1; // Save while another page is open.
+        window.SaveSettings();
+        var saved = window.ProxyStore.Load();
+        if (saved.Address != new Uri("http://127.0.0.1:7890"))
+            throw new InvalidOperationException("Custom proxy settings did not persist.");
+        var reopened = new Settings(window);
+        if (reopened.FindControl<TextBox>("proxyAddress") is not { IsVisible: true, Text: "http://127.0.0.1:7890" })
+            throw new InvalidOperationException("The proxy editor did not restore the saved address.");
+        footer.SelectedIndex = 0;
+        address.Text = "";
+        var confirm = page.FindControl<CheckBox>("pathConfirm")!;
+        bool original = window.universalVars.AlwaysConfirm;
+        confirm.IsChecked = !original;
+        confirm.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        window.SaveSettings();
+        if (window.ProxyStore.Load() != saved || bool.Parse(FileManager.ReadSettings(window.universalVars.configLoc)[8]) == original)
+            throw new InvalidOperationException("An incomplete proxy address interfered with saving other settings.");
+        confirm.IsChecked = original;
+        confirm.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        mode.SelectedItem = page.FindControl<ComboBoxItem>("directProxy");
+        window.SaveSettings();
+        if (address.IsVisible || window.ProxyStore.Load() != LauncherProxySettings.Direct)
+            throw new InvalidOperationException("Direct connection settings did not persist.");
+        mode.SelectedItem = page.FindControl<ComboBoxItem>("systemProxy");
+        window.SaveSettings();
+        if (window.ProxyStore.Load() != LauncherProxySettings.SystemProxy)
+            throw new InvalidOperationException("Restoring Windows proxy settings failed.");
+    }
 
     private static void CheckSubscriptionCache(string fixture)
     {

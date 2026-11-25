@@ -78,6 +78,8 @@ internal sealed class ModVerificationBrowser : IAsyncDisposable
                 "--user-data-dir=" + profile, "--remote-debugging-port=" + debuggerPort, "--remote-debugging-address=127.0.0.1",
                 "--no-first-run", "--no-default-browser-check", "--disable-sync", "--disable-extensions", "--new-window"
             }) start.ArgumentList.Add(argument);
+            if (ModAnonymousTransport.ProxySettings.BrowserArgument is { } proxyArgument)
+                start.ArgumentList.Add(proxyArgument);
             start.ArgumentList.Add(executable.EndsWith("msedge.exe", StringComparison.OrdinalIgnoreCase) ? "--inprivate" : "--incognito");
             if (this.options.HeadlessForTests) start.ArgumentList.Add("--headless=new");
             start.ArgumentList.Add("about:blank");

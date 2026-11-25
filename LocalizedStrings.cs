@@ -115,6 +115,13 @@ public sealed class LocalizedStrings : INotifyPropertyChanged
         nameof(S_GameExit),
         nameof(S_GamePath),
         nameof(S_General),
+        nameof(S_Proxy),
+        nameof(S_ProxySystem),
+        nameof(S_ProxyDirect),
+        nameof(S_ProxyCustom),
+        nameof(S_ProxyAddress),
+        nameof(S_ProxyRestart),
+        nameof(S_ProxyInvalid),
         nameof(S_LockModList),
         nameof(S_PathConfirm),
         nameof(S_PathsRequired),
@@ -252,6 +259,13 @@ public sealed class LocalizedStrings : INotifyPropertyChanged
     public string S_GameExit => this[nameof(S_GameExit)];
     public string S_GamePath => this[nameof(S_GamePath)];
     public string S_General => this[nameof(S_General)];
+    public string S_Proxy => this[nameof(S_Proxy)];
+    public string S_ProxySystem => this[nameof(S_ProxySystem)];
+    public string S_ProxyDirect => this[nameof(S_ProxyDirect)];
+    public string S_ProxyCustom => this[nameof(S_ProxyCustom)];
+    public string S_ProxyAddress => this[nameof(S_ProxyAddress)];
+    public string S_ProxyRestart => this[nameof(S_ProxyRestart)];
+    public string S_ProxyInvalid => this[nameof(S_ProxyInvalid)];
     public string S_LockModList => this[nameof(S_LockModList)];
     public string S_PathConfirm => this[nameof(S_PathConfirm)];
     public string S_PathsRequired => this[nameof(S_PathsRequired)];

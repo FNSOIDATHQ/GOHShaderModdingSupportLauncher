@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using GOHShaderModdingSupportLauncher.ModSubscriptions;
 using GOHShaderModdingSupportLauncher.Properties;
 
 
@@ -43,6 +44,42 @@ namespace GOHShaderModdingSupportLauncher
             refreshCacheWhenModified.IsChecked = main.universalVars.NeedCheckShaderModify;
             UpdatePathStatus();
             InitializeAliases();
+            InitializeProxy();
+        }
+
+        private LauncherProxySettings? savedProxy;
+
+        private void InitializeProxy()
+        {
+            savedProxy = main.ProxyStore.Load();
+            proxyAddress.Text = savedProxy.Address?.GetLeftPart(UriPartial.Authority);
+            proxyMode.SelectedItem = savedProxy.Address != null ? customProxy
+                : savedProxy == LauncherProxySettings.Direct ? directProxy : systemProxy;
+            UpdateProxyEditor();
+        }
+
+        private LauncherProxySettings? ProxyDraft() => proxyMode.SelectedItem == customProxy
+            ? LauncherProxySettings.FromAddress(proxyAddress.Text)
+            : proxyMode.SelectedItem == directProxy ? LauncherProxySettings.Direct : LauncherProxySettings.SystemProxy;
+
+        private void ProxyDraftChanged(object? sender, RoutedEventArgs e)
+        {
+            if (savedProxy != null) UpdateProxyEditor();
+        }
+
+        private void UpdateProxyEditor()
+        {
+            var draft = ProxyDraft();
+            proxyAddress.IsVisible = proxyMode.SelectedItem == customProxy;
+            proxyInvalid.IsVisible = draft == null;
+            proxyRestart.IsVisible = draft != null && draft != ModAnonymousTransport.ProxySettings;
+        }
+
+        internal void SaveProxyIfChanged()
+        {
+            if (ProxyDraft() is not { } draft || draft == savedProxy) return;
+            main.ProxyStore.Save(draft);
+            savedProxy = draft;
         }
 
         private bool updatingAccounts;

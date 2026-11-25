@@ -46,6 +46,7 @@ namespace GOHShaderModdingSupportLauncher
         private bool initialized;
         private readonly string settingsPath;
         internal ModAliasStore ModAliases { get; }
+        internal LauncherProxyStore ProxyStore { get; }
 
         //universal vars
         public class UniversalVars
@@ -118,6 +119,7 @@ namespace GOHShaderModdingSupportLauncher
         internal MainWindow(string settingsPath, bool? showDonationBanner = null)
         {
             this.settingsPath = settingsPath;
+            ProxyStore = new LauncherProxyStore(settingsPath);
             modInspector = new ModInspectionService(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(settingsPath))!, "mod-inspection-cache"));
             ShowDonationBannerThisSession = showDonationBanner ?? Random.Shared.Next(4) == 0;
             ModAliases = new ModAliasStore(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(settingsPath))!, "mod-aliases.json"));
@@ -701,6 +703,7 @@ namespace GOHShaderModdingSupportLauncher
                 || string.IsNullOrWhiteSpace(universalVars.configLoc)
                 ) return;
 
+            string saveTarget = universalVars.configLoc;
             try
             {
                 var lines = new List<string>{
@@ -722,12 +725,17 @@ namespace GOHShaderModdingSupportLauncher
                 lines.Add(selectedProfileOptions);
                 lines.Add(HasGetGameRoot ? universalVars.gameDir!.FullName : "");
                 lines.Add(HasGetProfileLoc ? universalVars.profileLoc : "");
-                FileManager.WriteSettings(universalVars.configLoc, lines);
+                FileManager.WriteSettings(saveTarget, lines);
+                if (pages.TryGetValue(PageId.Settings, out var page) && page is Settings settings)
+                {
+                    saveTarget = LocalizedStrings.Instance.S_Proxy;
+                    settings.SaveProxyIfChanged();
+                }
             }
             catch (Exception ex) when (FileManager.IsFileError(ex))
             {
                 AppDiagnostics.Log("Unable to save launcher settings.", ex);
-                MessageBox.Show($"{universalVars.configLoc}\n\n{ex.Message}", i18n.Universal_Warning, MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show($"{saveTarget}\n\n{ex.Message}", i18n.Universal_Warning, MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
 
