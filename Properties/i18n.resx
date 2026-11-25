@@ -1061,7 +1061,7 @@ Manual changes outside mods cannot be undone here.</value></data>
   <data name="LU_NoRelease" xml:space="preserve"><value>No public latest release is available.</value></data>
   <data name="LU_UnsupportedRelease" xml:space="preserve"><value>The latest release is a preview or uses an unsupported version format. Open GitHub Releases to review it.</value></data>
   <data name="LU_UnknownVersion" xml:space="preserve"><value>The current version could not be compared safely. Open GitHub Releases to review the download.</value></data>
-  <data name="LU_MissingAsset" xml:space="preserve"><value>This release does not contain a unique GOHShaderModdingSupportLauncher.exe update. Open GitHub Releases to review its files.</value></data>
+  <data name="LU_MissingAsset" xml:space="preserve"><value>Automatic updates require exactly one launcher file named GOHSMSLauncher.exe or GOHShaderModdingSupportLauncher.exe. Open GitHub Releases to review the files.</value></data>
   <data name="LU_MissingDigest" xml:space="preserve"><value>This release has no valid SHA-256 digest for automatic updating. Open GitHub Releases to review the download.</value></data>
   <data name="LU_InvalidAsset" xml:space="preserve"><value>The update attachment is incomplete or does not match the official Windows x64 release.</value></data>
   <data name="LU_InvalidResponse" xml:space="preserve"><value>GitHub returned invalid release metadata. The previous successful check has been preserved.</value></data>

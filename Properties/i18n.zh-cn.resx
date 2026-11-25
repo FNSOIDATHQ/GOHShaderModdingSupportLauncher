@@ -1061,7 +1061,7 @@
   <data name="LU_NoRelease" xml:space="preserve"><value>目前没有可用的公开 Latest 发布版本。</value></data>
   <data name="LU_UnsupportedRelease" xml:space="preserve"><value>最新发布为预览版，或版本号格式暂不支持。可打开 GitHub 发布页查看。</value></data>
   <data name="LU_UnknownVersion" xml:space="preserve"><value>无法可靠比较当前版本，请打开 GitHub 发布页查看下载。</value></data>
-  <data name="LU_MissingAsset" xml:space="preserve"><value>此发布未包含唯一的 GOHShaderModdingSupportLauncher.exe 更新文件。可打开 GitHub 发布页查看附件。</value></data>
+  <data name="LU_MissingAsset" xml:space="preserve"><value>自动更新要求发布中恰好有一个名为 GOHSMSLauncher.exe 或 GOHShaderModdingSupportLauncher.exe 的附件。可打开 GitHub 发布页查看附件。</value></data>
   <data name="LU_MissingDigest" xml:space="preserve"><value>此发布缺少自动更新所需的有效 SHA-256 摘要。可打开 GitHub 发布页查看下载。</value></data>
   <data name="LU_InvalidAsset" xml:space="preserve"><value>更新附件尚未上传完成，或与官方 Windows x64 发布格式不符。</value></data>
   <data name="LU_InvalidResponse" xml:space="preserve"><value>GitHub 返回的版本信息无效，已保留上次成功检查记录。</value></data>

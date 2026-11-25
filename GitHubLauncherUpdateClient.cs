@@ -144,7 +144,7 @@ internal sealed class GitHubLauncherUpdateClient : IDisposable
             if (remote <= local) return result with { State = remote == local ? LauncherUpdateState.Current : LauncherUpdateState.LocalNewer };
 
             var matches = root.GetProperty("assets").EnumerateArray().Where(asset =>
-                asset.GetProperty("name").GetString() == AssetName).ToArray();
+                asset.GetProperty("name").GetString() is AssetName or "GOHSMSLauncher.exe").ToArray();
             if (matches.Length != 1) return result with { IssueKey = "LU_MissingAsset" };
             var item = matches[0];
             long id = item.GetProperty("id").GetInt64(), size = item.GetProperty("size").GetInt64();
@@ -152,7 +152,8 @@ internal sealed class GitHubLauncherUpdateClient : IDisposable
             if (digest is null || !digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase) ||
                 digest.Length != 71 || digest.AsSpan(7).ContainsAnyExcept("0123456789abcdefABCDEF"))
                 return result with { IssueKey = "LU_MissingDigest" };
-            var url = new Uri($"https://github.com/{Repository}/releases/download/{Uri.EscapeDataString(tag)}/{AssetName}");
+            string? assetName = item.GetProperty("name").GetString();
+            var url = new Uri($"https://github.com/{Repository}/releases/download/{Uri.EscapeDataString(tag)}/{assetName}");
             if (id <= 0 || size is <= 0 or > MaxAssetBytes || item.GetProperty("state").GetString() != "uploaded" ||
                 item.GetProperty("browser_download_url").GetString() != url.AbsoluteUri)
                 return result with { IssueKey = "LU_InvalidAsset" };
@@ -179,7 +180,7 @@ internal sealed class GitHubLauncherUpdateClient : IDisposable
         try
         {
             var file = new RemoteModFile { Id = "launcher:" + asset.Id, Revision = asset.Sha256,
-                Name = AssetName, PageUrl = release.PageUrl, SizeBytes = asset.Size };
+                Name = Path.GetFileName(asset.DownloadUrl.AbsolutePath), PageUrl = release.PageUrl, SizeBytes = asset.Size };
             for (int attempt = 0; ; attempt++)
             {
                 try

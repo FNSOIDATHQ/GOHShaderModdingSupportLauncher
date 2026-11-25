@@ -25,13 +25,18 @@ internal static class LauncherUpdateSmokeTest
         throw new InvalidOperationException("Launcher update accepted " + reason);
     }
 
-    private static string Json(string tag, string digest, int size = 512) => $$"""
-        {"id":123,"tag_name":"{{tag}}","draft":false,"prerelease":false,
-        "html_url":"https://github.com/{{GitHubLauncherUpdateClient.Repository}}/releases/tag/{{tag}}",
-        "body":"Release notes\nSecond line", "published_at":"2026-11-14T00:00:00Z",
-        "assets":[{"id":456,"name":"{{GitHubLauncherUpdateClient.AssetName}}","state":"uploaded","size":{{size}},
-        "digest":"sha256:{{digest}}","browser_download_url":"https://github.com/{{GitHubLauncherUpdateClient.Repository}}/releases/download/{{tag}}/{{GitHubLauncherUpdateClient.AssetName}}"}]}
-        """;
+    private static string Json(string tag, string digest, params string[] assetNames)
+    {
+        var assets = assetNames.Select((name, index) => $$"""
+            {"id":{{456 + index}},"name":"{{name}}","state":"uploaded","size":512,"digest":"sha256:{{digest}}",
+            "browser_download_url":"https://github.com/{{GitHubLauncherUpdateClient.Repository}}/releases/download/{{tag}}/{{name}}"}
+            """);
+        return $$"""
+            {"id":123,"tag_name":"{{tag}}","draft":false,"prerelease":false,
+            "html_url":"https://github.com/{{GitHubLauncherUpdateClient.Repository}}/releases/tag/{{tag}}",
+            "body":"Release notes\nSecond line", "published_at":"2026-11-14T00:00:00Z","assets":[{{string.Join(",", assets)}}]}
+            """;
+    }
 
     private static HttpResponseMessage Response(HttpStatusCode code, string json = "", string? etag = null)
     {
@@ -71,8 +76,11 @@ internal static class LauncherUpdateSmokeTest
             bytes.Position = 64 + 22; writer.Write((ushort)2); writer.Write((ushort)0x20b);
         }
         string digest = Convert.ToHexString(SHA256.HashData(executable));
-        string valid = Json("v4.01", digest);
+        const string longName = "GOHShaderModdingSupportLauncher.exe", shortName = "GOHSMSLauncher.exe";
+        string valid = Json("v4.01", digest, longName);
         var release = GitHubLauncherUpdateClient.ParseRelease(valid, "4.00");
+        string shortJson = Json("4.11", digest, shortName);
+        var shortRelease = GitHubLauncherUpdateClient.ParseRelease(shortJson, "4.10");
         Check("numeric versions and v4.00 formatting", () =>
         {
             Require(GitHubLauncherUpdateClient.TryVersion("v4.00", out var a) && GitHubLauncherUpdateClient.TryVersion("4.0.0", out var b) && a == b, "version normalization");
@@ -81,6 +89,15 @@ internal static class LauncherUpdateSmokeTest
                 Require(!GitHubLauncherUpdateClient.TryVersion(tag, out _), "invalid version " + tag);
         });
         Check("strictly newer release and exact asset", () => Require(release.State == LauncherUpdateState.Available && release.Asset?.Sha256 == digest, "valid release"));
+        Check("4.11 short asset name and matching download URL", () =>
+        {
+            Require(shortRelease.State == LauncherUpdateState.Available && shortRelease.Asset?.DownloadUrl.AbsoluteUri ==
+                $"https://github.com/{GitHubLauncherUpdateClient.Repository}/releases/download/4.11/{shortName}", "short asset URL");
+            string mismatched = shortJson.Replace("/4.11/" + shortName, "/4.11/" + longName);
+            Require(GitHubLauncherUpdateClient.ParseRelease(mismatched, "4.10").IssueKey == "LU_InvalidAsset", "mismatched asset URL");
+        });
+        Check("both supported names in one release are ambiguous", () =>
+            Require(GitHubLauncherUpdateClient.ParseRelease(Json("4.11", digest, longName, shortName), "4.10").IssueKey == "LU_MissingAsset", "ambiguous assets"));
         Check("same version and local newer never downgrade", () =>
         {
             Require(GitHubLauncherUpdateClient.ParseRelease(valid, "4.01.0").State == LauncherUpdateState.Current, "same version");
@@ -88,13 +105,13 @@ internal static class LauncherUpdateSmokeTest
         });
         Check("legacy Beta and preview flags", () =>
         {
-            Require(GitHubLauncherUpdateClient.ParseRelease(Json("2.21Beta", digest), "4.00").State == LauncherUpdateState.Unsupported, "old WPF Beta");
+            Require(GitHubLauncherUpdateClient.ParseRelease(Json("2.21Beta", digest, longName), "4.00").State == LauncherUpdateState.Unsupported, "old WPF Beta");
             Require(GitHubLauncherUpdateClient.ParseRelease(valid.Replace("\"prerelease\":false", "\"prerelease\":true"), "4.00").State == LauncherUpdateState.Unsupported, "prerelease");
             Require(GitHubLauncherUpdateClient.ParseRelease(valid.Replace("\"draft\":false", "\"draft\":true"), "4.00").State == LauncherUpdateState.Unsupported, "draft");
         });
         Check("missing asset and unknown current version", () =>
         {
-            Require(GitHubLauncherUpdateClient.ParseRelease(valid.Replace(GitHubLauncherUpdateClient.AssetName, "GOHSMSLauncherWPF.exe"), "4.00").IssueKey == "LU_MissingAsset", "legacy asset");
+            Require(GitHubLauncherUpdateClient.ParseRelease(Json("v4.01", digest, "GOHSMSLauncherWPF.exe"), "4.00").IssueKey == "LU_MissingAsset", "legacy asset");
             Require(GitHubLauncherUpdateClient.ParseRelease(valid, "Unknown").IssueKey == "LU_UnknownVersion", "unknown local");
         });
         Check("missing or invalid digest blocks installation", () =>
@@ -172,6 +189,7 @@ internal static class LauncherUpdateSmokeTest
             using var client = Client(Path.Combine(fixture, "download.json"), (_, _) => throw new Exception("Unexpected metadata request"), (request, _) =>
             {
                 Require(request.Headers.Authorization is null, "anonymous binary request");
+                Require(request.RequestUri == selected.Asset?.DownloadUrl, "request uses the selected asset URL");
                 var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(bytes) };
                 response.Content.Headers.ContentType = new("application/octet-stream");
                 return Task.FromResult(response);
@@ -181,7 +199,7 @@ internal static class LauncherUpdateSmokeTest
         Check("verified streaming download preserves the installed file", () =>
         {
             long progress = 0;
-            var candidate = Download(executable, release, (done, _) => progress = done);
+            var candidate = Download(executable, shortRelease, (done, _) => progress = done);
             Require(progress == 512 && File.ReadAllText(target) == "old version" && LauncherUpdate.Hash(candidate.Source) == digest, "verified download");
             using var cleanup = Client(Path.Combine(fixture, "download.json"), (_, _) => throw new Exception());
             cleanup.CleanDownload(candidate);
@@ -197,7 +215,7 @@ internal static class LauncherUpdateSmokeTest
         {
             Reject(() => Download(executable[..128], release), "truncated file");
             var wrong = executable.ToArray(); wrong[68] = 0x4c; wrong[69] = 0x01;
-            var selected = GitHubLauncherUpdateClient.ParseRelease(Json("v4.01", Convert.ToHexString(SHA256.HashData(wrong))), "4.00");
+            var selected = GitHubLauncherUpdateClient.ParseRelease(Json("v4.01", Convert.ToHexString(SHA256.HashData(wrong)), longName), "4.00");
             Reject(() => Download(wrong, selected), "x86 executable");
         });
         Check("cancelled downloads keep the installed program", () =>
