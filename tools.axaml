@@ -2,24 +2,48 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="using:GOHShaderModdingSupportLauncher"
              x:Class="GOHShaderModdingSupportLauncher.Tools">
-  <ScrollViewer>
-    <StackPanel Margin="30" HorizontalAlignment="Center" Spacing="16">
-      <Button x:Name="clearShaderCache" Height="50" Click="clearShaderCache_Click"
-              Content="{Binding U_ClearAllCache, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="22" />
-      <Button x:Name="clearModSubscriptionCache" MinHeight="50" Click="clearModSubscriptionCache_Click"
-              Content="{Binding U_ClearModSubscriptionCache, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="22" />
-      <Button x:Name="restore" Height="50" Click="restore_Click"
-              Content="{Binding U_Restore, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="22" />
-      <Button x:Name="openConfig" Height="50" Click="openConfig_Click"
-              Content="{Binding U_OpenLauncherConfig, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="22" />
-      <Button x:Name="openCacheFolder" Height="50" Click="openCacheFolder_Click"
-              Content="{Binding U_OpenCacheFolder, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="22" />
-      <Button x:Name="openProfileFolder" Height="50" Click="openProfileFolder_Click"
-              Content="{Binding U_OpenProfileFolder, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="22" />
-      <Button x:Name="openLogFolder" Height="50" Click="openLogFolder_Click"
-              Content="{Binding U_OpenLogFolder, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="22" />
-      <Button x:Name="openWorkshopModFolder" Height="50" Click="openWorkshopModFolder_Click"
-              Content="{Binding U_OpenWorkshopModFolder, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="22" />
-    </StackPanel>
-  </ScrollViewer>
+  <UserControl.Styles>
+    <Style Selector="StackPanel.toolActions">
+      <Setter Property="Margin" Value="0,12,0,0" />
+      <Setter Property="Spacing" Value="10" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <Style Selector="StackPanel.toolActions > Button">
+      <Setter Property="MinHeight" Value="46" />
+      <Setter Property="Padding" Value="16,8" />
+      <Setter Property="FontSize" Value="18" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+    </Style>
+  </UserControl.Styles>
+  <TabControl x:Name="toolsTabs" Margin="30,12" SelectedIndex="0">
+    <TabItem Header="{Binding Tab_Launcher, Source={x:Static local:LocalizedStrings.Instance}}">
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Classes="toolActions">
+          <Button x:Name="openConfig" Click="openConfig_Click"
+                  Content="{Binding U_OpenLauncherConfig, Source={x:Static local:LocalizedStrings.Instance}}" />
+          <Button x:Name="clearModSubscriptionCache" Click="clearModSubscriptionCache_Click"
+                  Content="{Binding U_ClearModSubscriptionCache, Source={x:Static local:LocalizedStrings.Instance}}" />
+        </StackPanel>
+      </ScrollViewer>
+    </TabItem>
+    <TabItem Header="{Binding U_Tab_Game, Source={x:Static local:LocalizedStrings.Instance}}">
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Classes="toolActions">
+          <Button x:Name="openProfileFolder" Click="openProfileFolder_Click"
+                  Content="{Binding U_OpenProfileFolder, Source={x:Static local:LocalizedStrings.Instance}}" />
+          <Button x:Name="openLogFolder" Click="openLogFolder_Click"
+                  Content="{Binding U_OpenLogFolder, Source={x:Static local:LocalizedStrings.Instance}}" />
+          <Button x:Name="openCacheFolder" Click="openCacheFolder_Click"
+                  Content="{Binding U_OpenCacheFolder, Source={x:Static local:LocalizedStrings.Instance}}" />
+          <Button x:Name="openWorkshopModFolder" Click="openWorkshopModFolder_Click"
+                  Content="{Binding U_OpenWorkshopModFolder, Source={x:Static local:LocalizedStrings.Instance}}" />
+          <Button x:Name="clearShaderCache" Click="clearShaderCache_Click" Margin="0,8,0,0"
+                  Content="{Binding U_ClearAllCache, Source={x:Static local:LocalizedStrings.Instance}}" />
+          <Button x:Name="restore" Click="restore_Click"
+                  Content="{Binding U_Restore, Source={x:Static local:LocalizedStrings.Instance}}" />
+        </StackPanel>
+      </ScrollViewer>
+    </TabItem>
+  </TabControl>
 </UserControl>

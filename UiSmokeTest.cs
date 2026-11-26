@@ -258,9 +258,26 @@ internal static class UiSmokeTest
                         throw new InvalidOperationException("Converter tabs are not stacked on the left.");
                     ((Converter)host.Content).FindControl<TextBox>("convertPath")!.Text = "keep this path";
                 }
-                if (host.Content is Tools && (((Tools)host.Content).FindControl<Button>("clearModSubscriptionCache")?.Content as string != LocalizedStrings.Instance.U_ClearModSubscriptionCache ||
-                    ((Tools)host.Content).FindControl<TextBlock>("modSubscriptionCacheResult") is not null))
-                    throw new InvalidOperationException("Subscription cache cleanup tool did not load.");
+                if (host.Content is Tools tools)
+                {
+                    var tabs = tools.FindControl<TabControl>("toolsTabs")!;
+                    static IEnumerable<string?> Actions(TabItem tab) => ((Control)tab.Content!)
+                        .GetLogicalDescendants().OfType<Button>().Select(button => button.Name);
+
+                    if (tabs.Items.Count != 2 || tabs.SelectedIndex != 0 ||
+                        tabs.SelectedItem is not TabItem launcherTab || launcherTab.Header as string != "Launcher" ||
+                        !Actions(launcherTab).SequenceEqual(["openConfig", "clearModSubscriptionCache"]))
+                        throw new InvalidOperationException("Launcher utilities are missing or grouped incorrectly.");
+                    if (tools.FindControl<Button>("clearModSubscriptionCache")?.Content as string != LocalizedStrings.Instance.U_ClearModSubscriptionCache ||
+                        tools.FindControl<TextBlock>("modSubscriptionCacheResult") is not null)
+                        throw new InvalidOperationException("Subscription cache cleanup tool did not load.");
+
+                    tabs.SelectedIndex = 1;
+                    if (tabs.SelectedItem is not TabItem gameTab || gameTab.Header as string != "Game" ||
+                        !Actions(gameTab).SequenceEqual(["openProfileFolder", "openLogFolder", "openCacheFolder",
+                            "openWorkshopModFolder", "clearShaderCache", "restore"]))
+                        throw new InvalidOperationException("Game utilities are missing or grouped incorrectly.");
+                }
             }
             // Routing follows stable tags even if an entry moves in the sidebar.
             var subscriptionsItem = primary.Items.OfType<ListBoxItem>()

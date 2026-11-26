@@ -146,7 +146,8 @@ public sealed class LocalizedStrings : INotifyPropertyChanged
         nameof(U_OpenLogFolder),
         nameof(U_OpenProfileFolder),
         nameof(U_OpenWorkshopModFolder),
-        nameof(U_Restore)
+        nameof(U_Restore),
+        nameof(U_Tab_Game)
     ];
 
     private LocalizedStrings() { }
@@ -294,6 +295,7 @@ public sealed class LocalizedStrings : INotifyPropertyChanged
     public string U_OpenProfileFolder => this[nameof(U_OpenProfileFolder)];
     public string U_OpenWorkshopModFolder => this[nameof(U_OpenWorkshopModFolder)];
     public string U_Restore => this[nameof(U_Restore)];
+    public string U_Tab_Game => this[nameof(U_Tab_Game)];
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
