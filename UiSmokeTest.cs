@@ -30,6 +30,7 @@ internal static class UiSmokeTest
             if (Application.Current?.Styles.Count != 2)
                 throw new InvalidOperationException("Avalonia theme or DataGrid styles did not load.");
             CheckSubscriptionMedia();
+            WorkshopPublishing.WorkshopPublishingSmokeTest.Run(fixture);
             ModSubscriptionWorkflowSmokeTest.Run(fixture);
             ModOriginSmokeTest.Run(fixture);
             LauncherUpdateSmokeTest.Run(fixture);
@@ -147,10 +148,10 @@ internal static class UiSmokeTest
                 ?? throw new InvalidOperationException("Footer navigation is missing.");
             var host = window.FindControl<ContentControl>("pageHost")
                 ?? throw new InvalidOperationException("Page host is missing.");
-            if (primary.Items.Count != 5 || footer.Items.Count != 2)
-                throw new InvalidOperationException("Seven navigation entries were expected.");
+            if (primary.Items.Count != 6 || footer.Items.Count != 2)
+                throw new InvalidOperationException("Eight navigation entries were expected.");
             Type[] expected = [typeof(Launcher), typeof(ModManager), typeof(ModSubscriptionsPage),
-                typeof(Converter), typeof(Tools), typeof(Settings), typeof(About)];
+                typeof(WorkshopPublishingPage), typeof(Converter), typeof(Tools), typeof(Settings), typeof(About)];
             for (var i = 0; i < expected.Length; i++)
             {
                 if (i < primary.Items.Count) primary.SelectedIndex = i;
@@ -158,6 +159,7 @@ internal static class UiSmokeTest
                 if (host.Content?.GetType() != expected[i])
                     throw new InvalidOperationException($"Navigation page {i} failed to load.");
                 if (host.Content is Settings settingsPage) CheckProxySettings(settingsPage, window);
+                if (host.Content is WorkshopPublishingPage authorPage) WorkshopPublishing.WorkshopPublishingSmokeTest.CheckOfflinePage(authorPage);
                 if (i == 1)
                 {
                     var manager = (ModManager)host.Content;
@@ -249,14 +251,14 @@ internal static class UiSmokeTest
                     PresetUiSmokeTest.Run(manager, window, fixture);
                     ModAliasUiSmokeTest.Run(manager, window, fixture);
                 }
-                if (i == 3)
+                if (host.Content is Converter)
                 {
                     var tabs = ((Converter)host.Content).FindControl<TabControl>("Tabs");
                     if (tabs?.TabStripPlacement != Dock.Left)
                         throw new InvalidOperationException("Converter tabs are not stacked on the left.");
                     ((Converter)host.Content).FindControl<TextBox>("convertPath")!.Text = "keep this path";
                 }
-                if (i == 4 && (((Tools)host.Content).FindControl<Button>("clearModSubscriptionCache")?.Content as string != LocalizedStrings.Instance.U_ClearModSubscriptionCache ||
+                if (host.Content is Tools && (((Tools)host.Content).FindControl<Button>("clearModSubscriptionCache")?.Content as string != LocalizedStrings.Instance.U_ClearModSubscriptionCache ||
                     ((Tools)host.Content).FindControl<TextBlock>("modSubscriptionCacheResult") is not null))
                     throw new InvalidOperationException("Subscription cache cleanup tool did not load.");
             }
@@ -343,7 +345,7 @@ internal static class UiSmokeTest
                 window.universalVars.modDic["alpha"].type != i18n.Main_ModLocal ||
                 window.universalVars.modDic["mod_123"].type != i18n.Main_ModWorkshop)
                 throw new InvalidOperationException("Cached Mod manager labels did not change language.");
-            primary.SelectedIndex = 3;
+            primary.SelectedItem = primary.Items.OfType<ListBoxItem>().Single(item => item.Tag as string == "Converter");
             var conversionPath = ((Converter)host.Content!).FindControl<TextBox>("convertPath")!;
             if (conversionPath.Text != "keep this path")
                 throw new InvalidOperationException("Language switching discarded converter input.");
@@ -415,7 +417,7 @@ internal static class UiSmokeTest
                 Environment.CurrentDirectory = originalDirectory;
             }
             subscriptionsPage.Dispose();
-            AppDiagnostics.Log("Desktop UI self-test passed: seven pages with stable collapsible navigation and persisted preferences, shared reading surfaces, subscription notices, two languages, mod presets, load/unload/reorder and column sorting, left converter tabs, matching translucent title bar and sidebar, fitted background, resource restore, cache cleanup, and profile account selection/persistence.");
+            AppDiagnostics.Log("Desktop UI self-test passed: eight pages with stable collapsible navigation and persisted preferences, shared reading surfaces, subscription notices, two languages, mod presets, load/unload/reorder and column sorting, left converter tabs, matching translucent title bar and sidebar, fitted background, resource restore, cache cleanup, and profile account selection/persistence.");
             return 0;
         }
         finally

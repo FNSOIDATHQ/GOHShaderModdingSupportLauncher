@@ -13,6 +13,7 @@ internal static class Program
         bool diagnosticMode = Array.Exists(args, arg =>
             arg.Equals("--validate-native-bundle", StringComparison.OrdinalIgnoreCase) ||
             arg.Equals("--self-test-ui", StringComparison.OrdinalIgnoreCase) ||
+            arg.Equals("--check-workshop-author", StringComparison.OrdinalIgnoreCase) ||
             arg.Equals("--check-moddb", StringComparison.OrdinalIgnoreCase) ||
             arg.Equals("--check-launcher-update", StringComparison.OrdinalIgnoreCase) ||
             arg.Equals("--check-google-translation", StringComparison.OrdinalIgnoreCase) ||
@@ -35,6 +36,9 @@ internal static class Program
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static int RunApplication(string[] args)
     {
+        int workshopCheck = Array.FindIndex(args, arg => arg.Equals("--check-workshop-author", StringComparison.OrdinalIgnoreCase));
+        if (workshopCheck >= 0)
+            return WorkshopPublishing.SteamWorkshopSession.CheckInstallation(args.ElementAtOrDefault(workshopCheck + 1));
         ModSubscriptions.ModAnonymousTransport.ProxySettings = new LauncherProxyStore(FileManager.SettingsPath).Load();
         if (Array.Exists(args, arg => arg.Equals("--check-launcher-update", StringComparison.OrdinalIgnoreCase)))
             return LauncherUpdateDiagnostics.RunAsync().GetAwaiter().GetResult();

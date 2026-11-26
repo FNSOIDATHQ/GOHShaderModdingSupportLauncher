@@ -12,6 +12,7 @@ Language：English [中文](./READMEcn.md)
     - [Mod presets](#mod-presets)
     - [Mod aliases](#mod-aliases)
     - [Mod subscriptions](#mod-subscriptions)
+    - [Workshop publishing](#workshop-publishing)
     - [Proxy server](#proxy-server)
     - [Notice](#notice)
   - [Development Guide](#development-guide)
@@ -93,6 +94,18 @@ Select one Mod in **Mod manager** and choose **Edit alias** to set, change or cl
 **Enable item-based aliases** is off by default. When enabled, a specific-item rule takes priority. Filter the installed Workshop items for the selected game, or identify an item by its Workshop, ModDB, GitHub or Mow Portal project URL. You can add a Workshop URL before installing the item. Item aliases follow the item ID through name changes. Manually installed Mods without a source record use name rules.
 
 Rules are saved in `%LOCALAPPDATA%\GOHSMSLauncher\mod-aliases.json`, alongside launcher settings. Removing a Mod or clearing subscription caches preserves them. Aliases change only the name display; Mod files, IDs, enabled order and preset matching keep their original values.
+
+### Workshop publishing
+
+Open **Workshop publishing** in the sidebar to create or update your own Gates of Hell Workshop items. The tab is available once you select the game installation, even before creating a player profile. The launcher uses the Steam client’s current account and the Steam library included with the selected game (App ID 400750). The account bar above all three tabs shows the current Steam profile name (or Steam ID if the name is unavailable) and lets you refresh the connection. Run Steam and the launcher under the same Windows user and privilege level. You can edit and save local drafts while Steam is offline.
+
+In **Create a Mod**, select the folder containing `mod.info`, review the title, description, tags, cover and visibility, then confirm the upload. New items default to private. **Manage existing Mods** lists your published items by Steam update time, with item IDs, visibility and status. The editor shows the item’s published name while you choose which fields to update. Selecting a local cover image or loading one from a draft displays a preview in the form.
+
+In either publishing form, select a draft in the left sidebar to load its saved fields. An update keeps its Workshop target and lets you choose which fields to submit. **Save as draft** creates a separate local copy and keeps the current form open. Switching tabs retains the form in memory.
+
+Use **Draft manager** to create, open, edit, save, rename or delete local drafts. Select a draft in the left sidebar to open it. Switching to another draft asks for confirmation if you have unsaved edits. Existing drafts remain available. Draft editing works offline. Save changes you want to keep before closing the launcher.
+
+Publishing keeps separate recovery records. If creation is interrupted, check the published list in **Manage existing Mods** and link the unconfirmed creation to the matching item. If you have verified that Steam created no item, you can clear the pending creation. A read-only connection check is available with `--check-workshop-author "<game>/binaries/x64"`. It records the result in the launcher diagnostic log.
 
 ### Mod subscriptions
 
@@ -199,7 +212,7 @@ I'm building this program using Visual Studio 2026, with environment below:
 * Run `powershell -NoProfile -ExecutionPolicy Bypass -File .\Publish-Aot.ps1`. Distribute the sole EXE from `bin/net10-aot-single-file/`.
 * The EXE includes the .NET runtime and native UI libraries. No .NET runtime installation is required on the target PC.
 * On first launch, native DLLs are verified and extracted to `%LOCALAPPDATA%\GOHSMSLauncher\Native\<archive SHA-256>` (or `%TEMP%` if necessary). Missing or changed DLLs are restored on the next launch.
-* Use `--software-rendering` for software graphics. `--validate-native-bundle` verifies extraction and loading without opening the UI. `--self-test-ui` checks seven pages, stable navigation, two languages, subscription placement and cleanup (automatic checks, legacy records, filename preservation, conflicts and task cancellation), mod operations and directory inspection (ordinary/mixed/localization/PAK content, metadata, independent feature states, IDs, cache invalidation and cancellation) without network access or launching the game.
+* Use `--software-rendering` for software graphics. `--validate-native-bundle` verifies extraction and loading without opening the UI. `--self-test-ui` checks eight pages, Workshop draft and upload recovery, stable navigation, two languages, subscription placement and cleanup (automatic checks, legacy records, filename preservation, conflicts and task cancellation), mod operations and directory inspection (ordinary/mixed/localization/PAK content, metadata, independent feature states, IDs, cache invalidation and cancellation) without network access or launching the game.
 * Avalonia DataGrid 12.1.2 produces two upstream Native AOT analysis summaries for reflection based features. This launcher uses fixed read-only columns with compiled bindings; the publish script rejects all other trim/AOT warnings. Release restores audit direct and transitive dependencies and reject known vulnerability warnings before distribution.
 * `Properties/i18n.Designer.cs` is maintained with the embedded Chinese resource lookup; keep that lookup when adding resource keys.
 * From commit a120cb0 onwards, this project has been using Codex to support development.

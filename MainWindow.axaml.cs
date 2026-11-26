@@ -38,7 +38,7 @@ namespace GOHShaderModdingSupportLauncher
         private bool openSettingsOnStartup;
         private bool settingsOnly;
         internal bool PathsReady => HasGetGameRoot && HasGetProfileLoc;
-        internal enum PageId { Launcher, ModManager, Converter, Tools, ModSubscriptions, Settings, About }
+        internal enum PageId { Launcher, ModManager, Converter, Tools, ModSubscriptions, Settings, About, WorkshopPublishing }
         private readonly Dictionary<PageId, UserControl> pages = new();
         // UI checks construct every page while keeping all remote services idle.
         internal bool SuppressSubscriptionActivation { get; set; }
@@ -421,14 +421,18 @@ namespace GOHShaderModdingSupportLauncher
             if (!SuppressSubscriptionActivation) ChangeSubscriptionGame();
             if (!SuppressSubscriptionActivation && pages.TryGetValue(PageId.ModSubscriptions, out var page))
                 ((ModSubscriptionsPage)page).OnGameChanged();
+            if (pages.TryGetValue(PageId.WorkshopPublishing, out var workshop))
+                ((WorkshopPublishingPage)workshop).GameChanged();
         }
 
         internal void UpdatePathAvailability()
         {
             settingsOnly = !PathsReady;
-            primaryNavigation.IsEnabled = !settingsOnly;
+            primaryNavigation.IsEnabled = HasGetGameRoot;
+            foreach (var item in primaryNavigation.Items.OfType<ListBoxItem>())
+                item.IsEnabled = PathsReady || (HasGetGameRoot && item.Tag as string == nameof(PageId.WorkshopPublishing));
             FindNavigationItem(PageId.About).IsEnabled = true;
-            if (settingsOnly)
+            if (settingsOnly && !(HasGetGameRoot && pageHost.Content is WorkshopPublishingPage))
             {
                 primaryNavigation.SelectedIndex = -1;
                 SelectNavigationPage(PageId.Settings);
@@ -747,6 +751,8 @@ namespace GOHShaderModdingSupportLauncher
             if (LocalizedStrings.Instance.Culture.Name == culture.Name) return;
 
             LocalizedStrings.Instance.SetCulture(culture);
+            if (pages.TryGetValue(PageId.WorkshopPublishing, out var workshop))
+                ((WorkshopPublishingPage)workshop).ApplyLanguage();
             UpdateSubscriptionBadge(subscriptionNoticeCount);
             UpdateNavigationLayout();
             RefreshModOrigins();
@@ -806,7 +812,8 @@ namespace GOHShaderModdingSupportLauncher
 
         private void Navigate(PageId pageId)
         {
-            if (settingsOnly && pageId is not (PageId.Settings or PageId.About))
+            if (settingsOnly && pageId is not (PageId.Settings or PageId.About) &&
+                !(pageId == PageId.WorkshopPublishing && HasGetGameRoot))
             {
                 primaryNavigation.SelectedIndex = -1;
                 SelectNavigationPage(PageId.Settings);
@@ -821,13 +828,16 @@ namespace GOHShaderModdingSupportLauncher
                     PageId.Converter => new Converter(this),
                     PageId.Tools => new Tools(this),
                     PageId.ModSubscriptions => new ModSubscriptionsPage(this),
+                    PageId.WorkshopPublishing => new WorkshopPublishingPage(this, settingsPath),
                     PageId.Settings => new Settings(this),
                     PageId.About => new About(),
                     _ => throw new ArgumentOutOfRangeException(nameof(pageId))
                 };
                 pages.Add(pageId, page);
             }
+            if (pageHost.Content is WorkshopPublishingPage previous && previous != page) previous.Leave();
             pageHost.Content = page;
+            if (page is WorkshopPublishingPage workshop) workshop.Enter();
             if (page is ModManager manager) { EnsureModsScanned(); manager.RefreshView(); }
             if (!SuppressSubscriptionActivation && !openingInstalledSubscription && page is ModSubscriptionsPage subscriptions) subscriptions.Activate();
         }
@@ -846,6 +856,8 @@ namespace GOHShaderModdingSupportLauncher
             StopTrackingMods();
             CancelModScan();
             DisposeSubscriptionRuntime();
+            if (pages.TryGetValue(PageId.WorkshopPublishing, out var workshop))
+                ((WorkshopPublishingPage)workshop).Shutdown();
             if (pages.TryGetValue(PageId.ModSubscriptions, out var page))
                 ((ModSubscriptionsPage)page).Dispose();
             SaveSettings();

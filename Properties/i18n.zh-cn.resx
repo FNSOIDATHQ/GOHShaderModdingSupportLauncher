@@ -1182,4 +1182,89 @@
   <data name="S_ProxyAddress" xml:space="preserve"><value>HTTP 代理地址</value></data>
   <data name="S_ProxyRestart" xml:space="preserve"><value>代理设置将在下次启动时生效。</value></data>
   <data name="S_ProxyInvalid" xml:space="preserve"><value>请输入 HTTP 代理地址，例如 http://127.0.0.1:7890。地址仅包含主机和可选端口。</value></data>
+  <data name="Tab_WorkshopPublishing" xml:space="preserve"><value>创意工坊发布</value></data>
+  <data name="WP_Works" xml:space="preserve"><value>我发布的作品</value></data>
+  <data name="WP_Drafts" xml:space="preserve"><value>本地草稿</value></data>
+  <data name="WP_Connect" xml:space="preserve"><value>刷新 Steam 连接</value></data>
+  <data name="WP_Account" xml:space="preserve"><value>Steam 账号 {0}</value></data>
+  <data name="WP_Disconnected" xml:space="preserve"><value>Steam 未连接</value></data>
+  <data name="WP_New" xml:space="preserve"><value>新建草稿</value></data>
+  <data name="WP_Untitled" xml:space="preserve"><value>未命名草稿</value></data>
+  <data name="WP_Edit" xml:space="preserve"><value>编辑作品</value></data>
+  <data name="WP_Link" xml:space="preserve"><value>关联这件作品</value></data>
+  <data name="WP_ConfirmLink" xml:space="preserve"><value>将“{0}”的创建记录关联到工坊作品“{1}”（{2}），并继续更新这件作品？</value></data>
+  <data name="WP_Browse" xml:space="preserve"><value>选择…</value></data>
+  <data name="WP_Save" xml:space="preserve"><value>保存草稿</value></data>
+  <data name="WP_Note" xml:space="preserve"><value>变更说明</value></data>
+  <data name="WP_TagHint" xml:space="preserve"><value>多个标签用英文逗号分隔</value></data>
+  <data name="WP_Content" xml:space="preserve"><value>Mod 内容目录</value></data>
+  <data name="WP_Title" xml:space="preserve"><value>工坊标题</value></data>
+  <data name="WP_Description" xml:space="preserve"><value>工坊说明</value></data>
+  <data name="WP_Preview" xml:space="preserve"><value>封面图片</value></data>
+  <data name="WP_Tags" xml:space="preserve"><value>游戏标签</value></data>
+  <data name="WP_Visibility" xml:space="preserve"><value>可见性</value></data>
+  <data name="WP_Public" xml:space="preserve"><value>公开</value></data>
+  <data name="WP_Friends" xml:space="preserve"><value>仅好友</value></data>
+  <data name="WP_Private" xml:space="preserve"><value>私密</value></data>
+  <data name="WP_Unlisted" xml:space="preserve"><value>不公开列出</value></data>
+  <data name="WP_NewTarget" xml:space="preserve"><value>新工坊作品</value></data>
+  <data name="WP_TitleUnavailable" xml:space="preserve"><value>暂时无法获取作品名称</value></data>
+  <data name="WP_LastUpload" xml:space="preserve"><value>上次上传 {0}</value></data>
+  <data name="WP_SelectFields" xml:space="preserve"><value>勾选本次要更新到 Steam 的字段。</value></data>
+  <data name="WP_Create" xml:space="preserve"><value>核对并创建作品…</value></data>
+  <data name="WP_Update" xml:space="preserve"><value>核对并更新作品…</value></data>
+  <data name="WP_ItemPage" xml:space="preserve"><value>在 Steam 中打开作品</value></data>
+  <data name="WP_OpenAgreement" xml:space="preserve"><value>在 Steam 中查看协议</value></data>
+  <data name="WP_Agreement" xml:space="preserve"><value>Steam 要求作者确认创意工坊协议。请在 Steam 中打开作品查看。</value></data>
+  <data name="WP_Recover" xml:space="preserve"><value>Steam 尚未确认创建结果。请在“管理已有 Mod”核对作品列表，处理对应创建记录后再继续。</value></data>
+  <data name="WP_UnknownUpdate" xml:space="preserve"><value>上次上传结果待核对。请先在 Steam 中查看作品，再决定是否重试。</value></data>
+  <data name="WP_Stale" xml:space="preserve"><value>此草稿已在其他窗口修改或删除。请重新打开已保存的草稿，或新建草稿。</value></data>
+  <data name="WP_NoFields" xml:space="preserve"><value>请至少勾选一个要更新的字段。</value></data>
+  <data name="WP_InvalidTitle" xml:space="preserve"><value>请填写工坊标题，最多 128 个 UTF-8 字节。</value></data>
+  <data name="WP_InvalidDescription" xml:space="preserve"><value>工坊说明须少于 8,000 个 UTF-8 字节。</value></data>
+  <data name="WP_InvalidPreview" xml:space="preserve"><value>请选择大小至少 16 字节且小于 1 MiB 的封面图片。</value></data>
+  <data name="WP_ModInfo" xml:space="preserve"><value>请选择根目录含有效 mod.info 的 Mod 文件夹。</value></data>
+  <data name="WP_LinkPath" xml:space="preserve"><value>上传目录含符号链接或目录联接。请选择普通文件和文件夹上传。</value></data>
+  <data name="WP_Game" xml:space="preserve"><value>请选择 App ID 为 400750 的 Gates of Hell 游戏 x64 目录。</value></data>
+  <data name="WP_Interface" xml:space="preserve"><value>游戏的 Steam 客户端库缺失或未提供支持的工坊接口。</value></data>
+  <data name="WP_Offline" xml:space="preserve"><value>请用拥有 Gates of Hell 的账号打开 Steam 后刷新。启动器和 Steam 应使用同一 Windows 用户和权限级别。</value></data>
+  <data name="WP_AccountChanged" xml:space="preserve"><value>Steam 账号已切换。请刷新已发布作品。</value></data>
+  <data name="WP_WrongItem" xml:space="preserve"><value>所选作品的作者或游戏与当前会话不符。</value></data>
+  <data name="WP_CallFailed" xml:space="preserve"><value>Steam 无法启动或读取这项工坊操作。</value></data>
+  <data name="WP_Unknown" xml:space="preserve"><value>Steam 未确认结果。请刷新并核对作品后再重试。</value></data>
+  <data name="WP_Result" xml:space="preserve"><value>Steam 返回 EResult {0}。</value></data>
+  <data name="WP_Connecting" xml:space="preserve"><value>正在连接 Steam…</value></data>
+  <data name="WP_NoWorks" xml:space="preserve"><value>当前账号没有已发布的 Gates of Hell 作品。</value></data>
+  <data name="WP_Review" xml:space="preserve"><value>Steam 账号 {0}&#10;目标作品：{1}&#10;标题：{2}&#10;提交字段：{3}</value></data>
+  <data name="WP_Size" xml:space="preserve"><value>{0}&#10;共 {1:N0} 个文件 · {2:N0} 字节</value></data>
+  <data name="WP_Restricted" xml:space="preserve"><value>Gates of Hell 工坊禁止 EXE、DLL 和 BAT 内容。所选目录中发现：</value></data>
+  <data name="WP_PublishedRefreshFailed" xml:space="preserve"><value>Steam 已确认上传成功。请刷新以重新读取作品列表。</value></data>
+  <data name="WP_CreateTab" xml:space="preserve"><value>创建新 Mod</value></data>
+  <data name="WP_ManageTab" xml:space="preserve"><value>管理已有 Mod</value></data>
+  <data name="WP_BackToList" xml:space="preserve"><value>返回作品列表</value></data>
+  <data name="WP_Work" xml:space="preserve"><value>工坊作品</value></data>
+  <data name="WP_ItemStatus" xml:space="preserve"><value>状态</value></data>
+  <data name="WP_SteamUpdated" xml:space="preserve"><value>Steam 更新时间</value></data>
+  <data name="WP_PublishedItem" xml:space="preserve"><value>已发布</value></data>
+  <data name="WP_Banned" xml:space="preserve"><value>工坊已封禁</value></data>
+  <data name="WP_NeedsAgreement" xml:space="preserve"><value>待确认工坊协议</value></data>
+  <data name="WP_NeedsVerification" xml:space="preserve"><value>上传结果待核对</value></data>
+  <data name="WP_PendingChanges" xml:space="preserve"><value>本地更改待提交</value></data>
+  <data name="WP_RefreshToList" xml:space="preserve"><value>连接 Steam 后可查看已发布作品。</value></data>
+  <data name="WP_LocalName" xml:space="preserve"><value>本地草稿名</value></data>
+  <data name="WP_LocalNameHint" xml:space="preserve"><value>留空时使用工坊标题</value></data>
+  <data name="WP_DeleteDraft" xml:space="preserve"><value>删除草稿</value></data>
+  <data name="WP_DeleteConfirm" xml:space="preserve"><value>删除本地草稿“{0}”？Mod 源文件和 Steam 工坊作品会保留。</value></data>
+  <data name="WP_DeleteUnsaved" xml:space="preserve"><value>当前表单中尚未保存的更改也会被丢弃。</value></data>
+  <data name="WP_MissingDraft" xml:space="preserve"><value>此草稿已被删除。</value></data>
+  <data name="WP_NoDrafts" xml:space="preserve"><value>暂无已保存的草稿</value></data>
+  <data name="WP_DraftTab" xml:space="preserve"><value>草稿管理</value></data>
+  <data name="WP_LoadDraft" xml:space="preserve"><value>加载草稿内容</value></data>
+  <data name="WP_SaveAsDraft" xml:space="preserve"><value>保存为草稿</value></data>
+  <data name="WP_PendingPublications" xml:space="preserve"><value>待处理的发布</value></data>
+  <data name="WP_ResumePublication" xml:space="preserve"><value>继续处理</value></data>
+  <data name="WP_NoItemCreated" xml:space="preserve"><value>确认作品未创建</value></data>
+  <data name="WP_ConfirmNoItem" xml:space="preserve"><value>你已核对作品列表，并确认 Steam 未创建“{0}”吗？确认后将清除本次待核对状态。</value></data>
+  <data name="WP_DiscardTemplate" xml:space="preserve"><value>放弃这份草稿尚未保存的更改？</value></data>
+  <data name="WP_PublicationChanged" xml:space="preserve"><value>发布记录已在另一个窗口更改。请刷新并核对工坊作品后继续。</value></data>
 </root>

@@ -1182,4 +1182,89 @@ Manual changes outside mods cannot be undone here.</value></data>
   <data name="S_ProxyAddress" xml:space="preserve"><value>HTTP proxy address</value></data>
   <data name="S_ProxyRestart" xml:space="preserve"><value>Proxy changes take effect the next time you start the launcher.</value></data>
   <data name="S_ProxyInvalid" xml:space="preserve"><value>Enter an HTTP proxy address such as http://127.0.0.1:7890. Use only the host and optional port.</value></data>
+  <data name="Tab_WorkshopPublishing" xml:space="preserve"><value>Workshop publishing</value></data>
+  <data name="WP_Works" xml:space="preserve"><value>My published items</value></data>
+  <data name="WP_Drafts" xml:space="preserve"><value>Local drafts</value></data>
+  <data name="WP_Connect" xml:space="preserve"><value>Refresh Steam connection</value></data>
+  <data name="WP_Account" xml:space="preserve"><value>Steam account {0}</value></data>
+  <data name="WP_Disconnected" xml:space="preserve"><value>Steam disconnected</value></data>
+  <data name="WP_New" xml:space="preserve"><value>New draft</value></data>
+  <data name="WP_Untitled" xml:space="preserve"><value>Untitled draft</value></data>
+  <data name="WP_Edit" xml:space="preserve"><value>Edit item</value></data>
+  <data name="WP_Link" xml:space="preserve"><value>Link this item</value></data>
+  <data name="WP_ConfirmLink" xml:space="preserve"><value>Link the creation record for “{0}” to the Workshop item “{1}” ({2}) and continue updating that item?</value></data>
+  <data name="WP_Browse" xml:space="preserve"><value>Browse…</value></data>
+  <data name="WP_Save" xml:space="preserve"><value>Save draft</value></data>
+  <data name="WP_Note" xml:space="preserve"><value>Change notes</value></data>
+  <data name="WP_TagHint" xml:space="preserve"><value>Separate tags with commas</value></data>
+  <data name="WP_Content" xml:space="preserve"><value>Mod content folder</value></data>
+  <data name="WP_Title" xml:space="preserve"><value>Workshop title</value></data>
+  <data name="WP_Description" xml:space="preserve"><value>Workshop description</value></data>
+  <data name="WP_Preview" xml:space="preserve"><value>Cover image</value></data>
+  <data name="WP_Tags" xml:space="preserve"><value>Game tags</value></data>
+  <data name="WP_Visibility" xml:space="preserve"><value>Visibility</value></data>
+  <data name="WP_Public" xml:space="preserve"><value>Public</value></data>
+  <data name="WP_Friends" xml:space="preserve"><value>Friends only</value></data>
+  <data name="WP_Private" xml:space="preserve"><value>Private</value></data>
+  <data name="WP_Unlisted" xml:space="preserve"><value>Unlisted</value></data>
+  <data name="WP_NewTarget" xml:space="preserve"><value>New Workshop item</value></data>
+  <data name="WP_TitleUnavailable" xml:space="preserve"><value>Workshop item name unavailable</value></data>
+  <data name="WP_LastUpload" xml:space="preserve"><value>Uploaded {0}</value></data>
+  <data name="WP_SelectFields" xml:space="preserve"><value>Select the fields to update on Steam.</value></data>
+  <data name="WP_Create" xml:space="preserve"><value>Review new item…</value></data>
+  <data name="WP_Update" xml:space="preserve"><value>Review update…</value></data>
+  <data name="WP_ItemPage" xml:space="preserve"><value>Open item in Steam</value></data>
+  <data name="WP_OpenAgreement" xml:space="preserve"><value>Open agreement in Steam</value></data>
+  <data name="WP_Agreement" xml:space="preserve"><value>Steam requires the author to accept the Workshop agreement. Open the item in Steam to review it.</value></data>
+  <data name="WP_Recover" xml:space="preserve"><value>Steam has not confirmed creation. In Manage existing Mods, check the published list and resolve the pending creation before retrying.</value></data>
+  <data name="WP_UnknownUpdate" xml:space="preserve"><value>The last upload has no confirmed result. Check the item in Steam before retrying.</value></data>
+  <data name="WP_Stale" xml:space="preserve"><value>This draft was changed or deleted elsewhere. Reopen a saved draft or start a new one.</value></data>
+  <data name="WP_NoFields" xml:space="preserve"><value>Select at least one field to update.</value></data>
+  <data name="WP_InvalidTitle" xml:space="preserve"><value>Enter a title of up to 128 UTF-8 bytes.</value></data>
+  <data name="WP_InvalidDescription" xml:space="preserve"><value>The description must be shorter than 8,000 UTF-8 bytes.</value></data>
+  <data name="WP_InvalidPreview" xml:space="preserve"><value>Select a cover image of at least 16 bytes and less than 1 MiB.</value></data>
+  <data name="WP_ModInfo" xml:space="preserve"><value>Select a Mod folder containing a valid mod.info.</value></data>
+  <data name="WP_LinkPath" xml:space="preserve"><value>The upload folder contains a symbolic link or junction. Select regular files and folders for upload.</value></data>
+  <data name="WP_Game" xml:space="preserve"><value>Select the installed Gates of Hell x64 game directory for App ID 400750.</value></data>
+  <data name="WP_Interface" xml:space="preserve"><value>The installed Steam client library is missing or does not provide the supported Workshop interface.</value></data>
+  <data name="WP_Offline" xml:space="preserve"><value>Open Steam with the account that owns Gates of Hell and refresh. Run both programs under the same Windows user and privilege level.</value></data>
+  <data name="WP_AccountChanged" xml:space="preserve"><value>The Steam account changed. Refresh your published items.</value></data>
+  <data name="WP_WrongItem" xml:space="preserve"><value>The selected item does not belong to this Steam author and game.</value></data>
+  <data name="WP_CallFailed" xml:space="preserve"><value>Steam could not start or read this Workshop operation.</value></data>
+  <data name="WP_Unknown" xml:space="preserve"><value>Steam did not confirm the result. Refresh and check the item before retrying.</value></data>
+  <data name="WP_Result" xml:space="preserve"><value>Steam returned EResult {0}.</value></data>
+  <data name="WP_Connecting" xml:space="preserve"><value>Connecting to Steam…</value></data>
+  <data name="WP_NoWorks" xml:space="preserve"><value>This account has no published Gates of Hell items.</value></data>
+  <data name="WP_Review" xml:space="preserve"><value>Steam account {0}&#10;Target: {1}&#10;Title: {2}&#10;Fields to submit: {3}</value></data>
+  <data name="WP_Size" xml:space="preserve"><value>{0}&#10;{1:N0} files · {2:N0} bytes</value></data>
+  <data name="WP_Restricted" xml:space="preserve"><value>The Gates of Hell Workshop disallows EXE, DLL and BAT content. The selected folder contains:</value></data>
+  <data name="WP_PublishedRefreshFailed" xml:space="preserve"><value>Steam confirmed the upload. Refresh to reload the published list.</value></data>
+  <data name="WP_CreateTab" xml:space="preserve"><value>Create a Mod</value></data>
+  <data name="WP_ManageTab" xml:space="preserve"><value>Manage existing Mods</value></data>
+  <data name="WP_BackToList" xml:space="preserve"><value>Back to my Mods</value></data>
+  <data name="WP_Work" xml:space="preserve"><value>Workshop item</value></data>
+  <data name="WP_ItemStatus" xml:space="preserve"><value>Status</value></data>
+  <data name="WP_SteamUpdated" xml:space="preserve"><value>Updated on Steam</value></data>
+  <data name="WP_PublishedItem" xml:space="preserve"><value>Published</value></data>
+  <data name="WP_Banned" xml:space="preserve"><value>Banned by Steam</value></data>
+  <data name="WP_NeedsAgreement" xml:space="preserve"><value>Agreement required</value></data>
+  <data name="WP_NeedsVerification" xml:space="preserve"><value>Upload unconfirmed</value></data>
+  <data name="WP_PendingChanges" xml:space="preserve"><value>Local changes pending</value></data>
+  <data name="WP_RefreshToList" xml:space="preserve"><value>Connect to Steam to see your published Mods.</value></data>
+  <data name="WP_LocalName" xml:space="preserve"><value>Local draft name</value></data>
+  <data name="WP_LocalNameHint" xml:space="preserve"><value>Uses the Workshop title if left blank</value></data>
+  <data name="WP_DeleteDraft" xml:space="preserve"><value>Delete draft</value></data>
+  <data name="WP_DeleteConfirm" xml:space="preserve"><value>Delete the local draft “{0}”? The Mod source files and Steam Workshop item will be kept.</value></data>
+  <data name="WP_DeleteUnsaved" xml:space="preserve"><value>This also discards the unsaved edits in the open form.</value></data>
+  <data name="WP_MissingDraft" xml:space="preserve"><value>This draft has already been deleted.</value></data>
+  <data name="WP_NoDrafts" xml:space="preserve"><value>No saved drafts</value></data>
+  <data name="WP_DraftTab" xml:space="preserve"><value>Draft manager</value></data>
+  <data name="WP_LoadDraft" xml:space="preserve"><value>Load draft content</value></data>
+  <data name="WP_SaveAsDraft" xml:space="preserve"><value>Save as draft</value></data>
+  <data name="WP_PendingPublications" xml:space="preserve"><value>Pending publications</value></data>
+  <data name="WP_ResumePublication" xml:space="preserve"><value>Resume</value></data>
+  <data name="WP_NoItemCreated" xml:space="preserve"><value>Confirm no item was created</value></data>
+  <data name="WP_ConfirmNoItem" xml:space="preserve"><value>Have you checked your published items and confirmed that Steam did not create “{0}”? This clears its pending creation record.</value></data>
+  <data name="WP_DiscardTemplate" xml:space="preserve"><value>Discard unsaved edits to this draft?</value></data>
+  <data name="WP_PublicationChanged" xml:space="preserve"><value>The publication record changed in another window. Refresh and check the Workshop item before continuing.</value></data>
 </root>

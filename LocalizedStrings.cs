@@ -12,6 +12,7 @@ public sealed class LocalizedStrings : INotifyPropertyChanged
     private static readonly string[] ResourcePropertyNames =
     [
         nameof(Tab_ModSubscriptionsBeta),
+        nameof(Tab_WorkshopPublishing),
         nameof(L_DonationBanner),
         nameof(D_ViewSupport),
         nameof(D_Title),
@@ -155,6 +156,7 @@ public sealed class LocalizedStrings : INotifyPropertyChanged
     internal string Get(string key) => this[key];
 
     public string Tab_ModSubscriptionsBeta => this[nameof(Tab_ModSubscriptionsBeta)];
+    public string Tab_WorkshopPublishing => this[nameof(Tab_WorkshopPublishing)];
     public string L_DonationBanner => this[nameof(L_DonationBanner)];
     public string D_ViewSupport => this[nameof(D_ViewSupport)];
     public string D_Title => this[nameof(D_Title)];

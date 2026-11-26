@@ -1,0 +1,128 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:wp="using:GOHShaderModdingSupportLauncher.WorkshopPublishing"
+  x:Class="GOHShaderModdingSupportLauncher.WorkshopPublishingPage">
+  <UserControl.Styles>
+    <Style Selector="StackPanel.editingItem TextBlock.createFieldLabel">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+  </UserControl.Styles>
+  <Grid Margin="20,14" RowDefinitions="Auto,Auto,*,Auto">
+    <Grid x:Name="accountBar" ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="0,0,0,8">
+      <StackPanel VerticalAlignment="Center" Spacing="4">
+        <TextBlock x:Name="account" TextWrapping="Wrap" />
+        <TextBlock x:Name="operationError" IsVisible="False" TextWrapping="Wrap" />
+      </StackPanel>
+      <Button Grid.Column="1" x:Name="refresh" Click="Refresh_Click" />
+    </Grid>
+    <TabStrip Grid.Row="1" x:Name="modeTabs" SelectedIndex="0" Margin="0,0,0,8">
+      <TabStripItem x:Name="createTab" />
+      <TabStripItem x:Name="manageTab" />
+      <TabStripItem x:Name="draftTab" />
+    </TabStrip>
+    <Grid Grid.Row="2" x:Name="library" RowDefinitions="*,Auto,Auto" RowSpacing="8" IsVisible="False">
+      <DataGrid x:Name="works" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
+        CanUserResizeColumns="True" CanUserSortColumns="False">
+        <DataGrid.Columns>
+          <DataGridTemplateColumn Width="*" MinWidth="145">
+            <DataGridTemplateColumn.CellTemplate>
+              <DataTemplate x:DataType="wp:WorkshopItemRow">
+                <StackPanel Margin="8,4">
+                  <TextBlock Text="{Binding Item.Title}" ToolTip.Tip="{Binding Item.Title}" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding Item.Id}" Opacity="0.7" FontSize="12" />
+                </StackPanel>
+              </DataTemplate>
+            </DataGridTemplateColumn.CellTemplate>
+          </DataGridTemplateColumn>
+          <DataGridTextColumn x:DataType="wp:WorkshopItemRow" Width="Auto" Binding="{Binding VisibilityText}" />
+          <DataGridTextColumn x:DataType="wp:WorkshopItemRow" Width="Auto" Binding="{Binding StatusText}" />
+          <DataGridTextColumn x:DataType="wp:WorkshopItemRow" Width="Auto" Binding="{Binding UpdatedText}" />
+        </DataGrid.Columns>
+      </DataGrid>
+      <TextBlock x:Name="emptyWorks" VerticalAlignment="Center" HorizontalAlignment="Center" TextWrapping="Wrap" />
+      <WrapPanel Grid.Row="1">
+        <Button x:Name="editWork" Click="EditWork_Click" Margin="0,0,8,0" />
+      </WrapPanel>
+      <Grid Grid.Row="2" x:Name="recoveryBar" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+        <TextBlock x:Name="recoveryLabel" VerticalAlignment="Center" />
+        <ComboBox Grid.Column="1" x:Name="recoveries" HorizontalAlignment="Stretch" />
+        <Button Grid.Column="2" x:Name="linkWork" Click="LinkWork_Click" />
+        <Button Grid.Column="2" x:Name="resumePublication" Click="ResumePublication_Click" />
+        <Button Grid.Column="3" x:Name="dismissRecovery" Click="DismissRecovery_Click" />
+      </Grid>
+    </Grid>
+    <Grid Grid.Row="2" x:Name="formWorkspace" ColumnSpacing="12">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" MaxWidth="260" />
+        <ColumnDefinition Width="2.5*" />
+      </Grid.ColumnDefinitions>
+      <Grid x:Name="draftPane" RowDefinitions="Auto,*,Auto" RowSpacing="6">
+        <TextBlock x:Name="draftPaneTitle" FontWeight="SemiBold" />
+        <ListBox Grid.Row="1" x:Name="drafts" SelectionMode="Single" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="wp:WorkshopDraft">
+              <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding DisplayName}" />
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <TextBlock Grid.Row="1" x:Name="emptyDrafts" Margin="8" TextWrapping="Wrap" IsHitTestVisible="False" />
+        <WrapPanel Grid.Row="2" x:Name="draftActions">
+          <Button x:Name="newDraft" Click="NewDraft_Click" Margin="0,0,6,0" />
+          <Button x:Name="deleteDraft" Click="DeleteDraft_Click" />
+        </WrapPanel>
+      </Grid>
+      <Grid Grid.Column="1" RowDefinitions="Auto,*" RowSpacing="6">
+        <Grid ColumnDefinitions="*,Auto">
+          <Button x:Name="backToList" Click="BackToList_Click" HorizontalAlignment="Left" />
+          <Button Grid.Column="1" x:Name="saveAsDraft" Click="SaveAsDraft_Click" />
+          <Button Grid.Column="1" x:Name="save" Click="Save_Click" />
+        </Grid>
+        <ScrollViewer Grid.Row="1" x:Name="formView">
+          <StackPanel x:Name="editor" Spacing="7">
+            <StackPanel x:Name="formFields" Spacing="7">
+              <TextBlock x:Name="target" FontWeight="SemiBold" TextWrapping="Wrap" />
+              <TextBlock x:Name="lastUpload" FontSize="12" Opacity="0.7" TextWrapping="Wrap" IsVisible="False" />
+              <TextBlock x:Name="fieldHint" TextWrapping="Wrap" />
+              <TextBlock x:Name="draftNameLabel" />
+              <TextBox x:Name="draftName" />
+              <TextBlock Classes="createFieldLabel" Text="{Binding #useContent.Content}" />
+              <CheckBox x:Name="useContent" />
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <TextBox x:Name="folder" />
+                <Button Grid.Column="1" x:Name="chooseFolder" Click="ChooseFolder_Click" />
+              </Grid>
+              <TextBlock Classes="createFieldLabel" Text="{Binding #useTitle.Content}" />
+              <CheckBox x:Name="useTitle" />
+              <TextBox x:Name="titleInput" />
+              <TextBlock Classes="createFieldLabel" Text="{Binding #useDescription.Content}" />
+              <CheckBox x:Name="useDescription" />
+              <TextBox x:Name="description" MinHeight="78" MaxHeight="240" AcceptsReturn="True" TextWrapping="Wrap" />
+              <TextBlock Classes="createFieldLabel" Text="{Binding #usePreview.Content}" />
+              <CheckBox x:Name="usePreview" />
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <TextBox x:Name="preview" />
+                <Button Grid.Column="1" x:Name="choosePreview" Click="ChoosePreview_Click" />
+              </Grid>
+              <Image x:Name="coverImage" HorizontalAlignment="Left" MaxWidth="360" MaxHeight="180"
+                     Stretch="Uniform" StretchDirection="DownOnly" IsVisible="False" />
+              <TextBlock x:Name="coverError" IsVisible="False" TextWrapping="Wrap" />
+              <TextBlock Classes="createFieldLabel" Text="{Binding #useTags.Content}" />
+              <CheckBox x:Name="useTags" />
+              <TextBox x:Name="tags" />
+              <TextBlock Classes="createFieldLabel" Text="{Binding #useVisibility.Content}" />
+              <CheckBox x:Name="useVisibility" />
+              <ComboBox x:Name="visibility" HorizontalAlignment="Left" MinWidth="160" />
+              <TextBlock x:Name="noteLabel" />
+              <TextBox x:Name="note" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
+              <WrapPanel>
+                <Button x:Name="publish" Click="Publish_Click" Margin="0,0,8,4" />
+                <Button x:Name="itemPage" Click="ItemPage_Click" Margin="0,0,8,4" />
+              </WrapPanel>
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+      </Grid>
+    </Grid>
+    <ProgressBar Grid.Row="3" x:Name="uploadProgress" IsVisible="False" Minimum="0" Maximum="100" Margin="0,8,0,0" />
+  </Grid>
+</UserControl>

@@ -117,6 +117,11 @@
                 </Border>
               </Grid>
             </ListBoxItem>
+            <ListBoxItem Tag="WorkshopPublishing" ToolTip.Tip="{Binding Tab_WorkshopPublishing, Source={x:Static local:LocalizedStrings.Instance}}"
+                         AutomationProperties.Name="{Binding Tab_WorkshopPublishing, Source={x:Static local:LocalizedStrings.Instance}}">
+              <Grid ColumnDefinitions="Auto,*"><TextBlock Classes="navigationIcon" Text="&#xE898;" />
+                <TextBlock Grid.Column="1" Classes="navigationLabel" Text="{Binding Tab_WorkshopPublishing, Source={x:Static local:LocalizedStrings.Instance}}" /></Grid>
+            </ListBoxItem>
             <ListBoxItem Tag="Converter" ToolTip.Tip="{Binding Tab_Converter, Source={x:Static local:LocalizedStrings.Instance}}"
                          AutomationProperties.Name="{Binding Tab_Converter, Source={x:Static local:LocalizedStrings.Instance}}">
               <Grid ColumnDefinitions="Auto,*"><TextBlock Classes="navigationIcon" Text="&#xE8AB;" />
