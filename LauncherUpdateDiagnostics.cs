@@ -9,7 +9,15 @@ internal static class LauncherUpdateDiagnostics
         string cache = Path.Combine(directory, "check.json");
         try
         {
-            using var client = new GitHubLauncherUpdateClient(cache);
+            string settingsDirectory = Path.GetDirectoryName(Path.GetFullPath(FileManager.SettingsPath))!;
+            UiPreferences preferences;
+            try { preferences = new UiPreferencesStore(Path.Combine(settingsDirectory, "ui-preferences.json")).Load(); }
+            catch (Exception ex) when (FileManager.IsFileError(ex) || ex is System.Text.Json.JsonException)
+            {
+                AppDiagnostics.Log("Ignoring invalid/unreadable interface preferences.", ex);
+                preferences = new();
+            }
+            using var client = new GitHubLauncherUpdateClient(cache, accelerateUpdates: () => preferences.AccelerateLauncherUpdates);
             var result = await client.CheckAsync(AppVersion.Current, force: true).ConfigureAwait(false);
             var history = await client.GetHistoryAsync(AppVersion.Current, CancellationToken.None).ConfigureAwait(false);
             AppDiagnostics.Log($"Launcher release metadata read successfully. Current={AppVersion.Current}; tag={result.Release.Tag}; " +

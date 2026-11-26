@@ -32,19 +32,20 @@ internal sealed class GitHubLauncherUpdateClient : IDisposable
     private readonly AnonymousModHttpClient http;
     private readonly ModFileTransferClient transfer;
     private readonly Func<DateTimeOffset> clock;
-    private readonly Func<bool>? accelerateDownloads;
+    private readonly Func<bool>? accelerateUpdates;
     private readonly SemaphoreSlim checkGate = new(1, 1);
 
     internal GitHubLauncherUpdateClient(string statePath, AnonymousModHttpClient? http = null,
-        ModFileTransferClient? transfer = null, Func<DateTimeOffset>? clock = null, Func<bool>? accelerateDownloads = null)
+        ModFileTransferClient? transfer = null, Func<DateTimeOffset>? clock = null, Func<bool>? accelerateUpdates = null)
     {
         this.statePath = Path.GetFullPath(statePath);
         downloadRoot = Path.Combine(Path.GetDirectoryName(this.statePath)!, "Updates");
-        this.http = http ?? new(new ModHttpOptions { MaxTextBytes = 1024 * 1024,
-            Diagnostic = entry => AppDiagnostics.Log("Launcher update HTTP: " + entry) });
+        this.http = http ?? new(new LauncherUpdateTransport(true, accelerateUpdates ?? (static () => false)),
+            new ModHttpOptions { MaxTextBytes = 1024 * 1024, Diagnostic = entry => AppDiagnostics.Log("Launcher update HTTP: " + entry) },
+            ModHostLimiter.Shared);
         this.transfer = transfer ?? new(new ModTransferOptions { AllowHost = IsDownloadHost });
         this.clock = clock ?? (() => DateTimeOffset.UtcNow);
-        this.accelerateDownloads = accelerateDownloads;
+        this.accelerateUpdates = accelerateUpdates;
     }
 
     internal async Task<LauncherUpdateCheck> CheckAsync(string currentVersion, bool force, CancellationToken token = default)
@@ -213,7 +214,7 @@ internal sealed class GitHubLauncherUpdateClient : IDisposable
     {
         if (release.Asset is not { } asset)
             throw new InvalidOperationException(Text("LU_InvalidAsset"));
-        bool accelerate = accelerateDownloads?.Invoke() == true;
+        bool accelerate = accelerateUpdates?.Invoke() == true;
         LauncherUpdate.CheckTarget(target);
         string targetHash = await Task.Run(() => LauncherUpdate.Hash(target), token).ConfigureAwait(false);
         string directory = Path.Combine(downloadRoot, Guid.NewGuid().ToString("N"));
@@ -231,7 +232,7 @@ internal sealed class GitHubLauncherUpdateClient : IDisposable
                 new ModTransferOptions { AllowHost = handler.Allows }, ModHostLimiter.Shared);
             for (int attempt = 0; ; attempt++)
             {
-                var client = attempt == 0 && optimized != null ? optimized : transfer;
+                var client = optimized ?? transfer;
                 var url = attempt == 0 && handler != null ? handler.AssetApi : asset.DownloadUrl;
                 try
                 {

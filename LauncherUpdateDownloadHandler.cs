@@ -19,8 +19,9 @@ internal sealed class LauncherUpdateDownloadHandler : DelegatingHandler
     private bool sampled;
 
     internal LauncherUpdateDownloadHandler(LauncherReleaseAsset asset)
-        : this(asset, ModAnonymousTransport.Create(compressedContent: false), IsDirect,
-            (host, token) => Dns.GetHostAddressesAsync(host, token), OpenRoute) { }
+        : this(asset, new LauncherUpdateTransport(compressed: false, static () => true), LauncherUpdateTransport.IsDirect,
+            (host, token) => Dns.GetHostAddressesAsync(host, token),
+            (host, address) => LauncherUpdateTransport.CreateDirect(false, host, address)) { }
 
     internal LauncherUpdateDownloadHandler(LauncherReleaseAsset asset, HttpMessageHandler fallback,
         Func<Uri, bool> isDirect, Func<string, CancellationToken, Task<IPAddress[]>> resolve,
@@ -136,19 +137,6 @@ internal sealed class LauncherUpdateDownloadHandler : DelegatingHandler
     internal static bool IsConnectionFailure(Exception ex) => ex is HttpRequestException
         { HttpRequestError: HttpRequestError.ConnectionError or HttpRequestError.NameResolutionError or HttpRequestError.ResponseEnded };
 
-    private static bool IsDirect(Uri uri)
-    {
-        var proxy = ModAnonymousTransport.ProxySettings;
-        if (proxy == LauncherProxySettings.Direct) return true;
-        if (proxy != LauncherProxySettings.SystemProxy) return false;
-        // WinHTTP uses Windows Internet Options. HttpClient.DefaultProxy gives environment
-        // variables precedence, so leave the request with WinHTTP when those could disagree.
-        if (new[] { "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY" }.Any(key =>
-            !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(key)))) return false;
-        var system = HttpClient.DefaultProxy;
-        return system.IsBypassed(uri) || system.GetProxy(uri) is not { } endpoint || endpoint == uri;
-    }
-
     private static bool IsPublicAddress(IPAddress ip)
     {
         if (ip.IsIPv4MappedToIPv6) return IsPublicAddress(ip.MapToIPv4());
@@ -158,25 +146,6 @@ internal sealed class LauncherUpdateDownloadHandler : DelegatingHandler
             !(bytes[0] == 169 && bytes[1] == 254 || bytes[0] == 192 && bytes[1] == 168 ||
               bytes[0] == 172 && bytes[1] is >= 16 and <= 31 || bytes[0] == 100 && bytes[1] is >= 64 and <= 127);
     }
-
-    private static HttpMessageInvoker OpenRoute(string host, IPAddress address) => new(new SocketsHttpHandler
-    {
-        UseCookies = false, AllowAutoRedirect = false, MaxResponseDrainSize = 0,
-        UseProxy = ModAnonymousTransport.ProxySettings == LauncherProxySettings.SystemProxy,
-        ConnectCallback = async (context, token) =>
-        {
-            // Only the TCP destination changes. The request URI, SNI and certificate checks use the original hostname.
-            if (context.DnsEndPoint.Host != host || context.DnsEndPoint.Port != 443)
-                throw new HttpRequestException(HttpRequestError.ConnectionError, "The download route changed.");
-            var socket = new Socket(address.AddressFamily, SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
-            try
-            {
-                await socket.ConnectAsync(new IPEndPoint(address, 443), token).ConfigureAwait(false);
-                return new NetworkStream(socket, ownsSocket: true);
-            }
-            catch { socket.Dispose(); throw; }
-        }
-    });
 
     protected override void Dispose(bool disposing)
     {

@@ -177,7 +177,7 @@ Under **Settings → Network settings → Proxy server**, choose **Use Windows p
 
 ### Launcher updates
 
-**Settings → Network settings → Accelerate launcher updates** is on by default and takes effect on the next download. It uses the official GitHub asset API. For direct downloads of 8 MiB or more, the launcher compares small samples from up to three CDN addresses and uses the one with the shortest estimated download time. Proxied downloads use your configured proxy.
+**Settings → Network settings → Accelerate launcher updates** is on by default. For release checks, release history and downloads, a direct connection first uses standard TLS. If the handshake is interrupted or times out after connecting, the launcher retries once on the same server address without sending the domain in SNI. The server must still present a trusted certificate valid for the original domain. Downloads use the official GitHub asset API. For direct downloads of 8 MiB or more, the launcher compares small samples from up to three CDN addresses and uses the one with the shortest estimated download time. Proxied downloads use your configured proxy.
 
 The launcher checks the official GitHub **Latest** release in the background after startup. Successful checks are cached for six hours in `launcher-update.json` beside the launcher settings. **About → Check for updates** refreshes the check and also works before game/profile paths are configured. Anonymous requests use the launcher’s proxy settings. GitHub API cooldowns are shared with Mod subscriptions. Connection, rate-limit and metadata failures preserve the previous successful snapshot.
 

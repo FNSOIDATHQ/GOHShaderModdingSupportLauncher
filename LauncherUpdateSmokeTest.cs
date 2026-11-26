@@ -1,7 +1,11 @@
 using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Security;
+using System.Net.Sockets;
+using System.Security.Authentication;
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using GOHShaderModdingSupportLauncher.ModSubscriptions;
 
@@ -113,6 +117,79 @@ internal static class LauncherUpdateSmokeTest
     private static void Require(bool ok, string reason)
     { if (!ok) throw new InvalidOperationException("Launcher update: " + reason); }
 
+    private static async Task CheckTlsFallbackAsync()
+    {
+        const string host = "updates.example.test";
+        using var key = RSA.Create(2048);
+        var certRequest = new CertificateRequest("CN=fixture", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        var names = new SubjectAlternativeNameBuilder();
+        names.AddDnsName(host);
+        certRequest.CertificateExtensions.Add(names.Build());
+        using var generated = certRequest.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
+        // Schannel needs a named key container for the TLS server. The temporary key is removed on disposal.
+        using var cert = X509CertificateLoader.LoadPkcs12(generated.Export(X509ContentType.Pkcs12), null);
+        Require(LauncherUpdateTransport.ValidForHost(host, cert, SslPolicyErrors.RemoteCertificateNameMismatch) &&
+            !LauncherUpdateTransport.ValidForHost("other.example.test", cert, SslPolicyErrors.None) &&
+            !LauncherUpdateTransport.ValidForHost(host, cert, SslPolicyErrors.RemoteCertificateChainErrors) &&
+            !LauncherUpdateTransport.ValidForHost(host, null, SslPolicyErrors.RemoteCertificateNotAvailable),
+            "alternate handshake requires the original SAN and a trusted certificate chain");
+
+        // No trust anchor is installed. Both the normal and fallback clients must reject the fixture certificate.
+        foreach (bool interruptFirst in new[] { false, true })
+        {
+            using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            using var listener = new TcpListener(IPAddress.Loopback, 0);
+            listener.Start();
+            string? receivedName = null;
+            async Task Serve()
+            {
+                if (interruptFirst)
+                {
+                    using var interrupted = await listener.AcceptTcpClientAsync(deadline.Token).ConfigureAwait(false);
+                    await interrupted.GetStream().ReadExactlyAsync(new byte[1], deadline.Token).ConfigureAwait(false);
+                }
+                using var connection = await listener.AcceptTcpClientAsync(deadline.Token).ConfigureAwait(false);
+                using var tls = new SslStream(connection.GetStream());
+                try
+                {
+                    await tls.AuthenticateAsServerAsync((_, hello, _, _) =>
+                    {
+                        receivedName = hello.ServerName ?? "";
+                        return ValueTask.FromResult(new SslServerAuthenticationOptions { ServerCertificate = cert });
+                    }, null, deadline.Token).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is IOException or AuthenticationException) { }
+            }
+            var serving = Serve();
+            try
+            {
+                var endpoint = new DnsEndPoint("localhost", ((IPEndPoint)listener.LocalEndpoint).Port);
+                using var stream = await LauncherUpdateTransport.ConnectAsync(host, endpoint,
+                    TimeSpan.FromSeconds(4), deadline.Token).ConfigureAwait(false);
+                throw new InvalidOperationException("Untrusted TLS certificate was accepted.");
+            }
+            catch (AuthenticationException) { }
+            await serving.ConfigureAwait(false);
+            Require(receivedName == (interruptFirst ? "" : host) && !listener.Pending(),
+                "interrupted handshake retries without SNI; certificate failure does not retry");
+        }
+
+        using var stalled = new TcpListener(IPAddress.Loopback, 0);
+        stalled.Start();
+        using var cancel = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var connecting = LauncherUpdateTransport.ConnectAsync(host, stalled.LocalEndpoint, TimeSpan.FromSeconds(4), cancel.Token);
+        using var peer = await stalled.AcceptTcpClientAsync(cancel.Token).ConfigureAwait(false);
+        await peer.GetStream().ReadExactlyAsync(new byte[1], cancel.Token).ConfigureAwait(false);
+        cancel.Cancel();
+        try
+        {
+            using var stream = await connecting.ConfigureAwait(false);
+            throw new InvalidOperationException("TLS connection ignored cancellation.");
+        }
+        catch (OperationCanceledException) when (cancel.IsCancellationRequested) { }
+        Require(!stalled.Pending(), "cancellation does not initiate an alternate connection");
+    }
+
     private static void Reject(Action action, string reason)
     {
         try { action(); }
@@ -175,6 +252,7 @@ internal static class LauncherUpdateSmokeTest
         string valid = Json("v4.01", digest, longName);
         var release = GitHubLauncherUpdateClient.ParseRelease(valid, "4.00");
         Check("throughput selection, proxy routing, HTTP Range and cancellation", CheckDownloadRoutes);
+        Check("TLS handshake recovery, certificate validation and cancellation", () => CheckTlsFallbackAsync().GetAwaiter().GetResult());
         string shortJson = Json("4.11", digest, shortName);
         var shortRelease = GitHubLauncherUpdateClient.ParseRelease(shortJson, "4.10");
         Check("numeric versions and v4.00 formatting", () =>

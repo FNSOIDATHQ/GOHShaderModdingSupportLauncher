@@ -26,7 +26,7 @@ public partial class MainWindow
         try
         {
             launcherUpdates ??= new(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(settingsPath))!, "launcher-update.json"),
-                accelerateDownloads: () => InterfacePreferences.AccelerateLauncherUpdates);
+                accelerateUpdates: () => InterfacePreferences.AccelerateLauncherUpdates);
             var result = await launcherUpdates.CheckAsync(AppVersion.Current, force: manual, launcherUpdateLifetime.Token);
             if (!IsVisible || launcherUpdateLifetime.IsCancellationRequested) return;
             if (!manual && result.Release.State != LauncherUpdateState.Available)
