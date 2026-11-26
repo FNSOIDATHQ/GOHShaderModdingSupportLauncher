@@ -218,7 +218,9 @@ internal static class LauncherUpdateSmokeTest
             var serving = Serve();
             try
             {
-                var endpoint = new DnsEndPoint("localhost", ((IPEndPoint)listener.LocalEndpoint).Port);
+                // The fixture listens on IPv4 only. Exercise mapped-address handling without resolving localhost.
+                var endpoint = (IPEndPoint)listener.LocalEndpoint;
+                if (interruptFirst) endpoint = new IPEndPoint(endpoint.Address.MapToIPv6(), endpoint.Port);
                 using var stream = await LauncherUpdateTransport.ConnectAsync(host, endpoint,
                     TimeSpan.FromSeconds(4), deadline.Token).ConfigureAwait(false);
                 throw new InvalidOperationException("Untrusted TLS certificate was accepted.");

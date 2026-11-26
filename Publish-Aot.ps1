@@ -108,8 +108,18 @@ finally { $binary.Dispose() }
 $exeHash = (Get-FileHash -LiteralPath $destinationExe -Algorithm SHA256).Hash.ToLowerInvariant()
 
 foreach ($arguments in @(@('--validate-native-bundle'), @('--self-test-ui', '--software-rendering'))) {
+    $checkStarted = [DateTime]::UtcNow
     $check = Start-Process -FilePath $destinationExe -ArgumentList $arguments -PassThru -Wait -WindowStyle Hidden
     if ($check.ExitCode -ne 0) {
+        foreach ($root in @([Environment]::GetFolderPath('LocalApplicationData'), [IO.Path]::GetTempPath())) {
+            if (-not $root) { continue }
+            $diagnostic = Get-Item -LiteralPath (Join-Path $root 'GOHSMSLauncher\Logs\diag.log') -ErrorAction SilentlyContinue
+            if ($diagnostic -and $diagnostic.LastWriteTimeUtc -ge $checkStarted) {
+                Write-Host "Launcher diagnostic log: $($diagnostic.FullName)"
+                Get-Content -LiteralPath $diagnostic.FullName -Encoding UTF8 -Tail 24 -ErrorAction SilentlyContinue | Out-Host
+                break
+            }
+        }
         throw "Published EXE failed the $($arguments -join ' ') check with exit code $($check.ExitCode)."
     }
 }
