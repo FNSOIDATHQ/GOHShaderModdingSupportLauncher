@@ -1174,6 +1174,7 @@ Manual changes outside mods cannot be undone here.</value></data>
   <data name="MP_TooLarge" xml:space="preserve"><value>This file is too large to preview.</value></data>
   <data name="MS_ChooseInstallation" xml:space="preserve"><value>Choose an installation directory</value></data>
   <data name="MS_InstallationUnavailable" xml:space="preserve"><value>The installed Mod was not found. Refresh the Mod manager.</value></data>
+  <data name="S_Network" xml:space="preserve"><value>Network settings</value></data>
   <data name="S_Proxy" xml:space="preserve"><value>Proxy server</value></data>
   <data name="S_AccelerateUpdates" xml:space="preserve"><value>Accelerate launcher updates</value></data>
   <data name="S_ProxySystem" xml:space="preserve"><value>Use Windows proxy settings</value></data>

@@ -34,14 +34,18 @@
                 Content="{Binding S_HideDonationBanner, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="20" />
       <CheckBox x:Name="rememberWindowPlacement" Click="rememberWindowPlacement_Click"
                 Content="{Binding S_RememberWindowPlacement, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="20" />
-      <TextBlock Text="{Binding S_Proxy, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="24"
+      <TextBlock Text="{Binding S_Network, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="24"
                  FontWeight="Bold" Background="#4CA8B2BB" />
-      <ComboBox x:Name="proxyMode" HorizontalAlignment="Stretch" SelectionChanged="ProxyDraftChanged"
-                AutomationProperties.Name="{Binding S_Proxy, Source={x:Static local:LocalizedStrings.Instance}}">
-        <ComboBoxItem x:Name="systemProxy" Content="{Binding S_ProxySystem, Source={x:Static local:LocalizedStrings.Instance}}" />
-        <ComboBoxItem x:Name="directProxy" Content="{Binding S_ProxyDirect, Source={x:Static local:LocalizedStrings.Instance}}" />
-        <ComboBoxItem x:Name="customProxy" Content="{Binding S_ProxyCustom, Source={x:Static local:LocalizedStrings.Instance}}" />
-      </ComboBox>
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+        <TextBlock Text="{Binding S_Proxy, Source={x:Static local:LocalizedStrings.Instance}}"
+                   FontSize="20" VerticalAlignment="Center" />
+        <ComboBox x:Name="proxyMode" Grid.Column="1" HorizontalAlignment="Stretch" SelectionChanged="ProxyDraftChanged"
+                  AutomationProperties.Name="{Binding S_Proxy, Source={x:Static local:LocalizedStrings.Instance}}">
+          <ComboBoxItem x:Name="systemProxy" Content="{Binding S_ProxySystem, Source={x:Static local:LocalizedStrings.Instance}}" />
+          <ComboBoxItem x:Name="directProxy" Content="{Binding S_ProxyDirect, Source={x:Static local:LocalizedStrings.Instance}}" />
+          <ComboBoxItem x:Name="customProxy" Content="{Binding S_ProxyCustom, Source={x:Static local:LocalizedStrings.Instance}}" />
+        </ComboBox>
+      </Grid>
       <TextBox x:Name="proxyAddress" IsVisible="False" MaxLength="512" TextChanged="ProxyDraftChanged"
                PlaceholderText="http://127.0.0.1:7890"
                AutomationProperties.Name="{Binding S_ProxyAddress, Source={x:Static local:LocalizedStrings.Instance}}" />

@@ -173,11 +173,11 @@ Images follow a limited number of HTTPS redirects to supported media hosts. Fail
 
 ### Proxy server
 
-Under **Settings → Proxy server**, choose **Use Windows proxy settings** (the default), **Connect directly**, or **Use a custom HTTP proxy**. For a custom proxy, enter its address, for example `http://127.0.0.1:7890`. The launcher saves the proxy with your other settings and uses it on the next startup. The setting applies to update checks, Mod browsing, verification, downloads, images and translation.
+Under **Settings → Network settings → Proxy server**, choose **Use Windows proxy settings** (the default), **Connect directly**, or **Use a custom HTTP proxy**. For a custom proxy, enter its address, for example `http://127.0.0.1:7890`. The launcher saves the proxy with your other settings and uses it on the next startup. The setting applies to update checks, Mod browsing, verification, downloads, images and translation.
 
 ### Launcher updates
 
-**Settings → Proxy server → Accelerate launcher updates** is on by default and takes effect on the next download. It uses the official GitHub asset API. For direct downloads of 8 MiB or more, the launcher compares small samples from up to three CDN addresses and uses the one with the shortest estimated download time. Proxied downloads use your configured proxy.
+**Settings → Network settings → Accelerate launcher updates** is on by default and takes effect on the next download. It uses the official GitHub asset API. For direct downloads of 8 MiB or more, the launcher compares small samples from up to three CDN addresses and uses the one with the shortest estimated download time. Proxied downloads use your configured proxy.
 
 The launcher checks the official GitHub **Latest** release in the background after startup. Successful checks are cached for six hours in `launcher-update.json` beside the launcher settings. **About → Check for updates** refreshes the check and also works before game/profile paths are configured. Anonymous requests use the launcher’s proxy settings. GitHub API cooldowns are shared with Mod subscriptions. Connection, rate-limit and metadata failures preserve the previous successful snapshot.
 

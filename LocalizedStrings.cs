@@ -116,6 +116,7 @@ public sealed class LocalizedStrings : INotifyPropertyChanged
         nameof(S_GameExit),
         nameof(S_GamePath),
         nameof(S_General),
+        nameof(S_Network),
         nameof(S_Proxy),
         nameof(S_ProxySystem),
         nameof(S_ProxyDirect),
@@ -262,6 +263,7 @@ public sealed class LocalizedStrings : INotifyPropertyChanged
     public string S_GameExit => this[nameof(S_GameExit)];
     public string S_GamePath => this[nameof(S_GamePath)];
     public string S_General => this[nameof(S_General)];
+    public string S_Network => this[nameof(S_Network)];
     public string S_Proxy => this[nameof(S_Proxy)];
     public string S_ProxySystem => this[nameof(S_ProxySystem)];
     public string S_ProxyDirect => this[nameof(S_ProxyDirect)];
