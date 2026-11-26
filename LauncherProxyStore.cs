@@ -24,9 +24,9 @@ internal sealed class LauncherProxyStore(string settingsPath)
         catch (DirectoryNotFoundException) { }
         catch (Exception ex) when (FileManager.IsFileError(ex) || ex is InvalidDataException)
         {
-            AppDiagnostics.Log("Unable to read launcher proxy settings. Using the Windows proxy settings.");
+            AppDiagnostics.Log("Unable to read launcher proxy settings. Connecting directly.");
         }
-        return LauncherProxySettings.SystemProxy;
+        return LauncherProxySettings.Default;
     }
 
     internal void Save(LauncherProxySettings settings)

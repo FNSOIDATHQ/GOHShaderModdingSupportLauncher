@@ -4,6 +4,7 @@ internal sealed record LauncherProxySettings
 {
     internal static LauncherProxySettings SystemProxy { get; } = new(WindowsProxyUsePolicy.UseWinInetProxy);
     internal static LauncherProxySettings Direct { get; } = new(WindowsProxyUsePolicy.DoNotUseProxy);
+    internal static LauncherProxySettings Default => Direct;
 
     private LauncherProxySettings(WindowsProxyUsePolicy policy, Uri? address = null)
     {

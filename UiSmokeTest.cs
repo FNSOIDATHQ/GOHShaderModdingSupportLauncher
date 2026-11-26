@@ -456,8 +456,8 @@ internal static class UiSmokeTest
         var mode = page.FindControl<ComboBox>("proxyMode")!;
         var address = page.FindControl<TextBox>("proxyAddress")!;
         var invalid = page.FindControl<TextBlock>("proxyInvalid")!;
-        if (mode.SelectedItem != page.FindControl<ComboBoxItem>("systemProxy") || address.IsVisible)
-            throw new InvalidOperationException("Expected Windows proxy settings by default.");
+        if (mode.SelectedItem != page.FindControl<ComboBoxItem>("directProxy") || address.IsVisible)
+            throw new InvalidOperationException("Expected a direct connection by default.");
         mode.SelectedItem = page.FindControl<ComboBoxItem>("customProxy");
         address.Text = "http://user:password@localhost:7890";
         Dispatcher.UIThread.RunJobs();
@@ -465,7 +465,7 @@ internal static class UiSmokeTest
             throw new InvalidOperationException("The proxy editor accepted a credentialed address.");
         address.Text = "127.0.0.1:7890";
         Dispatcher.UIThread.RunJobs();
-        if (invalid.IsVisible || window.ProxyStore.Load() != LauncherProxySettings.SystemProxy)
+        if (invalid.IsVisible || window.ProxyStore.Load() != LauncherProxySettings.Direct)
             throw new InvalidOperationException("Expected a valid proxy draft awaiting the normal settings save.");
         var footer = window.FindControl<ListBox>("footerNavigation")!;
         footer.SelectedIndex = 1; // Save while another page is open.

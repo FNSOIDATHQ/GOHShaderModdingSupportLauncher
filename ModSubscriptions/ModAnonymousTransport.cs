@@ -5,7 +5,7 @@ namespace GOHShaderModdingSupportLauncher.ModSubscriptions;
 internal static class ModAnonymousTransport
 {
     // Loaded once at startup so all clients and the verification window use the same route.
-    internal static LauncherProxySettings ProxySettings { get; set; } = LauncherProxySettings.SystemProxy;
+    internal static LauncherProxySettings ProxySettings { get; set; } = LauncherProxySettings.Default;
 
     // Use the native Windows HTTP backend consistently in the published application.
     // Keep cookies, credentials and redirects under the same restrictions as the adapters.

@@ -173,7 +173,7 @@ Images follow a limited number of HTTPS redirects to supported media hosts. Fail
 
 ### Proxy server
 
-Under **Settings → Network settings → Proxy server**, choose **Use Windows proxy settings** (the default), **Connect directly**, or **Use a custom HTTP proxy**. For a custom proxy, enter its address, for example `http://127.0.0.1:7890`. The launcher saves the proxy with your other settings and uses it on the next startup. The setting applies to update checks, Mod browsing, verification, downloads, images and translation.
+Under **Settings → Network settings → Proxy server**, choose **Use Windows proxy settings**, **Connect directly** (the default), or **Use a custom HTTP proxy**. For a custom proxy, enter its address, for example `http://127.0.0.1:7890`. The launcher saves the proxy with your other settings and uses it on the next startup. The setting applies to update checks, Mod browsing, verification, downloads, images and translation.
 
 ### Launcher updates
 
