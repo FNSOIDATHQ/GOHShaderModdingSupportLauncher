@@ -21,10 +21,13 @@ internal static class LauncherUpdateSmokeTest
 
     private sealed class SampleStream(byte[] data, bool slow) : MemoryStream(data)
     {
+        internal int BytesRead { get; private set; }
         public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken token = default)
         {
             if (slow) await Task.Delay(8, token).ConfigureAwait(false);
-            return await base.ReadAsync(buffer, token).ConfigureAwait(false);
+            int count = await base.ReadAsync(buffer, token).ConfigureAwait(false);
+            BytesRead += count;
+            return count;
         }
     }
 
@@ -34,8 +37,16 @@ internal static class LauncherUpdateSmokeTest
         var asset = new LauncherReleaseAsset("456", new Uri(GitHubLauncherUpdateClient.ReleasesPage, "/fixture"),
             16 * 1024 * 1024, new string('0', 64));
         var first = IPAddress.Parse("192.0.2.1");
-        var second = IPAddress.Parse("192.0.2.2");
-        byte[] sample = new byte[LauncherUpdateDownloadHandler.SampleBytes];
+        var dnsOnly = IPAddress.Parse("192.0.2.2");
+        var builtIn = LauncherUpdateAddresses.BuiltInFor(cdn.Host).ToArray();
+        var candidates = LauncherUpdateAddresses.ResolveAsync(cdn.Host, (_, _) =>
+            Task.FromResult<IPAddress[]>([first, builtIn[0], first.MapToIPv6(), dnsOnly]), default).GetAwaiter().GetResult();
+        Require(candidates.Length == builtIn.Length + 2 && candidates[^1].Equals(dnsOnly), "deduplicate both address sources");
+        var quickest = candidates.Last(builtIn.Contains);
+        Require(Array.IndexOf(candidates, quickest) >= 3, "fast built-in fixture is outside the first three candidates");
+        const int sampleBytes = LauncherUpdateDownloadHandler.SampleBytes;
+        byte[] sample = new byte[sampleBytes + 4096];
+        var streams = new List<SampleStream>();
         var ordinary = new List<Uri>();
         var probes = new List<IPAddress>();
         IPAddress? winner = null;
@@ -51,23 +62,26 @@ internal static class LauncherUpdateSmokeTest
         }), _ => direct, (_, _) =>
         {
             lookups++;
-            return Task.FromResult<IPAddress[]>([first, second]);
+            return Task.FromResult(candidates);
         }, (_, address) => new HttpMessageInvoker(new Handler((request, token) =>
         {
             Require(request.RequestUri == cdn, "original CDN hostname");
             if (request.Headers.Range == null)
             {
                 winner = address;
-                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("full file") });
             }
             var range = request.Headers.Range.Ranges.Single();
-            Require(range.From == 0 && range.To == sample.Length - 1, "bounded range");
+            Require(range.From == 0 && range.To == sampleBytes - 1, "bounded range");
             probes.Add(address);
             cancelDuringSample?.Cancel();
             token.ThrowIfCancellationRequested();
-            if (ignoreRange) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("full file") });
-            var result = new HttpResponseMessage(HttpStatusCode.PartialContent) { Content = new StreamContent(new SampleStream(sample, address == first)) };
-            result.Content.Headers.ContentRange = new ContentRangeHeaderValue(0, sample.Length - 1, asset.Size);
+            if (!ignoreRange && address.Equals(first)) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.RequestedRangeNotSatisfiable));
+            var stream = new SampleStream(sample, !address.Equals(quickest));
+            streams.Add(stream);
+            var result = new HttpResponseMessage(ignoreRange ? HttpStatusCode.OK : HttpStatusCode.PartialContent) { Content = new StreamContent(stream) };
+            result.Content.Headers.ContentLength = ignoreRange ? asset.Size : sampleBytes;
+            if (!ignoreRange) result.Content.Headers.ContentRange = new ContentRangeHeaderValue(0, sampleBytes - 1, asset.Size);
             return Task.FromResult(result);
         })));
 
@@ -77,15 +91,18 @@ internal static class LauncherUpdateSmokeTest
             Require(handler.Allows(handler.AssetApi) && !handler.Allows(new Uri(handler.AssetApi, "457")), "only selected asset API URL");
             using var api = client.GetAsync(handler.AssetApi).GetAwaiter().GetResult();
             using var download = client.GetAsync(cdn).GetAwaiter().GetResult();
-            Require(ordinary.SequenceEqual([handler.AssetApi]) && probes.SequenceEqual([first, second]) && winner == second,
-                "select faster payload stream and issue real GET on winning route");
+            Require(ordinary.SequenceEqual([handler.AssetApi]) && probes.SequenceEqual(candidates) && quickest.Equals(winner),
+                "a fast built-in address wins despite working DNS and an earlier unusable candidate");
         }
         ignoreRange = true;
+        quickest = dnsOnly;
         probes.Clear();
+        streams.Clear();
         using (var client = new HttpClient(Create()))
         {
-            Require(client.GetStringAsync(cdn).GetAwaiter().GetResult() == "full file" && probes.SequenceEqual([first]),
-                "reuse 200 response when CDN ignores Range");
+            Require(client.GetStringAsync(cdn).GetAwaiter().GetResult() == "full file" && probes.SequenceEqual(candidates) &&
+                dnsOnly.Equals(winner) && streams.All(stream => stream.BytesRead == sampleBytes),
+                "last DNS candidate wins; range-ignoring servers supply only the bounded sample");
         }
         direct = false;
         using (var client = new HttpClient(Create()))
@@ -116,6 +133,44 @@ internal static class LauncherUpdateSmokeTest
 
     private static void Require(bool ok, string reason)
     { if (!ok) throw new InvalidOperationException("Launcher update: " + reason); }
+
+    private static async Task CheckBackupAddressesAsync()
+    {
+        const string api = "api.github.com", cdn = "release-assets.githubusercontent.com";
+        static Task<IPAddress[]> Missing(string _, CancellationToken token) =>
+            Task.FromException<IPAddress[]>(new SocketException((int)SocketError.HostNotFound));
+        var apiBackups = await LauncherUpdateAddresses.ResolveAsync(api, Missing, default).ConfigureAwait(false);
+        var cdnBackups = await LauncherUpdateAddresses.ResolveAsync(cdn, Missing, default).ConfigureAwait(false);
+        Require(apiBackups.Length > 1 && cdnBackups.Length > 1 && !apiBackups.Intersect(cdnBackups).Any(),
+            "DNS failure leaves independent API and asset addresses");
+        Require((await LauncherUpdateAddresses.ResolveAsync("github.com", Missing, default).ConfigureAwait(false)).Length == 0,
+            "backup addresses are limited to their verified hostnames");
+
+        var wrong = IPAddress.Parse("192.0.2.80");
+        var mixed = await LauncherUpdateAddresses.ResolveAsync(cdn, (_, _) =>
+            Task.FromResult<IPAddress[]>([wrong, IPAddress.Loopback, wrong.MapToIPv6(), IPAddress.Parse("192.0.2.81")]), default).ConfigureAwait(false);
+        Require(mixed[0].Equals(wrong) && cdnBackups.All(mixed.Contains) &&
+            !mixed.Contains(IPAddress.Loopback) && mixed.Distinct().Count() == mixed.Length, "all built-in addresses coexist with DNS answers");
+
+        var attempted = new List<IPAddress>();
+        ValueTask<Stream> Connect(string host, EndPoint peer, TimeSpan timeout, CancellationToken token)
+        {
+            var endpoint = (IPEndPoint)peer;
+            Require(host == cdn && endpoint.Port == 443, "each candidate retains the original HTTPS hostname");
+            attempted.Add(endpoint.Address);
+            if (!cdnBackups.Contains(endpoint.Address)) throw new AuthenticationException("Fixture certificate mismatch.");
+            return ValueTask.FromResult<Stream>(new MemoryStream());
+        }
+        using var connected = await LauncherUpdateTransport.ConnectCandidatesAsync(cdn, (_, _) => Task.FromResult(mixed),
+            Connect, default).ConfigureAwait(false);
+        Require(attempted.Count == 2 && attempted[0].Equals(wrong) && cdnBackups.Contains(attempted[1]),
+            "reject incorrect DNS destination and connect through a verified candidate");
+        using var cancelled = new CancellationTokenSource();
+        cancelled.Cancel();
+        try { await LauncherUpdateAddresses.ResolveAsync(api, (_, ct) => Task.FromCanceled<IPAddress[]>(ct), cancelled.Token).ConfigureAwait(false); }
+        catch (OperationCanceledException) when (cancelled.IsCancellationRequested) { return; }
+        throw new InvalidOperationException("Address fallback ignored cancellation.");
+    }
 
     private static async Task CheckTlsFallbackAsync()
     {
@@ -252,6 +307,7 @@ internal static class LauncherUpdateSmokeTest
         string valid = Json("v4.01", digest, longName);
         var release = GitHubLauncherUpdateClient.ParseRelease(valid, "4.00");
         Check("throughput selection, proxy routing, HTTP Range and cancellation", CheckDownloadRoutes);
+        Check("host-specific backup addresses after missing or incorrect DNS", () => CheckBackupAddressesAsync().GetAwaiter().GetResult());
         Check("TLS handshake recovery, certificate validation and cancellation", () => CheckTlsFallbackAsync().GetAwaiter().GetResult());
         string shortJson = Json("4.11", digest, shortName);
         var shortRelease = GitHubLauncherUpdateClient.ParseRelease(shortJson, "4.10");

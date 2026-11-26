@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Security;
 using System.Net.Sockets;
+using System.Security.Authentication;
 using System.Security.Cryptography.X509Certificates;
 using GOHShaderModdingSupportLauncher.ModSubscriptions;
 
@@ -37,7 +38,7 @@ internal sealed class LauncherUpdateTransport(bool compressed, Func<bool> enable
             UseCookies = false, AllowAutoRedirect = false, MaxResponseDrainSize = 0,
             AutomaticDecompression = compressed ? DecompressionMethods.GZip | DecompressionMethods.Deflate : DecompressionMethods.None,
             UseProxy = ModAnonymousTransport.ProxySettings == LauncherProxySettings.SystemProxy,
-            ConnectTimeout = TimeSpan.FromSeconds(15),
+            ConnectTimeout = TimeSpan.FromSeconds(pinnedHost == null ? 24 : 15),
             ConnectCallback = (context, token) =>
             {
                 var uri = context.InitialRequestMessage.RequestUri!;
@@ -45,11 +46,34 @@ internal sealed class LauncherUpdateTransport(bool compressed, Func<bool> enable
                 if (!IsUpdateHost(uri) || endpoint.Host != uri.IdnHost || endpoint.Port != 443 ||
                     (pinnedHost != null && pinnedHost != endpoint.Host))
                     throw new HttpRequestException(HttpRequestError.ConnectionError, "The update route changed.");
-                // A CDN sample has a three-second total budget including both handshakes.
-                var firstTimeout = TimeSpan.FromSeconds(address == null ? 4 : 1.25);
-                return ConnectAsync(endpoint.Host, address == null ? endpoint : new IPEndPoint(address, 443), firstTimeout, token);
+                if (address != null) // The sampler has already chosen this particular address.
+                    return ConnectAsync(endpoint.Host, new IPEndPoint(address, 443), TimeSpan.FromSeconds(1.25), token);
+                if (LauncherUpdateAddresses.BuiltInFor(endpoint.Host).IsEmpty)
+                    return ConnectAsync(endpoint.Host, endpoint, TimeSpan.FromSeconds(4), token);
+                return ConnectCandidatesAsync(endpoint.Host, LauncherUpdateAddresses.ResolveAsync, ConnectAsync, token);
             }
         });
+
+    internal static async ValueTask<Stream> ConnectCandidatesAsync(string host,
+        Func<string, CancellationToken, Task<IPAddress[]>> resolve,
+        Func<string, EndPoint, TimeSpan, CancellationToken, ValueTask<Stream>> connect, CancellationToken token)
+    {
+        var addresses = await resolve(host, token).ConfigureAwait(false);
+        for (int i = 0; i < addresses.Length; i++)
+        {
+            token.ThrowIfCancellationRequested();
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
+            deadline.CancelAfter(TimeSpan.FromSeconds(3));
+            try
+            {
+                return await connect(host, new IPEndPoint(addresses[i], 443), TimeSpan.FromSeconds(1.5), deadline.Token).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (i + 1 < addresses.Length && !token.IsCancellationRequested &&
+                ex is IOException or SocketException or AuthenticationException or OperationCanceledException)
+            { /* No HTTP request is sent to an address that fails TCP or certificate validation. */ }
+        }
+        throw new SocketException((int)SocketError.HostNotFound);
+    }
 
     internal static async ValueTask<Stream> ConnectAsync(string host, EndPoint endpoint, TimeSpan firstTimeout, CancellationToken token)
     {

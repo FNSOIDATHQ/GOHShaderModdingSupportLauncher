@@ -1,8 +1,6 @@
 using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Sockets;
-using GOHShaderModdingSupportLauncher.ModSubscriptions;
 
 namespace GOHShaderModdingSupportLauncher;
 
@@ -15,12 +13,12 @@ internal sealed class LauncherUpdateDownloadHandler : DelegatingHandler
     private readonly Func<Uri, bool> isDirect;
     private readonly Func<string, CancellationToken, Task<IPAddress[]>> resolve;
     private readonly Func<string, IPAddress, HttpMessageInvoker> openRoute;
-    private readonly List<HttpMessageInvoker> routes = [];
+    private HttpMessageInvoker? selectedRoute;
     private bool sampled;
 
     internal LauncherUpdateDownloadHandler(LauncherReleaseAsset asset)
         : this(asset, new LauncherUpdateTransport(compressed: false, static () => true), LauncherUpdateTransport.IsDirect,
-            (host, token) => Dns.GetHostAddressesAsync(host, token),
+            LauncherUpdateAddresses.ResolveAsync,
             (host, address) => LauncherUpdateTransport.CreateDirect(false, host, address)) { }
 
     internal LauncherUpdateDownloadHandler(LauncherReleaseAsset asset, HttpMessageHandler fallback,
@@ -47,109 +45,102 @@ internal sealed class LauncherUpdateDownloadHandler : DelegatingHandler
             return await base.SendAsync(request, token).ConfigureAwait(false);
 
         sampled = true;
-        IPAddress[] addresses;
-        using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(token))
-        {
-            timeout.CancelAfter(TimeSpan.FromSeconds(2));
-            try { addresses = await resolve(uri.IdnHost, timeout.Token).ConfigureAwait(false); }
-            catch (Exception ex) when (!token.IsCancellationRequested && ex is SocketException or OperationCanceledException)
-            { addresses = []; }
-        }
-        var candidates = addresses.Where(IsPublicAddress).Distinct().ToList();
-        if (candidates.Count < 2) return await base.SendAsync(request, token).ConfigureAwait(false);
-        // Give both IP families a slot when DNS groups its answers by family.
-        int otherFamily = candidates.FindIndex(ip => ip.AddressFamily != candidates[0].AddressFamily);
-        if (otherFamily > 1) (candidates[1], candidates[otherFamily]) = (candidates[otherFamily], candidates[1]);
+        var candidates = await resolve(uri.IdnHost, token).ConfigureAwait(false);
+        if (candidates.Length < 2) return await base.SendAsync(request, token).ConfigureAwait(false);
 
-        HttpMessageInvoker? fastest = null;
-        double bestSeconds = double.PositiveInfinity;
-        foreach (var address in candidates.Take(3))
+        IPAddress? fastestAddress = null;
+        double bestBytesPerSecond = 0;
+        // Compare samples sequentially so candidates don't compete for the user's bandwidth.
+        // Share at most 15 seconds of the transfer client's 30-second response-header deadline.
+        var sampleLimit = TimeSpan.FromSeconds(Math.Min(3, 15d / candidates.Length));
+        foreach (var address in candidates)
         {
             token.ThrowIfCancellationRequested();
             var route = openRoute(uri.IdnHost, address);
-            routes.Add(route);
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
-            timeout.CancelAfter(TimeSpan.FromSeconds(3));
+            timeout.CancelAfter(sampleLimit);
             using var probe = new HttpRequestMessage(HttpMethod.Get, uri);
             foreach (var agent in request.Headers.UserAgent) probe.Headers.UserAgent.Add(agent);
             probe.Headers.AcceptEncoding.ParseAdd("identity");
             probe.Headers.Range = new RangeHeaderValue(0, SampleBytes - 1);
             try
             {
-                var timer = Stopwatch.StartNew();
                 var response = await route.SendAsync(probe, timeout.Token).ConfigureAwait(false);
-                // A server ignoring Range has already started the whole file. Use that stream.
-                // Forward redirects and errors (including rate limits) to the normal transfer logic.
-                if (response.StatusCode != HttpStatusCode.PartialContent)
+                if (response.StatusCode is not (HttpStatusCode.PartialContent or HttpStatusCode.OK))
                 {
-                    if (response.StatusCode != HttpStatusCode.RequestedRangeNotSatisfiable)
+                    if (response.Headers.RetryAfter == null && response.StatusCode is (HttpStatusCode.NotFound or
+                        HttpStatusCode.Gone or HttpStatusCode.MisdirectedRequest or HttpStatusCode.RequestedRangeNotSatisfiable or
+                        HttpStatusCode.RequestTimeout or HttpStatusCode.InternalServerError or HttpStatusCode.BadGateway or HttpStatusCode.GatewayTimeout))
                     {
-                        response.RequestMessage = request;
-                        return response;
+                        response.Dispose();
+                        continue;
                     }
-                    response.Dispose();
-                    break;
+                    // Pass host-wide limits, authentication errors and redirects back to the transfer client.
+                    selectedRoute?.Dispose();
+                    selectedRoute = route;
+                    response.RequestMessage = request;
+                    return response;
                 }
                 using (response)
                 {
-                    double seconds = await EstimateTimeAsync(response.Content, timer, timeout.Token, token).ConfigureAwait(false);
-                    if (seconds < bestSeconds) { fastest = route; bestSeconds = seconds; }
+                    double speed = await MeasureSpeedAsync(response, timeout.Token, token).ConfigureAwait(false);
+                    if (speed > bestBytesPerSecond)
+                    {
+                        selectedRoute?.Dispose();
+                        selectedRoute = route;
+                        fastestAddress = address;
+                        bestBytesPerSecond = speed;
+                    }
                 }
             }
-            catch (Exception ex) when (!token.IsCancellationRequested && (IsConnectionFailure(ex) || ex is IOException or OperationCanceledException))
+            catch (Exception ex) when (!token.IsCancellationRequested && (IsConnectionFailure(ex) ||
+                ex is HttpRequestException { HttpRequestError: HttpRequestError.SecureConnectionError } or IOException or OperationCanceledException))
             { /* Try the next address within the same download. */ }
+            finally { if (route != selectedRoute) route.Dispose(); }
         }
         token.ThrowIfCancellationRequested();
-        return fastest != null
-            ? await fastest.SendAsync(request, token).ConfigureAwait(false)
-            : await base.SendAsync(request, token).ConfigureAwait(false);
+        if (selectedRoute == null) return await base.SendAsync(request, token).ConfigureAwait(false);
+        AppDiagnostics.Log($"Launcher update CDN: selected {fastestAddress} at {bestBytesPerSecond / 1048576:F2} MiB/s from {candidates.Length} candidates for {uri.IdnHost}.");
+        return await selectedRoute.SendAsync(request, token).ConfigureAwait(false);
     }
 
-    private async Task<double> EstimateTimeAsync(HttpContent content, Stopwatch timer,
+    private async Task<double> MeasureSpeedAsync(HttpResponseMessage response,
         CancellationToken sampleToken, CancellationToken downloadToken)
     {
+        var content = response.Content;
         var headers = content.Headers;
-        if (headers.ContentRange is not { Unit: "bytes", From: 0, To: SampleBytes - 1 } range ||
-            range.Length != asset.Size || headers.ContentEncoding.Count != 0 ||
-            headers.ContentLength is long length && length != SampleBytes) return double.PositiveInfinity;
+        bool partial = response.StatusCode == HttpStatusCode.PartialContent;
+        if (partial && (headers.ContentRange is not { Unit: "bytes", From: 0, To: SampleBytes - 1 } range ||
+            range.Length != asset.Size)) return 0;
+        if (headers.ContentEncoding.Count != 0 || headers.ContentLength is long length && length != (partial ? SampleBytes : asset.Size) ||
+            headers.ContentType?.MediaType is "text/html" or "application/xhtml+xml" or "application/json") return 0;
         using var input = await content.ReadAsStreamAsync(sampleToken).ConfigureAwait(false);
         var buffer = new byte[32 * 1024];
-        int first = await input.ReadAsync(buffer, sampleToken).ConfigureAwait(false);
-        if (first == 0) return double.PositiveInfinity;
-        double firstByte = timer.Elapsed.TotalSeconds;
-        int received = first;
+        // Start timing at the first payload byte. A short TLS handshake alone cannot win a download.
+        if (await input.ReadAsync(buffer.AsMemory(0, 1), sampleToken).ConfigureAwait(false) == 0) return 0;
+        long start = Stopwatch.GetTimestamp();
+        int received = 1;
         try
         {
             while (received < SampleBytes)
             {
                 var block = buffer.AsMemory(0, Math.Min(buffer.Length, SampleBytes - received));
                 int count = await input.ReadAsync(block, sampleToken).ConfigureAwait(false);
-                if (count == 0) return double.PositiveInfinity;
+                if (count == 0) return 0;
                 received += count;
             }
         }
         catch (OperationCanceledException) when (sampleToken.IsCancellationRequested && !downloadToken.IsCancellationRequested)
         { /* Compare slow routes using the bytes delivered before the sample deadline. */ }
-        return received == first ? double.PositiveInfinity
-            : firstByte + asset.Size * (timer.Elapsed.TotalSeconds - firstByte) / (received - first);
+        return (received - 1) * (double)Stopwatch.Frequency / Math.Max(1, Stopwatch.GetTimestamp() - start);
     }
 
     internal static bool IsConnectionFailure(Exception ex) => ex is HttpRequestException
         { HttpRequestError: HttpRequestError.ConnectionError or HttpRequestError.NameResolutionError or HttpRequestError.ResponseEnded };
 
-    private static bool IsPublicAddress(IPAddress ip)
-    {
-        if (ip.IsIPv4MappedToIPv6) return IsPublicAddress(ip.MapToIPv4());
-        byte[] bytes = ip.GetAddressBytes();
-        if (ip.AddressFamily == AddressFamily.InterNetworkV6) return (bytes[0] & 0xe0) == 0x20;
-        return bytes[0] is > 0 and < 224 and not (10 or 127) &&
-            !(bytes[0] == 169 && bytes[1] == 254 || bytes[0] == 192 && bytes[1] == 168 ||
-              bytes[0] == 172 && bytes[1] is >= 16 and <= 31 || bytes[0] == 100 && bytes[1] is >= 64 and <= 127);
-    }
-
     protected override void Dispose(bool disposing)
     {
-        if (disposing) foreach (var route in routes) route.Dispose();
+        if (disposing) selectedRoute?.Dispose();
         base.Dispose(disposing);
     }
 }
