@@ -175,6 +175,15 @@
     <value>Show additional mod infomation</value>
   </data>
   <data name="U_Tab_Game" xml:space="preserve"><value>Game</value></data>
+  <data name="U_OpenLauncherConfigFolder" xml:space="preserve"><value>Open Launcher Configuration Folder</value></data>
+  <data name="U_OpenLauncherLog" xml:space="preserve"><value>Open Launcher Log</value></data>
+  <data name="U_ResetLauncher" xml:space="preserve"><value>Clear All Launcher Settings and Caches</value></data>
+  <data name="U_LauncherLogMissing" xml:space="preserve"><value>The log for this launcher session could not be found.</value></data>
+  <data name="U_OpenLauncherFailed" xml:space="preserve"><value>Could not open the selected location. {0}</value></data>
+  <data name="U_ResetConfirm" xml:space="preserve"><value>The launcher will close and permanently clear launch settings, interface preferences, proxy settings, mod aliases, subscription settings and launcher caches. The next launch will use the defaults. Game files, mod presets, subscriptions, favorites, Workshop drafts and logs will be kept. Close the launcher and clear now?</value></data>
+  <data name="U_ResetDone" xml:space="preserve"><value>Launcher settings and caches have been cleared. The next launch will use the defaults.</value></data>
+  <data name="U_ResetBusy" xml:space="preserve"><value>Another launcher instance is still running. Close the other instances and try again.</value></data>
+  <data name="U_ResetFailed" xml:space="preserve"><value>Cleanup could not be completed. Check the following items and try again.&#10;{0}</value></data>
   <data name="U_ClearAllCache" xml:space="preserve">
     <value>Clear All Shader Cache and Records</value>
   </data>

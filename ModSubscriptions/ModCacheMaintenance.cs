@@ -6,6 +6,7 @@ internal sealed record ModCacheClearResult(long BytesFreed, int FilesDeleted, in
 // waits for network work, and old work cannot acquire a new generation halfway through.
 internal sealed class ModCacheMaintenance(string root)
 {
+    internal static IReadOnlyList<string> CacheDirectories { get; } = ["moddb-cache", "github-cache", "mowportal-cache", "media-cache"];
     internal readonly object Gate = new();
     private readonly AsyncLocal<long?> readingGeneration = new();
     private readonly SemaphoreSlim clearGate = new(1, 1);
@@ -54,7 +55,7 @@ internal sealed class ModCacheMaintenance(string root)
     {
         long bytes = 0;
         int deleted = 0, failures = 0;
-        foreach (string name in new[] { "moddb-cache", "github-cache", "mowportal-cache", "media-cache" })
+        foreach (string name in CacheDirectories)
         {
             string directory = DirectoryFor(name);
             try

@@ -10,6 +10,7 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        if (args.FirstOrDefault() == LauncherDataReset.Command) return LauncherDataReset.FinishAfterExit(args);
         bool diagnosticMode = Array.Exists(args, arg =>
             arg.Equals("--validate-native-bundle", StringComparison.OrdinalIgnoreCase) ||
             arg.Equals("--self-test-ui", StringComparison.OrdinalIgnoreCase) ||
@@ -23,7 +24,11 @@ internal static class Program
         AppDiagnostics.Initialize();
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
             AppDiagnostics.ReportFatal("Unhandled exception", e.ExceptionObject);
-        try { return RunApplication(args); }
+        try
+        {
+            using var session = LauncherDataReset.RegisterSession(FileManager.SettingsPath);
+            return RunApplication(args);
+        }
         catch (Exception ex)
         {
             if (diagnosticMode)

@@ -143,6 +143,9 @@ public sealed class LocalizedStrings : INotifyPropertyChanged
         nameof(U_ClearModSubscriptionCache),
         nameof(U_OpenCacheFolder),
         nameof(U_OpenLauncherConfig),
+        nameof(U_OpenLauncherConfigFolder),
+        nameof(U_OpenLauncherLog),
+        nameof(U_ResetLauncher),
         nameof(U_OpenLogFolder),
         nameof(U_OpenProfileFolder),
         nameof(U_OpenWorkshopModFolder),
@@ -291,6 +294,9 @@ public sealed class LocalizedStrings : INotifyPropertyChanged
     public string U_ClearModSubscriptionCache => this[nameof(U_ClearModSubscriptionCache)];
     public string U_OpenCacheFolder => this[nameof(U_OpenCacheFolder)];
     public string U_OpenLauncherConfig => this[nameof(U_OpenLauncherConfig)];
+    public string U_OpenLauncherConfigFolder => this[nameof(U_OpenLauncherConfigFolder)];
+    public string U_OpenLauncherLog => this[nameof(U_OpenLauncherLog)];
+    public string U_ResetLauncher => this[nameof(U_ResetLauncher)];
     public string U_OpenLogFolder => this[nameof(U_OpenLogFolder)];
     public string U_OpenProfileFolder => this[nameof(U_OpenProfileFolder)];
     public string U_OpenWorkshopModFolder => this[nameof(U_OpenWorkshopModFolder)];

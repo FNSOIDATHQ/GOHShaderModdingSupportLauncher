@@ -22,8 +22,14 @@
         <StackPanel Classes="toolActions">
           <Button x:Name="openConfig" Click="openConfig_Click"
                   Content="{Binding U_OpenLauncherConfig, Source={x:Static local:LocalizedStrings.Instance}}" />
+          <Button x:Name="openLauncherConfigFolder" Click="OpenLauncherConfigFolder_Click"
+                  Content="{Binding U_OpenLauncherConfigFolder, Source={x:Static local:LocalizedStrings.Instance}}" />
+          <Button x:Name="openLauncherLog" Click="OpenLauncherLog_Click"
+                  Content="{Binding U_OpenLauncherLog, Source={x:Static local:LocalizedStrings.Instance}}" />
           <Button x:Name="clearModSubscriptionCache" Click="clearModSubscriptionCache_Click"
                   Content="{Binding U_ClearModSubscriptionCache, Source={x:Static local:LocalizedStrings.Instance}}" />
+          <Button x:Name="resetLauncher" Click="ResetLauncher_Click" Margin="0,8,0,0"
+                  Content="{Binding U_ResetLauncher, Source={x:Static local:LocalizedStrings.Instance}}" />
         </StackPanel>
       </ScrollViewer>
     </TabItem>

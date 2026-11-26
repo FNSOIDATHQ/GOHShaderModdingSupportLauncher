@@ -30,6 +30,7 @@ internal static class UiSmokeTest
             if (Application.Current?.Styles.Count != 2)
                 throw new InvalidOperationException("Avalonia theme or DataGrid styles did not load.");
             CheckSubscriptionMedia();
+            CheckLauncherDataReset(fixture);
             WorkshopPublishing.WorkshopPublishingSmokeTest.Run(fixture);
             ModSubscriptionWorkflowSmokeTest.Run(fixture);
             ModOriginSmokeTest.Run(fixture);
@@ -266,7 +267,8 @@ internal static class UiSmokeTest
 
                     if (tabs.Items.Count != 2 || tabs.SelectedIndex != 0 ||
                         tabs.SelectedItem is not TabItem launcherTab || launcherTab.Header as string != "Launcher" ||
-                        !Actions(launcherTab).SequenceEqual(["openConfig", "clearModSubscriptionCache"]))
+                        !Actions(launcherTab).SequenceEqual(["openConfig", "openLauncherConfigFolder", "openLauncherLog",
+                            "clearModSubscriptionCache", "resetLauncher"]))
                         throw new InvalidOperationException("Launcher utilities are missing or grouped incorrectly.");
                     if (tools.FindControl<Button>("clearModSubscriptionCache")?.Content as string != LocalizedStrings.Instance.U_ClearModSubscriptionCache ||
                         tools.FindControl<TextBlock>("modSubscriptionCacheResult") is not null)
@@ -530,6 +532,50 @@ internal static class UiSmokeTest
             if (requests != 2) throw new InvalidOperationException("Cleared images were not reloaded.");
         }).GetAwaiter().GetResult();
         AppDiagnostics.Log("Subscription cache self-test passed: persistent thumbnails, offline restart, source-generated metadata, isolated cleanup and reload.");
+    }
+
+    private static void CheckLauncherDataReset(string fixture)
+    {
+        string root = Directory.CreateDirectory(Path.Combine(fixture, "launcher-reset")).FullName;
+        string data = Path.Combine(root, "user");
+        string installation = Path.Combine(root, "install");
+        string temp = Path.Combine(root, "temp");
+        string settings = Path.Combine(data, "settings.conf");
+        string legacy = Path.Combine(installation, "settings.conf");
+        string[] remove = ["user/settings.conf", "user/proxy.conf", "user/ui-preferences.json", "user/mod-aliases.json",
+            "user/proxy.conf.00000000000000000000000000000001.tmp", "user/subscriptions/00000000000000000000000000000002.tmp",
+            "user/launcher-update.json", "user/mod-inspection-cache/index", "user/Updates/download/file",
+            "user/Native/build/runtime.dll", "user/verification/session/state", "temp/Native/build/runtime.dll",
+            "temp/UpdateDiagnostics/old/check.json", "user/subscriptions/translation-settings.json",
+            "user/subscriptions/github-settings.json", "user/subscriptions/moddb-cache/one", "user/subscriptions/github-cache/two",
+            "user/subscriptions/mowportal-cache/three", "user/subscriptions/media-cache/four"];
+        string[] keep = ["user/Logs/diag.log", "install/settings.conf", "install/presets/my.toml", "user/workshop-drafts/work.json",
+            "user/workshop-publications/work.json", "user/subscriptions/library.json", "user/subscriptions/library.json.bak",
+            "user/unrelated.txt", "user/not-settings.00000000000000000000000000000001.tmp", "user/subscriptions/library.json.00000000000000000000000000000001.tmp",
+            "game/mods/custom/mod.info", "game/profiles/options.set", "game/shader_cache/shader", "temp/Logs/diag.log"];
+        foreach (string entry in keep.Concat(remove))
+        {
+            string path = Path.Combine(root, entry);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, entry);
+        }
+        File.Delete(settings);
+        if (LauncherDataReset.SettingsSource(settings, installation) != legacy)
+            throw new InvalidOperationException("Existing installations must still import their legacy settings.");
+        File.WriteAllText(settings, "old settings");
+        string? Reset() => LauncherDataReset.CompleteRequest(LauncherDataReset.CreateRequest(data), settings, installation, temp);
+        using (LauncherDataReset.RegisterSession(settings))
+            if (Reset() != LocalizedStrings.Instance.Get("U_ResetBusy") || !File.Exists(settings))
+                throw new InvalidOperationException("Reset must wait for all launcher sessions using this profile to exit.");
+        string locked = Path.Combine(data, "proxy.conf");
+        using (File.Open(locked, FileMode.Open, FileAccess.Read, FileShare.None))
+            if (Reset()?.Contains(locked, StringComparison.Ordinal) != true)
+                throw new InvalidOperationException("Reset did not report a locked file.");
+        if (Reset() is not null || Reset() is not null ||
+            remove.Any(entry => File.Exists(Path.Combine(root, entry))) ||
+            keep.Any(entry => File.ReadAllText(Path.Combine(root, entry)) != entry) ||
+            LauncherDataReset.SettingsSource(settings, installation) != settings)
+            throw new InvalidOperationException("Reset did not clear only launcher settings and caches, or reimported old settings.");
     }
 
     private static void CheckSubscriptionMedia()

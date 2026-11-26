@@ -62,6 +62,8 @@ namespace GOHShaderModdingSupportLauncher
         public static bool IsFatal => Volatile.Read(ref reportingFatal) != 0;
         [DllImport("user32.dll", EntryPoint = "MessageBoxW", CharSet = CharSet.Unicode)]
         private static extern int NativeMessageBox(IntPtr owner, string text, string caption, uint type);
+        internal static void ShowMaintenanceResult(string message, string title, bool failed) =>
+            NativeMessageBox(IntPtr.Zero, message, title, failed ? 0x10030u : 0x10040u);
         public static void ReportFatal(string stage, object? error)
         {
             Log(stage, error as Exception);

@@ -85,6 +85,50 @@ namespace GOHShaderModdingSupportLauncher
             Process.Start("explorer.exe", main.universalVars.configLoc);
         }
 
+        private void OpenLauncherLog_Click(object? sender, RoutedEventArgs e) =>
+            OpenLauncherLocation(AppDiagnostics.LogPath, folder: false);
+
+        private void OpenLauncherConfigFolder_Click(object? sender, RoutedEventArgs e) =>
+            OpenLauncherLocation(main.LauncherConfigDirectory, folder: true);
+
+        private void OpenLauncherLocation(string? path, bool folder)
+        {
+            var text = LocalizedStrings.Instance;
+            try
+            {
+                if (folder) Directory.CreateDirectory(path!);
+                else if (!File.Exists(path))
+                {
+                    MessageBox.Show(main, text.Get("U_LauncherLogMissing"), text.U_OpenLauncherLog, image: MessageBoxImage.Warning);
+                    return;
+                }
+                Process.Start(new ProcessStartInfo(path!) { UseShellExecute = true })?.Dispose();
+            }
+            catch (Exception ex) when (FileManager.IsFileError(ex) || ex is System.ComponentModel.Win32Exception)
+            {
+                MessageBox.Show(main, string.Format(text.Get("U_OpenLauncherFailed"), ex.Message),
+                    folder ? text.U_OpenLauncherConfigFolder : text.U_OpenLauncherLog, image: MessageBoxImage.Error);
+            }
+        }
+
+        private async void ResetLauncher_Click(object? sender, RoutedEventArgs e)
+        {
+            if (!resetLauncher.IsEnabled) return;
+            resetLauncher.IsEnabled = false;
+            var text = LocalizedStrings.Instance;
+            try
+            {
+                if (await MessageBox.ConfirmAsync(main, text.Get("U_ResetConfirm"), text.U_ResetLauncher) != MessageBoxResult.Yes) return;
+                LauncherDataReset.StartAfterExit(main.LauncherConfigDirectory, text.Culture.Name);
+                main.Close();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(main, string.Format(text.Get("U_ResetFailed"), ex.Message), text.U_ResetLauncher, image: MessageBoxImage.Error);
+            }
+            finally { resetLauncher.IsEnabled = true; }
+        }
+
         //gate of hell will only recompile files existed in resource/shader.pak/shader_cache
         //which means this mehod is completely useless for now
         private void precompile_Click(object sender, RoutedEventArgs e)

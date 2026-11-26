@@ -45,6 +45,7 @@ namespace GOHShaderModdingSupportLauncher
         private int subscriptionNoticeCount;
         private bool initialized;
         private readonly string settingsPath;
+        internal string LauncherConfigDirectory => Path.GetDirectoryName(Path.GetFullPath(settingsPath))!;
         internal ModAliasStore ModAliases { get; }
         internal LauncherProxyStore ProxyStore { get; }
 
@@ -151,7 +152,7 @@ namespace GOHShaderModdingSupportLauncher
         }
 
         private static string SettingsSource(string path) =>
-            File.Exists(path) ? path : Path.Combine(AppContext.BaseDirectory, "settings.conf");
+            LauncherDataReset.SettingsSource(path, AppContext.BaseDirectory);
 
         private static CultureInfo LoadSavedLanguage(string path)
         {

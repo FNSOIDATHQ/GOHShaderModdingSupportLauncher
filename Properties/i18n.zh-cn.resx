@@ -175,6 +175,15 @@
     <value>显示额外mod信息</value>
   </data>
   <data name="U_Tab_Game" xml:space="preserve"><value>游戏</value></data>
+  <data name="U_OpenLauncherConfigFolder" xml:space="preserve"><value>打开启动器配置文件夹</value></data>
+  <data name="U_OpenLauncherLog" xml:space="preserve"><value>打开启动器日志</value></data>
+  <data name="U_ResetLauncher" xml:space="preserve"><value>清除启动器的所有配置和缓存</value></data>
+  <data name="U_LauncherLogMissing" xml:space="preserve"><value>找不到本次运行的启动器日志。</value></data>
+  <data name="U_OpenLauncherFailed" xml:space="preserve"><value>无法打开所选位置。{0}</value></data>
+  <data name="U_ResetConfirm" xml:space="preserve"><value>启动器将退出并永久清除启动设置、界面偏好、代理、Mod 别名、订阅设置及启动器缓存。下次启动将使用默认设置。游戏文件、Mod 预设、订阅和收藏记录、工坊草稿及日志均会保留。现在退出并清除吗？</value></data>
+  <data name="U_ResetDone" xml:space="preserve"><value>已清除启动器配置和缓存。下次启动将使用默认设置。</value></data>
+  <data name="U_ResetBusy" xml:space="preserve"><value>另一个启动器仍在运行。请关闭其他实例后重试。</value></data>
+  <data name="U_ResetFailed" xml:space="preserve"><value>未能完成清理。请检查以下项目后重试。&#10;{0}</value></data>
   <data name="U_ClearAllCache" xml:space="preserve">
     <value>清除所有着色器缓存和记录</value>
   </data>
