@@ -1,8 +1,10 @@
 ﻿using System;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using GOHShaderModdingSupportLauncher.ModSubscriptions;
@@ -16,6 +18,8 @@ namespace GOHShaderModdingSupportLauncher
         private MainWindow main;
 
         private MainWindow.SettingsVars vars;
+        private bool updatingLanguage;
+        private bool initializingProxy;
 
         public Settings(MainWindow owner)
         {
@@ -39,24 +43,57 @@ namespace GOHShaderModdingSupportLauncher
             clearCache.IsChecked = main.universalVars.NeedClearCache;
             restore.IsChecked = main.universalVars.NeedRestore;
             gameExit.IsChecked = main.universalVars.NeedRedisplay;
-            compileWarning.IsChecked= main.universalVars.NeedCompileWarning;
+            compileWarning.IsChecked = main.universalVars.NeedCompileWarning;
             lockModList.IsChecked = main.universalVars.NeedLockModList;
             autoLoadCache.IsChecked = main.universalVars.NeedAutoLoad;
             refreshCacheWhenModified.IsChecked = main.universalVars.NeedCheckShaderModify;
+            SyncLanguageSelector();
+            LocalizedStrings.Instance.PropertyChanged += OnLanguageChanged;
+            Loaded += (_, _) => UpdatePathIndicators();
             UpdatePathStatus();
             InitializeAliases();
             InitializeProxy();
+        }
+
+        private void OnLanguageChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(LocalizedStrings.Nav_Language))
+                SyncLanguageSelector();
+        }
+
+        private void SyncLanguageSelector()
+        {
+            updatingLanguage = true;
+            try
+            {
+                interfaceLanguage.SelectedItem = LocalizedStrings.Instance.Culture.Name == "zh-CN"
+                    ? langChinese
+                    : langEnglish;
+            }
+            finally { updatingLanguage = false; }
+        }
+
+        private void interfaceLanguage_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+        {
+            if (updatingLanguage) return;
+            if (interfaceLanguage.SelectedItem is ComboBoxItem { Tag: string code })
+                main.SelectLanguage(code);
         }
 
         private LauncherProxySettings? savedProxy;
 
         private void InitializeProxy()
         {
-            savedProxy = main.ProxyStore.Load();
-            proxyAddress.Text = savedProxy.Address?.GetLeftPart(UriPartial.Authority);
-            proxyMode.SelectedItem = savedProxy.Address != null ? customProxy
-                : savedProxy == LauncherProxySettings.Direct ? directProxy : systemProxy;
-            UpdateProxyEditor();
+            initializingProxy = true;
+            try
+            {
+                savedProxy = main.ProxyStore.Load();
+                proxyAddress.Text = savedProxy.Address?.GetLeftPart(UriPartial.Authority);
+                proxyMode.SelectedItem = savedProxy.Address != null ? customProxy
+                    : savedProxy == LauncherProxySettings.Direct ? directProxy : systemProxy;
+            }
+            finally { initializingProxy = false; }
+            UpdateProxyEditor(persistIfValid: false);
         }
 
         private LauncherProxySettings? ProxyDraft() => proxyMode.SelectedItem == customProxy
@@ -65,15 +102,29 @@ namespace GOHShaderModdingSupportLauncher
 
         private void ProxyDraftChanged(object? sender, RoutedEventArgs e)
         {
-            if (savedProxy != null) UpdateProxyEditor();
+            if (savedProxy != null && !initializingProxy) UpdateProxyEditor(persistIfValid: true);
         }
 
-        private void UpdateProxyEditor()
+        private void UpdateProxyEditor(bool persistIfValid)
         {
             var draft = ProxyDraft();
             proxyAddress.IsVisible = proxyMode.SelectedItem == customProxy;
             proxyInvalid.IsVisible = draft == null;
-            proxyRestart.IsVisible = draft != null && draft != ModAnonymousTransport.ProxySettings;
+            if (persistIfValid && draft != null && draft != savedProxy)
+            {
+                try
+                {
+                    main.ProxyStore.Save(draft);
+                    savedProxy = draft;
+                }
+                catch (Exception ex) when (FileManager.IsFileError(ex))
+                {
+                    AppDiagnostics.Log("Unable to save proxy settings immediately.", ex);
+                }
+            }
+            bool needsRestart = draft != null && draft != ModAnonymousTransport.ProxySettings;
+            proxyRestart.IsVisible = needsRestart;
+            proxyRestartBanner.IsVisible = needsRestart;
         }
 
         internal void SaveProxyIfChanged()
@@ -88,6 +139,7 @@ namespace GOHShaderModdingSupportLauncher
         internal void UpdatePathStatus()
         {
             pathStatus.IsVisible = !main.PathsReady;
+            UpdatePathIndicators();
             updatingAccounts = true;
             try
             {
@@ -96,14 +148,44 @@ namespace GOHShaderModdingSupportLauncher
                     string.Equals(account.OptionsPath, main.universalVars.optionLoc, StringComparison.OrdinalIgnoreCase));
                 profileAccount.IsEnabled = main.ProfileAccounts.Count > 0;
                 gameConfigPath.Text = main.universalVars.profileLoc;
+                gamePath.Text = main.universalVars.gameDir?.FullName ?? "";
             }
             finally { updatingAccounts = false; }
+        }
+
+        private void UpdatePathIndicators()
+        {
+            var okBrush = UiThemeBrushes.Resolve("SemanticSuccessBrush", "#34D399");
+            var warnBrush = UiThemeBrushes.Resolve("SemanticWarningBrush", "#FBBF24");
+
+            bool gameReady = main.HasGameRoot && main.universalVars.gameDir is { Exists: true };
+            gamePathStatusIcon.Text = gameReady ? "\uE73E" : "\uE7BA";
+            gamePathStatusIcon.Foreground = gameReady ? okBrush : warnBrush;
+
+            bool profileReady = main.HasProfileLoc && !string.IsNullOrWhiteSpace(main.universalVars.profileLoc) && Directory.Exists(main.universalVars.profileLoc);
+            gameConfigPathStatusIcon.Text = profileReady ? "\uE73E" : "\uE7BA";
+            gameConfigPathStatusIcon.Foreground = profileReady ? okBrush : warnBrush;
         }
 
         private void profileAccount_SelectionChanged(object? sender, SelectionChangedEventArgs e)
         {
             if (updatingAccounts || profileAccount.SelectedItem is not MainWindow.ProfileAccount account) return;
             if (!main.TrySelectProfileAccount(account)) UpdatePathStatus();
+        }
+
+        private void gamePath_TextChanged(object? sender, TextChangedEventArgs e)
+        {
+            if (!updatingAccounts && gamePathError.IsVisible)
+                gamePathError.IsVisible = false;
+        }
+
+        private void gamePath_KeyDown(object? sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter)
+            {
+                SetGamePath(gamePath.Text);
+                e.Handled = true;
+            }
         }
 
         private void gamePath_LostFocus(object sender, RoutedEventArgs e)
@@ -113,13 +195,21 @@ namespace GOHShaderModdingSupportLauncher
 
         private void SetGamePath(string? path)
         {
-            if (string.Equals(path, main.universalVars.gameDir?.FullName, StringComparison.OrdinalIgnoreCase)) return;
+            string trimmed = (path ?? "").Trim();
+            if (string.Equals(trimmed, main.universalVars.gameDir?.FullName, StringComparison.OrdinalIgnoreCase))
+            {
+                gamePathError.IsVisible = false;
+                return;
+            }
 
             try
             {
-                if (!string.IsNullOrWhiteSpace(path) && main.TrySetManualGameDirectory(path))
+                if (!string.IsNullOrWhiteSpace(trimmed) && main.TrySetManualGameDirectory(trimmed))
                 {
                     gamePath.Text = main.universalVars.gameDir!.FullName;
+                    gamePathError.IsVisible = false;
+                    UpdatePathIndicators();
+                    main.ShowToast(LocalizedStrings.Instance.Get("S_PathSaved"), UiSeverity.Success);
                     return;
                 }
             }
@@ -128,9 +218,24 @@ namespace GOHShaderModdingSupportLauncher
                 AppDiagnostics.Log("Unable to use selected game directory.", ex);
             }
 
-            gamePath.Text = main.universalVars.gameDir?.FullName ?? "";
-            MessageBox.Show(i18n.S_InvalidGamePath, i18n.Universal_Warning,
-                MessageBoxButton.OK, MessageBoxImage.Warning);
+            gamePathError.Text = i18n.S_InvalidGamePath;
+            gamePathError.IsVisible = true;
+            UpdatePathIndicators();
+        }
+
+        private void gameConfigPath_TextChanged(object? sender, TextChangedEventArgs e)
+        {
+            if (!updatingAccounts && gameConfigPathError.IsVisible)
+                gameConfigPathError.IsVisible = false;
+        }
+
+        private void gameConfigPath_KeyDown(object? sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter)
+            {
+                SetGameConfigPath(gameConfigPath.Text);
+                e.Handled = true;
+            }
         }
 
         private void gameConfigPath_LostFocus(object sender, RoutedEventArgs e)
@@ -140,13 +245,21 @@ namespace GOHShaderModdingSupportLauncher
 
         private void SetGameConfigPath(string? path)
         {
-            if (string.Equals(path, main.universalVars.profileLoc, StringComparison.OrdinalIgnoreCase)) return;
+            string trimmed = (path ?? "").Trim();
+            if (string.Equals(trimmed, main.universalVars.profileLoc, StringComparison.OrdinalIgnoreCase))
+            {
+                gameConfigPathError.IsVisible = false;
+                return;
+            }
 
             try
             {
-                if (!string.IsNullOrWhiteSpace(path) && main.TrySetManualProfileDirectory(path))
+                if (!string.IsNullOrWhiteSpace(trimmed) && main.TrySetManualProfileDirectory(trimmed))
                 {
                     gameConfigPath.Text = main.universalVars.profileLoc;
+                    gameConfigPathError.IsVisible = false;
+                    UpdatePathIndicators();
+                    main.ShowToast(LocalizedStrings.Instance.Get("S_PathSaved"), UiSeverity.Success);
                     return;
                 }
             }
@@ -155,9 +268,9 @@ namespace GOHShaderModdingSupportLauncher
                 AppDiagnostics.Log("Unable to use selected game profile directory.", ex);
             }
 
-            gameConfigPath.Text = main.universalVars.profileLoc;
-            MessageBox.Show(i18n.S_InvalidProfilePath, i18n.Universal_Warning,
-                MessageBoxButton.OK, MessageBoxImage.Warning);
+            gameConfigPathError.Text = i18n.S_InvalidProfilePath;
+            gameConfigPathError.IsVisible = true;
+            UpdatePathIndicators();
         }
 
         private async void browseGamePath_Click(object sender, RoutedEventArgs e)
@@ -193,7 +306,7 @@ namespace GOHShaderModdingSupportLauncher
 
         private void pathConfirm_Click(object sender, RoutedEventArgs e)
         {
-            main.universalVars.AlwaysConfirm = pathConfirm.IsChecked.Value;
+            main.universalVars.AlwaysConfirm = pathConfirm.IsChecked == true;
         }
 
         private void hideDonationBanner_Click(object sender, RoutedEventArgs e) =>
@@ -207,43 +320,43 @@ namespace GOHShaderModdingSupportLauncher
 
         private void autoLoadCache_Click(object sender, RoutedEventArgs e)
         {
-            main.universalVars.NeedAutoLoad = autoLoadCache.IsChecked.Value;
+            main.universalVars.NeedAutoLoad = autoLoadCache.IsChecked == true;
         }
 
         private void refreshCacheWhenModified_Click(object sender, RoutedEventArgs e)
         {
-            main.universalVars.NeedCheckShaderModify = refreshCacheWhenModified.IsChecked.Value;
+            main.universalVars.NeedCheckShaderModify = refreshCacheWhenModified.IsChecked == true;
         }
 
         private void restore_Click(object sender, RoutedEventArgs e)
         {
-            main.universalVars.NeedRestore = restore.IsChecked.Value;
+            main.universalVars.NeedRestore = restore.IsChecked == true;
 #if DEBUG
-            Trace.WriteLine(restore.IsChecked.Value + "  " + main.universalVars.NeedRestore);
+            Trace.WriteLine(restore.IsChecked + "  " + main.universalVars.NeedRestore);
 #endif
         }
 
         private void clearCache_Click(object sender, RoutedEventArgs e)
         {
-            main.universalVars.NeedClearCache = clearCache.IsChecked.Value;
+            main.universalVars.NeedClearCache = clearCache.IsChecked == true;
 #if DEBUG
-            Trace.WriteLine(clearCache.IsChecked.Value + "  " + main.universalVars.NeedClearCache);
+            Trace.WriteLine(clearCache.IsChecked + "  " + main.universalVars.NeedClearCache);
 #endif
         }
 
         private void gameExit_Click(object sender, RoutedEventArgs e)
         {
-            main.universalVars.NeedRedisplay = gameExit.IsChecked.Value;
+            main.universalVars.NeedRedisplay = gameExit.IsChecked == true;
         }
 
         private void compileWarning_Click(object sender, RoutedEventArgs e)
         {
-            main.universalVars.NeedCompileWarning = compileWarning.IsChecked.Value;
+            main.universalVars.NeedCompileWarning = compileWarning.IsChecked == true;
         }
 
         private void lockModList_Click(object sender, RoutedEventArgs e)
         {
-            main.universalVars.NeedLockModList = lockModList.IsChecked.Value;
+            main.universalVars.NeedLockModList = lockModList.IsChecked == true;
         }
     }
 }

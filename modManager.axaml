@@ -1,10 +1,21 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="using:GOHShaderModdingSupportLauncher"
-             xmlns:loc="using:GOHShaderModdingSupportLauncher.Properties"
              x:Class="GOHShaderModdingSupportLauncher.ModManager"
              Loaded="Page_Loaded">
   <UserControl.Resources>
+    <DataTemplate x:Key="ModNameTemplate" x:DataType="local:Mod">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" Margin="8,0" VerticalAlignment="Center">
+        <TextBlock Text="&#xE7BA;" FontFamily="Segoe MDL2 Assets" FontSize="12"
+                   Foreground="{DynamicResource SemanticWarningBrush}"
+                   VerticalAlignment="Center"
+                   IsVisible="{Binding ShowActivationWarning}"
+                   ToolTip.Tip="{Binding ActivationWarningTooltip}" />
+        <TextBlock Grid.Column="1" Classes="modName" Classes.alias="{Binding HasAlias}"
+                   Text="{Binding DisplayName}" ToolTip.Tip="{Binding name}"
+                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+      </Grid>
+    </DataTemplate>
     <DataTemplate x:Key="ModFeaturesTemplate" x:DataType="local:Mod">
       <local:ModFeaturesView Mod="{Binding}" />
     </DataTemplate>
@@ -12,6 +23,7 @@
       <StackPanel Orientation="Horizontal" Spacing="6">
         <TextBlock Text="{Binding MI_Features, Source={x:Static local:LocalizedStrings.Instance}}" VerticalAlignment="Center" />
         <TextBlock Name="modFeaturesHeaderHint" Text="ⓘ" VerticalAlignment="Center"
+                   Foreground="{DynamicResource TextSecondaryBrush}"
                    AutomationProperties.Name="{Binding MI_FeatureHint, Source={x:Static local:LocalizedStrings.Instance}}">
           <ToolTip.Tip>
             <local:ModFeatureHintView />
@@ -22,122 +34,282 @@
   </UserControl.Resources>
   <UserControl.Styles>
     <Style Selector="TextBlock.modName.alias">
-      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource SemanticInfoBrush}" />
     </Style>
     <Style Selector="GridSplitter.previewSplitter">
-      <Setter Property="Background" Value="{StaticResource ModReadingBackgroundBrush}" />
+      <Setter Property="Background" Value="{DynamicResource AppChromeBrush}" />
       <Setter Property="Template">
         <ControlTemplate>
-          <Border Background="{TemplateBinding Background}">
-            <Border Width="2" Height="30" CornerRadius="1" HorizontalAlignment="Center" VerticalAlignment="Center"
-                    Background="{StaticResource ModReadingBorderBrush}" />
+          <Border Background="{TemplateBinding Background}"
+                  BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1,0,0,0">
+            <Border Width="2" Height="32" CornerRadius="0" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Background="{DynamicResource SurfaceBorderStrongBrush}" />
           </Border>
         </ControlTemplate>
       </Setter>
     </Style>
     <Style Selector="GridSplitter.previewSplitter:pointerover, GridSplitter.previewSplitter:pressed">
-      <Setter Property="Background" Value="{StaticResource ModReadingQuoteBrush}" />
+      <Setter Property="Background" Value="{DynamicResource SurfaceElevatedBrush}" />
+    </Style>
+    <Style Selector="WrapPanel#selectedModActions > Button">
+      <Setter Property="FontSize" Value="12.5" />
+      <Setter Property="Padding" Value="10,5" />
     </Style>
   </UserControl.Styles>
+
   <Grid x:Name="modManagerLayout" ColumnDefinitions="*,Auto,320">
-    <GridSplitter x:Name="modPreviewSplitter" Grid.Column="1" Classes="previewSplitter" Width="10"
+    <GridSplitter x:Name="modPreviewSplitter" Grid.Column="1" Classes="previewSplitter" Width="8"
                   HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Focusable="True"
                   ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" />
-    <Border x:Name="localPreviewPane" Grid.Column="2" Background="{StaticResource ModReadingBackgroundBrush}" ClipToBounds="True">
+    <Border x:Name="localPreviewPane" Grid.Column="2"
+            Background="{DynamicResource SurfaceCardBrush}"
+            BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1,0,0,0"
+            ClipToBounds="True">
       <local:ModLocalPreview x:Name="localPreview" />
     </Border>
-  <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" Margin="10">
-    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="6" Margin="0,0,0,8">
-      <WrapPanel>
-        <TextBlock Text="{Binding P_Presets, Source={x:Static local:LocalizedStrings.Instance}}" VerticalAlignment="Center" Margin="0,0,8,4" />
-        <ComboBox x:Name="presetList" MinWidth="180" MaxWidth="260" Margin="0,0,8,4" SelectionChanged="presetList_SelectionChanged" />
-        <Button x:Name="savePreset" Click="savePreset_Click" Content="{Binding P_Save, Source={x:Static local:LocalizedStrings.Instance}}" Margin="0,0,8,4" />
-        <Button x:Name="overwritePreset" Click="overwritePreset_Click" Content="{Binding P_Overwrite, Source={x:Static local:LocalizedStrings.Instance}}" Margin="0,0,8,4" IsEnabled="False" />
-        <Button x:Name="loadPreset" Click="loadPreset_Click" Content="{Binding P_Load, Source={x:Static local:LocalizedStrings.Instance}}" Margin="0,0,8,4" IsEnabled="False" />
-        <Button x:Name="renamePreset" Click="renamePreset_Click" Content="{Binding P_Rename, Source={x:Static local:LocalizedStrings.Instance}}" Margin="0,0,8,4" IsEnabled="False" />
-        <Button x:Name="deletePreset" Click="deletePreset_Click" Content="{Binding P_Delete, Source={x:Static local:LocalizedStrings.Instance}}" Margin="0,0,8,4" IsEnabled="False" />
-      </WrapPanel>
-      <Button x:Name="expandModPreview" Grid.Column="1" IsVisible="False" VerticalAlignment="Top"
-              ToolTip.Tip="{Binding MP_Expand, Source={x:Static local:LocalizedStrings.Instance}}"
-              AutomationProperties.Name="{Binding MP_Expand, Source={x:Static local:LocalizedStrings.Instance}}"
-              Click="ExpandModPreview_Click">
-        <StackPanel Orientation="Horizontal" Spacing="6">
-          <TextBlock Text="{Binding MP_Title, Source={x:Static local:LocalizedStrings.Instance}}" VerticalAlignment="Center" />
-          <TextBlock Text="&#xE76B;" FontFamily="Segoe MDL2 Assets" FontSize="16" VerticalAlignment="Center" />
+
+    <Grid RowDefinitions="Auto,*,Auto" Margin="14,12" RowSpacing="10">
+      <!-- Top Unified Toolbar -->
+      <Border Grid.Row="0" Classes="card" Padding="10,8">
+        <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="8">
+          <!-- Search + Refresh -->
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6" MinWidth="240">
+            <TextBox x:Name="modSearch" MinWidth="170" TextChanging="modSearch_TextChanging"
+                     PlaceholderText="{Binding M_Search, Source={x:Static local:LocalizedStrings.Instance}}"
+                     AutomationProperties.Name="{Binding M_Search, Source={x:Static local:LocalizedStrings.Instance}}"
+                     VerticalAlignment="Center">
+              <TextBox.InnerLeftContent>
+                <TextBlock Classes="glyphIcon" Text="&#xE721;" FontSize="13" Margin="8,0,2,0"
+                           Foreground="{DynamicResource TextMutedBrush}" />
+              </TextBox.InnerLeftContent>
+              <TextBox.InnerRightContent>
+                <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,4,0" VerticalAlignment="Center">
+                  <TextBlock x:Name="modSearchCount" FontSize="11.5" IsVisible="False"
+                             Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                  <Button x:Name="clearModSearch" Classes="subtle" IsVisible="False"
+                          Width="22" Height="22" Padding="0" Click="clearModSearch_Click"
+                          Content="&#xE8BB;" FontFamily="Segoe MDL2 Assets" FontSize="10"
+                          ToolTip.Tip="{Binding M_ClearSearch, Source={x:Static local:LocalizedStrings.Instance}}"
+                          AutomationProperties.Name="{Binding M_ClearSearch, Source={x:Static local:LocalizedStrings.Instance}}" />
+                </StackPanel>
+              </TextBox.InnerRightContent>
+            </TextBox>
+            <Button x:Name="refresh" Grid.Column="1" Classes="secondary" Padding="10,6"
+                    Click="refresh_Click" VerticalAlignment="Center"
+                    ToolTip.Tip="{Binding M_Refresh, Source={x:Static local:LocalizedStrings.Instance}}"
+                    AutomationProperties.Name="{Binding M_Refresh, Source={x:Static local:LocalizedStrings.Instance}}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock Classes="glyphIcon" Text="&#xE72C;" FontSize="13" />
+                <TextBlock Text="{Binding M_Refresh, Source={x:Static local:LocalizedStrings.Instance}}"
+                           FontSize="13" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </Grid>
+
+          <!-- Compact Preset Group + Preview Toggle -->
+          <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <ComboBox x:Name="presetList" MinWidth="135" MaxWidth="190" VerticalAlignment="Center"
+                      PlaceholderText="{Binding P_Presets, Source={x:Static local:LocalizedStrings.Instance}}"
+                      AutomationProperties.Name="{Binding P_Presets, Source={x:Static local:LocalizedStrings.Instance}}"
+                      SelectionChanged="presetList_SelectionChanged" />
+            <Button x:Name="loadPreset" Classes="secondary" Padding="10,6" FontSize="13"
+                    Click="loadPreset_Click" IsEnabled="False" ToolTip.ShowOnDisabled="True"
+                    Content="{Binding P_Load, Source={x:Static local:LocalizedStrings.Instance}}" />
+            <Button x:Name="savePreset" Classes="secondary" Padding="10,6" FontSize="13"
+                    Click="savePreset_Click"
+                    Content="{Binding P_Save, Source={x:Static local:LocalizedStrings.Instance}}" />
+            <Button x:Name="morePresetActions" Classes="secondary" Width="32" Height="32" Padding="0"
+                    Content="&#xE712;" FontFamily="Segoe MDL2 Assets" FontSize="14"
+                    ToolTip.Tip="{Binding P_MoreActions, Source={x:Static local:LocalizedStrings.Instance}}"
+                    AutomationProperties.Name="{Binding P_MoreActions, Source={x:Static local:LocalizedStrings.Instance}}">
+              <Button.Flyout>
+                <MenuFlyout Placement="BottomEdgeAlignedRight">
+                  <MenuItem x:Name="overwritePreset" Click="overwritePreset_Click" IsEnabled="False"
+                            Header="{Binding P_Overwrite, Source={x:Static local:LocalizedStrings.Instance}}" />
+                  <MenuItem x:Name="renamePreset" Click="renamePreset_Click" IsEnabled="False"
+                            Header="{Binding P_Rename, Source={x:Static local:LocalizedStrings.Instance}}" />
+                  <Separator />
+                  <MenuItem x:Name="deletePreset" Click="deletePreset_Click" IsEnabled="False"
+                            Header="{Binding P_Delete, Source={x:Static local:LocalizedStrings.Instance}}" />
+                </MenuFlyout>
+              </Button.Flyout>
+            </Button>
+            <Button x:Name="expandModPreview" Classes="secondary" IsVisible="False" Padding="9,6"
+                    ToolTip.Tip="{Binding MP_Expand, Source={x:Static local:LocalizedStrings.Instance}}"
+                    AutomationProperties.Name="{Binding MP_Expand, Source={x:Static local:LocalizedStrings.Instance}}"
+                    Click="ExpandModPreview_Click">
+              <StackPanel Orientation="Horizontal" Spacing="5">
+                <TextBlock Text="{Binding MP_Title, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="12.5" VerticalAlignment="Center" />
+                <TextBlock Classes="glyphIcon" Text="&#xE76B;" FontSize="12" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </WrapPanel>
+      </Border>
+
+      <!-- Dual-Pane Mod Lists & Slim Transfer Column -->
+      <Grid Grid.Row="1" ColumnDefinitions="*,94,*" MinHeight="200">
+        <!-- Available Mods Card -->
+        <Border Grid.Column="0" Classes="card" Padding="0">
+          <Grid RowDefinitions="Auto,*">
+            <Border Background="{DynamicResource SurfaceSubtleBrush}"
+                    BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="0,0,0,1"
+                    Padding="12,8">
+              <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <TextBlock Classes="sectionTitle" VerticalAlignment="Center"
+                           Text="{Binding M_Available, Source={x:Static local:LocalizedStrings.Instance}}" />
+                <Border Classes="badge" Padding="7,1">
+                  <TextBlock x:Name="availableCountText" FontSize="11.5"
+                             Foreground="{DynamicResource TextSecondaryBrush}" Text="0" />
+                </Border>
+              </StackPanel>
+            </Border>
+            <DataGrid x:Name="unloadedMods" Grid.Row="1" AutoGenerateColumns="False" Background="Transparent"
+                      BorderThickness="0" IsReadOnly="True" SelectionMode="Extended"
+                      CanUserResizeColumns="True" CanUserSortColumns="True"
+                      SelectionChanged="unloadedMods_SelectionChanged"
+                      DoubleTapped="unloadedMods_DoubleTapped">
+              <DataGrid.Columns>
+                <DataGridTemplateColumn Header="{Binding M_GridName, Source={x:Static local:LocalizedStrings.Instance}}"
+                                        CanUserSort="True" SortMemberPath="DisplayName" Width="*" MinWidth="110"
+                                        CellTemplate="{StaticResource ModNameTemplate}" />
+                <DataGridTextColumn x:DataType="local:Mod"
+                                    Header="{Binding MI_Source, Source={x:Static local:LocalizedStrings.Instance}}"
+                                    CanUserSort="True" Binding="{Binding SourceLabel}" Width="Auto" MinWidth="82" />
+                <DataGridTemplateColumn Header="{Binding MI_Features, Source={x:Static local:LocalizedStrings.Instance}}"
+                                        CanUserSort="True" HeaderTemplate="{StaticResource ModFeaturesHeaderTemplate}"
+                                        SortMemberPath="FeatureSortKey" Width="Auto" MinWidth="96"
+                                        CellTemplate="{StaticResource ModFeaturesTemplate}" />
+              </DataGrid.Columns>
+            </DataGrid>
+          </Grid>
+        </Border>
+
+        <!-- Slim Transfer Column -->
+        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="8" Margin="6,0">
+          <Button x:Name="loadMod" Classes="primary" Click="loadMod_Click"
+                  HorizontalAlignment="Stretch" Padding="6,9" ToolTip.ShowOnDisabled="True"
+                  AutomationProperties.Name="{Binding M_Load, Source={x:Static local:LocalizedStrings.Instance}}">
+            <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
+              <TextBlock x:Name="loadModText" Text="{Binding M_Load, Source={x:Static local:LocalizedStrings.Instance}}"
+                         FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+              <TextBlock Classes="glyphIcon" Text="&#xE72A;" FontSize="11" />
+            </StackPanel>
+          </Button>
+          <Button x:Name="unloadMod" Classes="secondary" Click="unloadMod_Click"
+                  HorizontalAlignment="Stretch" Padding="6,9" ToolTip.ShowOnDisabled="True"
+                  AutomationProperties.Name="{Binding M_Unload, Source={x:Static local:LocalizedStrings.Instance}}">
+            <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
+              <TextBlock Classes="glyphIcon" Text="&#xE72B;" FontSize="11" />
+              <TextBlock x:Name="unloadModText" Text="{Binding M_Unload, Source={x:Static local:LocalizedStrings.Instance}}"
+                         FontSize="13" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <TextBlock Text="{Binding M_DoubleClickHint, Source={x:Static local:LocalizedStrings.Instance}}"
+                     FontSize="11" Foreground="{DynamicResource TextMutedBrush}"
+                     TextWrapping="Wrap" TextAlignment="Center" Margin="2,4,2,0" />
         </StackPanel>
-      </Button>
+
+        <!-- Loaded Mods Card -->
+        <Border Grid.Column="2" Classes="card" Padding="0">
+          <Grid RowDefinitions="Auto,*">
+            <Border Background="{DynamicResource SurfaceSubtleBrush}"
+                    BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="0,0,0,1"
+                    Padding="12,6">
+              <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8">
+                <TextBlock Classes="sectionTitle" VerticalAlignment="Center"
+                           Text="{Binding M_Loaded, Source={x:Static local:LocalizedStrings.Instance}}" />
+                <Border Grid.Column="1" Classes="badgeAccent" Padding="7,1">
+                  <TextBlock x:Name="loadedCountText" FontSize="11.5"
+                             Foreground="{DynamicResource SemanticInfoBrush}" Text="0" />
+                </Border>
+                <TextBlock x:Name="loadedOrderHint" Grid.Column="2"
+                           Text="{Binding M_DragOrderHint, Source={x:Static local:LocalizedStrings.Instance}}"
+                           ToolTip.Tip="{Binding M_DragOrderHint, Source={x:Static local:LocalizedStrings.Instance}}"
+                           FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}"
+                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                  <Button x:Name="moveModUp" Classes="secondary" Height="26" Padding="7,0"
+                          Click="moveModUp_Click" IsEnabled="False" ToolTip.ShowOnDisabled="True"
+                          ToolTip.Tip="{Binding M_MoveUp, Source={x:Static local:LocalizedStrings.Instance}}"
+                          AutomationProperties.Name="{Binding M_MoveUp, Source={x:Static local:LocalizedStrings.Instance}}">
+                    <TextBlock Classes="glyphIcon" Text="&#xE74A;" FontSize="11" />
+                  </Button>
+                  <Button x:Name="moveModDown" Classes="secondary" Height="26" Padding="7,0"
+                          Click="moveModDown_Click" IsEnabled="False" ToolTip.ShowOnDisabled="True"
+                          ToolTip.Tip="{Binding M_MoveDown, Source={x:Static local:LocalizedStrings.Instance}}"
+                          AutomationProperties.Name="{Binding M_MoveDown, Source={x:Static local:LocalizedStrings.Instance}}">
+                    <TextBlock Classes="glyphIcon" Text="&#xE74B;" FontSize="11" />
+                  </Button>
+                </StackPanel>
+              </Grid>
+            </Border>
+            <Panel Grid.Row="1">
+              <DataGrid x:Name="loadedMods" AutoGenerateColumns="False" Background="Transparent"
+                        BorderThickness="0" IsReadOnly="True" SelectionMode="Extended"
+                        CanUserResizeColumns="True" CanUserSortColumns="False"
+                        SelectionChanged="loadedMods_SelectionChanged"
+                        DoubleTapped="loadedMods_DoubleTapped"
+                        KeyDown="loadedMods_KeyDown">
+                <DataGrid.Columns>
+                  <DataGridTemplateColumn Header="#" Width="54" MinWidth="48" CanUserResize="False">
+                    <DataGridTemplateColumn.CellTemplate>
+                      <DataTemplate x:DataType="local:Mod">
+                        <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" Margin="6,0"
+                                    ToolTip.Tip="{Binding M_DragHandleTip, Source={x:Static local:LocalizedStrings.Instance}}">
+                          <TextBlock Text="⋮⋮" FontSize="12" Foreground="{DynamicResource TextMutedBrush}"
+                                     VerticalAlignment="Center" />
+                          <TextBlock Text="{Binding LoadOrderDisplay}" FontSize="12"
+                                     Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                        </StackPanel>
+                      </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                  </DataGridTemplateColumn>
+                  <DataGridTemplateColumn Header="{Binding M_GridName, Source={x:Static local:LocalizedStrings.Instance}}"
+                                          Width="*" MinWidth="100" CellTemplate="{StaticResource ModNameTemplate}" />
+                  <DataGridTextColumn x:DataType="local:Mod"
+                                      Header="{Binding MI_Source, Source={x:Static local:LocalizedStrings.Instance}}"
+                                      Binding="{Binding SourceLabel}" Width="Auto" MinWidth="82" />
+                  <DataGridTemplateColumn Header="{Binding MI_Features, Source={x:Static local:LocalizedStrings.Instance}}"
+                                          HeaderTemplate="{StaticResource ModFeaturesHeaderTemplate}"
+                                          Width="Auto" MinWidth="96" CellTemplate="{StaticResource ModFeaturesTemplate}" />
+                </DataGrid.Columns>
+              </DataGrid>
+              <Border x:Name="dragInsertIndicator" Height="2" Background="{DynamicResource AccentBrush}"
+                      HorizontalAlignment="Stretch" VerticalAlignment="Top"
+                      IsHitTestVisible="False" IsVisible="False" />
+            </Panel>
+          </Grid>
+        </Border>
+      </Grid>
+
+      <!-- Bottom Selected Mod Context Bar -->
+      <Border Grid.Row="2" Classes="card" Padding="12,9">
+        <Grid RowDefinitions="Auto,Auto" RowSpacing="8">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+            <TextBlock Classes="glyphIcon" Text="&#xE74C;" FontSize="13"
+                       Foreground="{DynamicResource TextSecondaryBrush}" />
+            <TextBlock x:Name="selectedModSummary" Grid.Column="1" FontSize="13" FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextPrimaryBrush}"
+                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+          </Grid>
+          <WrapPanel x:Name="selectedModActions" Grid.Row="1" ItemSpacing="6" LineSpacing="6">
+            <Button x:Name="viewModSubscription" Classes="secondary" Click="viewModSubscription_Click" IsVisible="False"
+                    Content="{Binding M_ViewSubscription, Source={x:Static local:LocalizedStrings.Instance}}" />
+            <Button x:Name="openModRemotePage" Classes="secondary" Click="openModRemotePage_Click" IsVisible="False"
+                    Content="{Binding M_OpenRemotePage, Source={x:Static local:LocalizedStrings.Instance}}" />
+            <Button x:Name="openModFolder" Classes="secondary" Click="openModFolder_Click" ToolTip.ShowOnDisabled="True"
+                    Content="{Binding M_OpenFolder, Source={x:Static local:LocalizedStrings.Instance}}" />
+            <Button x:Name="loadShaderCache" Classes="secondary" Click="loadShaderCache_Click" ToolTip.ShowOnDisabled="True"
+                    Content="{Binding M_LoadCache, Source={x:Static local:LocalizedStrings.Instance}}" />
+            <Button x:Name="collectShaderCache" Classes="secondary" Click="collectShaderCache_Click" ToolTip.ShowOnDisabled="True"
+                    Content="{Binding M_CollectCache, Source={x:Static local:LocalizedStrings.Instance}}" />
+            <Button x:Name="editModAlias" Classes="secondary" Click="editModAlias_Click" IsEnabled="False" ToolTip.ShowOnDisabled="True"
+                    Content="{Binding MA_EditAlias, Source={x:Static local:LocalizedStrings.Instance}}" />
+          </WrapPanel>
+        </Grid>
+      </Border>
     </Grid>
-    <TextBox x:Name="modSearch" Grid.Row="1" Margin="0,0,0,8" TextChanging="modSearch_TextChanging"
-             PlaceholderText="{Binding M_Search, Source={x:Static local:LocalizedStrings.Instance}}"
-             AutomationProperties.Name="{Binding M_Search, Source={x:Static local:LocalizedStrings.Instance}}" />
-    <Grid Grid.Row="2" ColumnDefinitions="*,155,*" RowDefinitions="Auto,*" MinHeight="180">
-      <TextBlock Grid.Column="0" Text="{Binding M_Available, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="20" FontWeight="Bold" Margin="0,0,0,6" />
-      <TextBlock Grid.Column="2" Text="{Binding M_Loaded, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="20" FontWeight="Bold" Margin="0,0,0,6" />
-      <DataGrid x:Name="unloadedMods" Grid.Row="1" Grid.Column="0" AutoGenerateColumns="False"
-                IsReadOnly="True" SelectionMode="Extended" CanUserResizeColumns="True" CanUserSortColumns="True"
-                SelectionChanged="unloadedMods_SelectionChanged">
-        <DataGrid.Columns>
-          <DataGridTemplateColumn Header="{Binding M_GridName, Source={x:Static local:LocalizedStrings.Instance}}" CanUserSort="True"
-                                  SortMemberPath="DisplayName" Width="230" MinWidth="80">
-            <DataGridTemplateColumn.CellTemplate>
-              <DataTemplate x:DataType="local:Mod">
-                <TextBlock Classes="modName" Classes.alias="{Binding HasAlias}" Text="{Binding DisplayName}"
-                           ToolTip.Tip="{Binding name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="8,0" />
-              </DataTemplate>
-            </DataGridTemplateColumn.CellTemplate>
-          </DataGridTemplateColumn>
-          <DataGridTextColumn x:DataType="local:Mod" Header="{Binding MI_Source, Source={x:Static local:LocalizedStrings.Instance}}" CanUserSort="True"
-                              Binding="{Binding SourceLabel}" />
-          <DataGridTemplateColumn Header="{Binding MI_Features, Source={x:Static local:LocalizedStrings.Instance}}" CanUserSort="True"
-                                  HeaderTemplate="{StaticResource ModFeaturesHeaderTemplate}"
-                                  SortMemberPath="FeatureSortKey" Width="210" MinWidth="100" CellTemplate="{StaticResource ModFeaturesTemplate}" />
-        </DataGrid.Columns>
-      </DataGrid>
-      <StackPanel Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" Spacing="10" Margin="8">
-        <Button x:Name="refresh" Click="refresh_Click" HorizontalAlignment="Center"
-                Content="{Binding M_Refresh, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="20" />
-        <Button x:Name="loadMod" Click="loadMod_Click" HorizontalAlignment="Center"
-                Content="{Binding M_Load, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="20" />
-        <Button x:Name="unloadMod" Click="unloadMod_Click" HorizontalAlignment="Center"
-                Content="{Binding M_Unload, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="20" />
-      </StackPanel>
-      <DataGrid x:Name="loadedMods" Grid.Row="1" Grid.Column="2" AutoGenerateColumns="False" Background="Transparent"
-                IsReadOnly="True" SelectionMode="Extended" CanUserResizeColumns="True" CanUserSortColumns="False"
-                SelectionChanged="loadedMods_SelectionChanged">
-        <DataGrid.Columns>
-          <DataGridTemplateColumn Header="{Binding M_GridName, Source={x:Static local:LocalizedStrings.Instance}}"
-                                  Width="230" MinWidth="80">
-            <DataGridTemplateColumn.CellTemplate>
-              <DataTemplate x:DataType="local:Mod">
-                <TextBlock Classes="modName" Classes.alias="{Binding HasAlias}" Text="{Binding DisplayName}"
-                           ToolTip.Tip="{Binding name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="8,0" />
-              </DataTemplate>
-            </DataGridTemplateColumn.CellTemplate>
-          </DataGridTemplateColumn>
-          <DataGridTextColumn x:DataType="local:Mod" Header="{Binding MI_Source, Source={x:Static local:LocalizedStrings.Instance}}"
-                              Binding="{Binding SourceLabel}" />
-          <DataGridTemplateColumn Header="{Binding MI_Features, Source={x:Static local:LocalizedStrings.Instance}}"
-                                  HeaderTemplate="{StaticResource ModFeaturesHeaderTemplate}"
-                                  Width="210" MinWidth="100" CellTemplate="{StaticResource ModFeaturesTemplate}" />
-        </DataGrid.Columns>
-      </DataGrid>
-    </Grid>
-    <TextBlock Grid.Row="3" Text="{Binding M_SelectedMod, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="24"
-               FontWeight="Bold" Background="#4CA8B2BB" Margin="0,6" />
-    <WrapPanel x:Name="selectedModActions" Grid.Row="4">
-      <Button x:Name="viewModSubscription" Click="viewModSubscription_Click" IsVisible="False"
-              Content="{Binding M_ViewSubscription, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="20" Margin="0,0,8,4" />
-      <Button x:Name="openModRemotePage" Click="openModRemotePage_Click" IsVisible="False"
-              Content="{Binding M_OpenRemotePage, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="20" Margin="0,0,8,4" />
-      <Button x:Name="openModFolder" Click="openModFolder_Click"
-              Content="{Binding M_OpenFolder, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="20" Margin="0,0,8,4" />
-      <Button x:Name="loadShaderCache" Click="loadShaderCache_Click"
-              Content="{Binding M_LoadCache, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="20" Margin="0,0,8,4" />
-      <Button x:Name="collectShaderCache" Click="collectShaderCache_Click"
-              Content="{Binding M_CollectCache, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="20" Margin="0,0,8,4" />
-      <Button x:Name="editModAlias" Click="editModAlias_Click" IsEnabled="False"
-              Content="{Binding MA_EditAlias, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="20" Margin="0,0,8,4" />
-    </WrapPanel>
-  </Grid>
   </Grid>
 </UserControl>

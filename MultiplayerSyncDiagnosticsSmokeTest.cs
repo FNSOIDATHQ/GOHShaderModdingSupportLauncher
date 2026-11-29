@@ -161,8 +161,11 @@ internal static class MultiplayerSyncDiagnosticsSmokeTest
             Require(reportBox.Text?.Contains("RootCRC=DEADBEEF", StringComparison.Ordinal) == true,
                 "dialog report box did not display scanned report");
             var uiCompare = dialog.CompareWithText(tampered);
-            Require(uiCompare is { IsValidReport: true } && uiCompare.DifferenceCount >= 3,
-                "dialog teammate comparison did not detect differences");
+            var compareList = dialog.GetLogicalDescendants().OfType<StackPanel>().Single(p => p.Name == "mpSyncComparisonList");
+            var compareSummary = dialog.GetLogicalDescendants().OfType<UiInfoBar>().Single(b => b.Name == "mpSyncCompareSummary");
+            Require(uiCompare is { IsValidReport: true } && uiCompare.DifferenceCount >= 3 &&
+                    compareList.Children.Count == uiCompare.Items.Count && compareSummary.IsVisible,
+                "dialog teammate comparison did not render structured differences");
             LocalizedStrings.Instance.SetCulture(CultureInfo.GetCultureInfo("zh-CN"));
             Require(dialog.Title == LocalizedStrings.Instance.Get("MSD_Title") &&
                     dialog.Title?.Contains("联机", StringComparison.Ordinal) == true,

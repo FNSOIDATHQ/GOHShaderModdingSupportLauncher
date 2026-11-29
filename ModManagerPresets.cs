@@ -33,9 +33,11 @@ public partial class ModManager
     {
         bool selected = presetList.SelectedItem is string;
         loadPreset.IsEnabled = selected;
+        morePresetActions.IsEnabled = selected;
         overwritePreset.IsEnabled = selected;
         renamePreset.IsEnabled = selected;
         deletePreset.IsEnabled = selected;
+        ToolTip.SetTip(loadPreset, selected ? null : LocalizedStrings.Instance.Get("P_NoPresetTip"));
     }
 
     private void presetList_SelectionChanged(object? sender, SelectionChangedEventArgs e) => UpdatePresetButtons();
@@ -78,9 +80,11 @@ public partial class ModManager
             PendingActivation = task;
             var match = await task;
             if (match.Missing.Count > 0)
-                MessageBox.Show(PresetText.Get("P_MissingMods") + "\n\n" +
+                MessageBox.Show(main, PresetText.Get("P_MissingMods") + "\n\n" +
                     string.Join("\n", match.Missing.Select(entry => $"{entry.Name} ({entry.Id})")),
                     i18n.Universal_Warning, MessageBoxButton.OK, MessageBoxImage.Warning);
+            else
+                main.ShowToast(string.Format(LocalizedStrings.Instance.Get("P_LoadedToast"), name), UiSeverity.Success);
         }
         catch (ModActivationRejectedException ex) { main.ShowModActivationFailure(ex); }
         catch (OperationCanceledException) { }
@@ -100,6 +104,7 @@ public partial class ModManager
                 string.Format(PresetText.Get("P_OverwriteConfirm"), name), i18n.Universal_Notice) != MessageBoxResult.Yes) return;
             PresetStore.Save(name, mods, overwrite);
             RefreshPresets(name);
+            main.ShowToast(string.Format(LocalizedStrings.Instance.Get("P_SavedToast"), name), UiSeverity.Success);
         }
         catch (Exception ex) when (IsPresetError(ex)) { ShowPresetError(ex); }
     }
@@ -114,6 +119,7 @@ public partial class ModManager
                 string.Format(PresetText.Get("P_OverwriteConfirm"), name), i18n.Universal_Notice) != MessageBoxResult.Yes) return;
             PresetStore.Save(name, mods, overwrite: true);
             RefreshPresets(name);
+            main.ShowToast(string.Format(LocalizedStrings.Instance.Get("P_SavedToast"), name), UiSeverity.Success);
         }
         catch (Exception ex) when (IsPresetError(ex)) { ShowPresetError(ex); }
     }
@@ -123,7 +129,12 @@ public partial class ModManager
         if (presetList.SelectedItem is not string current) return;
         var name = await PromptPresetName(PresetText.Get("P_Rename"), current);
         if (name is null) return;
-        try { PresetStore.Rename(current, name); RefreshPresets(name); }
+        try
+        {
+            PresetStore.Rename(current, name);
+            RefreshPresets(name);
+            main.ShowToast(string.Format(LocalizedStrings.Instance.Get("P_RenamedToast"), name), UiSeverity.Success);
+        }
         catch (Exception ex) when (IsPresetError(ex)) { ShowPresetError(ex); }
     }
 
@@ -132,31 +143,38 @@ public partial class ModManager
         if (presetList.SelectedItem is not string name) return;
         if (await MessageBox.ConfirmAsync(main, string.Format(PresetText.Get("P_DeleteConfirm"), name),
             i18n.Universal_Notice) != MessageBoxResult.Yes) return;
-        try { PresetStore.Delete(name); RefreshPresets(); }
+        try
+        {
+            PresetStore.Delete(name);
+            RefreshPresets();
+            main.ShowToast(string.Format(LocalizedStrings.Instance.Get("P_DeletedToast"), name), UiSeverity.Info);
+        }
         catch (Exception ex) when (IsPresetError(ex)) { ShowPresetError(ex); }
     }
 
     private async Task<string?> PromptPresetName(string title, string initial)
     {
-        var input = new TextBox { Text = initial, Watermark = PresetText.Get("P_Name") };
-        var error = new TextBlock { TextWrapping = Avalonia.Media.TextWrapping.Wrap };
-        var accept = new Button { Content = PresetText.Get("P_OK"), IsDefault = true };
-        var cancel = new Button { Content = PresetText.Get("P_Cancel"), IsCancel = true };
-        var dialog = new Window
+        var input = new TextBox { Text = initial, PlaceholderText = PresetText.Get("P_Name") };
+        var error = new TextBlock
         {
-            Title = title, Width = 440, SizeToContent = SizeToContent.Height, CanResize = false,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Content = new StackPanel
+            TextWrapping = Avalonia.Media.TextWrapping.Wrap,
+            Foreground = UiThemeBrushes.Resolve("SemanticDangerBrush", "#F87171")
+        };
+        var accept = new Button { Content = PresetText.Get("P_OK"), IsDefault = true };
+        accept.Classes.Add("primary");
+        var cancel = new Button { Content = PresetText.Get("P_Cancel"), IsCancel = true };
+        cancel.Classes.Add("secondary");
+        var body = new StackPanel
+        {
+            Spacing = 10,
+            Children =
             {
-                Margin = new Thickness(20), Spacing = 12,
-                Children =
-                {
-                    new TextBlock { Text = PresetText.Get("P_Name") }, input, error,
-                    new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right,
-                        Spacing = 8, Children = { accept, cancel } }
-                }
+                new TextBlock { Text = PresetText.Get("P_Name"), FontSize = 13.5 },
+                input,
+                error
             }
         };
+        var dialog = AppDialog.Create(title, body, [accept, cancel], width: 440);
         accept.Click += (_, _) =>
         {
             try

@@ -74,7 +74,7 @@ internal static class ModInspectionUiSmokeTest
         string before = File.ReadAllText(options);
         try
         {
-            Require(available.Columns[2] is DataGridTemplateColumn a && enabled.Columns[2] is DataGridTemplateColumn b &&
+            Require(available.Columns[2] is DataGridTemplateColumn a && enabled.Columns[3] is DataGridTemplateColumn b &&
                 ReferenceEquals(a.CellTemplate, b.CellTemplate) && ReferenceEquals(a.HeaderTemplate, b.HeaderTemplate),
                 "both tables must share the feature and header templates");
             Require(enabled.CanUserSortColumns == false && available.CanUserResizeColumns, "order and resize");
@@ -95,7 +95,7 @@ internal static class ModInspectionUiSmokeTest
                 LocalizedStrings.Instance.SetCulture(CultureInfo.GetCultureInfo(language));
                 Dispatcher.UIThread.RunJobs();
                 Require(available.Columns[1].Header as string == LocalizedStrings.Instance.MI_Source &&
-                    enabled.Columns[2].Header as string == LocalizedStrings.Instance.MI_Features, "live column language");
+                    enabled.Columns[3].Header as string == LocalizedStrings.Instance.MI_Features, "live column language");
                 window.Width = 900; window.Height = 600;
                 Dispatcher.UIThread.RunJobs();
                 Require(!manager.GetLogicalDescendants().OfType<Button>().Any(button => button.Name is "inspectMod" or "modTypeHelp"), "inspection and help UI removed");

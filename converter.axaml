@@ -2,28 +2,103 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="using:GOHShaderModdingSupportLauncher"
              x:Class="GOHShaderModdingSupportLauncher.Converter">
-  <ScrollViewer>
-    <StackPanel Margin="30,12" Spacing="10">
-      <StackPanel Orientation="Horizontal" Spacing="8">
-        <TextBlock Text="{Binding C_Path, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="24" VerticalAlignment="Center" />
-        <TextBox x:Name="convertPath" Width="650" TextChanged="convertPath_TextChanged" />
-        <Button x:Name="viewPath" Click="viewPath_Click"
-                Content="{Binding C_ViewPath, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="20" />
+  <Grid RowDefinitions="Auto,Auto,Auto,*" MaxWidth="920" Margin="24,18" HorizontalAlignment="Stretch" RowSpacing="12">
+    <!-- Page Header -->
+    <StackPanel Grid.Row="0" Spacing="2">
+      <TextBlock Classes="pageTitle"
+                 Text="{Binding Tab_Converter, Source={x:Static local:LocalizedStrings.Instance}}" />
+      <TextBlock Classes="subtitle"
+                 Text="{Binding C_PageSubtitle, Source={x:Static local:LocalizedStrings.Instance}}" />
+    </StackPanel>
+
+    <!-- Adaptive Target Path Card -->
+    <Border Grid.Row="1" Classes="card" Padding="16,12">
+      <StackPanel Spacing="6">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+          <TextBlock FontSize="13.5" FontWeight="Medium" VerticalAlignment="Center"
+                     Text="{Binding C_Path, Source={x:Static local:LocalizedStrings.Instance}}" />
+          <TextBox x:Name="convertPath" Grid.Column="1" HorizontalAlignment="Stretch"
+                   TextChanged="convertPath_TextChanged"
+                   PlaceholderText="{Binding C_PathPlaceholder, Source={x:Static local:LocalizedStrings.Instance}}"
+                   AutomationProperties.Name="{Binding C_Path, Source={x:Static local:LocalizedStrings.Instance}}" />
+          <Button x:Name="viewPath" Grid.Column="2" Classes="secondary" MinWidth="92"
+                  Click="viewPath_Click"
+                  Content="{Binding C_ViewPath, Source={x:Static local:LocalizedStrings.Instance}}" />
+        </Grid>
+        <TextBlock x:Name="convertPathStatus" Classes="caption" IsVisible="False" />
       </StackPanel>
-      <TabControl x:Name="Tabs" SelectedIndex="2" Height="200"
-                  TabStripPlacement="Left">
-        <TabItem Header="{Binding C_Tab_TextureRemap, Source={x:Static local:LocalizedStrings.Instance}}" />
-        <TabItem Header="{Binding C_Tab_TextureExtInj, Source={x:Static local:LocalizedStrings.Instance}}" />
+    </Border>
+
+    <!-- Converter Tools Tabs (Left-docked) -->
+    <Border Grid.Row="2" Classes="card" Padding="12">
+      <TabControl x:Name="Tabs" SelectedIndex="2" TabStripPlacement="Left" MinHeight="186">
+        <TabItem Header="{Binding C_Tab_TextureRemap, Source={x:Static local:LocalizedStrings.Instance}}">
+          <Border Classes="cardSubtle" Margin="12,0,0,0" Padding="20,24">
+            <StackPanel Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
+              <TextBlock Classes="glyphIcon" Text="&#xE946;" FontSize="22"
+                         Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" />
+              <TextBlock Classes="sectionTitle" HorizontalAlignment="Center"
+                         Text="{Binding C_ComingSoonTitle, Source={x:Static local:LocalizedStrings.Instance}}" />
+              <TextBlock Classes="subtitle" TextAlignment="Center" MaxWidth="420"
+                         Text="{Binding C_ComingSoonDesc, Source={x:Static local:LocalizedStrings.Instance}}" />
+            </StackPanel>
+          </Border>
+        </TabItem>
+
+        <TabItem Header="{Binding C_Tab_TextureExtInj, Source={x:Static local:LocalizedStrings.Instance}}">
+          <Border Classes="cardSubtle" Margin="12,0,0,0" Padding="20,24">
+            <StackPanel Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
+              <TextBlock Classes="glyphIcon" Text="&#xE946;" FontSize="22"
+                         Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" />
+              <TextBlock Classes="sectionTitle" HorizontalAlignment="Center"
+                         Text="{Binding C_ComingSoonTitle, Source={x:Static local:LocalizedStrings.Instance}}" />
+              <TextBlock Classes="subtitle" TextAlignment="Center" MaxWidth="420"
+                         Text="{Binding C_ComingSoonDesc, Source={x:Static local:LocalizedStrings.Instance}}" />
+            </StackPanel>
+          </Border>
+        </TabItem>
+
         <TabItem Header="{Binding C_Tab_MtlConvert, Source={x:Static local:LocalizedStrings.Instance}}">
-          <Button x:Name="enableEnvMaps" Height="50" Margin="5"
-                  Click="enableEnvMaps_Click"
-                  Content="{Binding C_EnableEnvMaps, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="18" />
+          <StackPanel Margin="12,0,0,0" Spacing="12">
+            <StackPanel Spacing="2">
+              <TextBlock Classes="sectionTitle"
+                         Text="{Binding C_EnableEnvMaps, Source={x:Static local:LocalizedStrings.Instance}}" />
+              <TextBlock Classes="subtitle"
+                         Text="{Binding C_EnableEnvMapsDesc, Source={x:Static local:LocalizedStrings.Instance}}" />
+            </StackPanel>
+
+            <local:UiInfoBar Severity="Warning"
+                             Message="{Binding C_BackupWarning, Source={x:Static local:LocalizedStrings.Instance}}" />
+
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Button x:Name="enableEnvMaps" Classes="primary" Click="enableEnvMaps_Click"
+                      Content="{Binding C_EnableEnvMaps, Source={x:Static local:LocalizedStrings.Instance}}" />
+            </StackPanel>
+
+            <StackPanel x:Name="convertProgressPanel" Spacing="5" IsVisible="False">
+              <ProgressBar x:Name="convertProgressBar" Minimum="0" Maximum="100" Height="6" />
+              <TextBlock x:Name="convertProgressText" Classes="caption" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+          </StackPanel>
         </TabItem>
       </TabControl>
-      <TextBlock Text="{Binding C_Console, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="24"
-                 FontWeight="Bold" Background="#4CA8B2BB" />
-      <TextBox x:Name="console" Height="300" IsReadOnly="True"
-               TextWrapping="Wrap" AcceptsReturn="True" />
-    </StackPanel>
-  </ScrollViewer>
+    </Border>
+
+    <!-- Output Console Card -->
+    <Border Grid.Row="3" Classes="card" Padding="14,12">
+      <Grid RowDefinitions="Auto,*" RowSpacing="8">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Classes="sectionTitle" VerticalAlignment="Center"
+                     Text="{Binding C_Console, Source={x:Static local:LocalizedStrings.Instance}}" />
+          <Button x:Name="clearConsole" Grid.Column="1" Classes="subtle" Padding="8,4" FontSize="12"
+                  Click="clearConsole_Click"
+                  Content="{Binding C_ClearConsole, Source={x:Static local:LocalizedStrings.Instance}}" />
+        </Grid>
+        <TextBox x:Name="console" Grid.Row="1" MinHeight="160" IsReadOnly="True"
+                 FontFamily="Consolas, Courier New, monospace" FontSize="12"
+                 TextWrapping="Wrap" AcceptsReturn="True"
+                 ScrollViewer.VerticalScrollBarVisibility="Auto" />
+      </Grid>
+    </Border>
+  </Grid>
 </UserControl>

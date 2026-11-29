@@ -76,6 +76,7 @@ public sealed class Mod : INotifyPropertyChanged
     {
         PropertyChanged?.Invoke(this, new(nameof(SourceLabel)));
         PropertyChanged?.Invoke(this, new(nameof(SourceSortKey)));
+        PropertyChanged?.Invoke(this, new(nameof(ActivationWarningTooltip)));
     }
     public bool hasShader { get; set; }
     private bool inspectionPending;
@@ -99,6 +100,26 @@ public sealed class Mod : INotifyPropertyChanged
     }
     public bool HasRegularFeature => !IsInspectionPending && Inspection?.HasRegularFeature == true;
     public bool CanActivate => !IsInspectionPending && !IsMissingReference && Inspection?.CanActivate == true;
+    public bool ShowActivationWarning => !IsInspectionPending && (IsMissingReference || Inspection is { CanActivate: false });
+    public string ActivationWarningTooltip
+    {
+        get
+        {
+            if (!ShowActivationWarning) return "";
+            if (IsMissingReference) return LocalizedStrings.Instance.Get("M_MissingModFolderHint");
+            if (Inspection is { ExternalPrograms.Detected: true })
+                return ModInspectionPresentation.Text("ActivationBlocked") + "\n" + ModInspectionPresentation.Text("DllManualInstall");
+            return ModInspectionPresentation.Text("ActivationBlocked");
+        }
+    }
+    private int loadOrderIndex;
+    public string LoadOrderDisplay => loadOrderIndex > 0 ? $"#{loadOrderIndex}" : "";
+    internal void SetLoadOrderIndex(int value)
+    {
+        if (loadOrderIndex == value) return;
+        loadOrderIndex = value;
+        PropertyChanged?.Invoke(this, new(nameof(LoadOrderDisplay)));
+    }
     private ModInspectionResult? inspection;
     private string? inspectionDiscoveryId;
     public ModInspectionResult? Inspection
@@ -155,6 +176,8 @@ public sealed class Mod : INotifyPropertyChanged
         PropertyChanged?.Invoke(this, new(nameof(IsInspectionPending)));
         PropertyChanged?.Invoke(this, new(nameof(HasRegularFeature)));
         PropertyChanged?.Invoke(this, new(nameof(CanActivate)));
+        PropertyChanged?.Invoke(this, new(nameof(ShowActivationWarning)));
+        PropertyChanged?.Invoke(this, new(nameof(ActivationWarningTooltip)));
         PropertyChanged?.Invoke(this, new(nameof(FeatureSortKey)));
     }
 

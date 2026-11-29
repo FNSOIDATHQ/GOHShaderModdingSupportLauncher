@@ -78,9 +78,12 @@ internal static class ModFeatureBadge
 {
     internal static Border Create(string key) => new()
     {
-        CornerRadius = new CornerRadius(3), Padding = new Thickness(5, 1), VerticalAlignment = VerticalAlignment.Center,
+        CornerRadius = new CornerRadius(0), Padding = new Thickness(6, 1), VerticalAlignment = VerticalAlignment.Center,
         Background = Brush.Parse(key switch
-        { "Regular" => "#25483E", "Dll" => "#574222", "Shader" => "#344565", _ => "#454A50" }),
+        { "Regular" => "#214B3F", "Dll" => "#5C431C", "Shader" => "#22466E", _ => "#3C434F" }),
+        BorderBrush = Brush.Parse(key switch
+        { "Regular" => "#4534D399", "Dll" => "#55FBBF24", "Shader" => "#554CA6FF", _ => "#38FFFFFF" }),
+        BorderThickness = new Thickness(1),
         Child = new TextBlock { Text = ModInspectionPresentation.Text(key), Foreground = Brushes.White, FontSize = 11 }
     };
 }

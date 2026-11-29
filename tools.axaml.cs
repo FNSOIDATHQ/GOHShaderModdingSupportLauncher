@@ -7,7 +7,6 @@ using GOHShaderModdingSupportLauncher.Properties;
 using GOHShaderModdingSupportLauncher.ModSubscriptions;
 
 
-
 namespace GOHShaderModdingSupportLauncher
 {
     public partial class Tools : UserControl
@@ -33,9 +32,9 @@ namespace GOHShaderModdingSupportLauncher
             try
             {
                 var result = await main.SubscriptionRuntime.ClearCachesAsync();
-                MessageBox.Show(main, string.Format(LocalizedStrings.Instance.Get("U_ModSubscriptionCacheResult"),
-                    result.BytesFreed, result.FilesDeleted, result.Failures), i18n.Universal_Notice,
-                    MessageBoxButton.OK, result.Failures > 0 ? MessageBoxImage.Warning : MessageBoxImage.Information);
+                string summary = string.Format(LocalizedStrings.Instance.Get("U_ModSubscriptionCacheResult"),
+                    result.BytesFreed, result.FilesDeleted, result.Failures);
+                main.ShowToast(summary, result.Failures > 0 ? UiSeverity.Warning : UiSeverity.Success);
             }
             catch (Exception ex)
             {
@@ -45,29 +44,13 @@ namespace GOHShaderModdingSupportLauncher
             }
             finally { clearingModCache = false; clearModSubscriptionCache.IsEnabled = true; }
         }
-        //private void PreCompileAllShader()
-        //{
-        //    main.ClearCacheWork();
 
-        //    Launcher.ReplaceFile(main.universalVars.resourceDir);
-        //    Launcher.ForceChangeSettings(main.universalVars.optionLoc);
-
-        //    //start game with shader cache build
-        //    Process game = Process.Start(main.universalVars.gameDir.GetFiles("call_to_arms.exe")[0].ToString(), "-rebuildshadercache");
-
-        //    main.Hide();
-        //    game.WaitForExit();
-
-        //    main.CheckCompileWarning();
-
-        //    main.Show();
-        //}
         private void clearShaderCache_Click(object sender, RoutedEventArgs e)
         {
             main.ClearCacheWork();
             main.universalVars.lastCacheHash = "-1";
             main.universalVars.lastShaderHash = "0";
-            MessageBox.Show(i18n.U_ClearAllCacheSuccessful, i18n.Universal_Notice, MessageBoxButton.OK, MessageBoxImage.Information);
+            main.ShowToast(i18n.U_ClearAllCacheSuccessful, UiSeverity.Success);
         }
 
         private void restore_Click(object sender, RoutedEventArgs e)
@@ -76,9 +59,7 @@ namespace GOHShaderModdingSupportLauncher
             main.DecompressFileLZMA(main.universalVars.resourceDir + @"\shader.lzma", main.universalVars.resourceDir + @"\shader.pak");
             File.Delete(main.universalVars.resourceDir + @"\shader.lzma");
 
-            // main.CompressFileLZMA(main.universalVars.resourceDir + @"\shader.pak", main.universalVars.resourceDir + @"\shader.lzma");
-            
-            MessageBox.Show(i18n.U_RestoreSuccessful, i18n.Universal_Notice, MessageBoxButton.OK, MessageBoxImage.Information);
+            main.ShowToast(i18n.U_RestoreSuccessful, UiSeverity.Success);
         }
 
         private void openConfig_Click(object sender, RoutedEventArgs e)
@@ -100,7 +81,7 @@ namespace GOHShaderModdingSupportLauncher
                 if (folder) Directory.CreateDirectory(path!);
                 else if (!File.Exists(path))
                 {
-                    MessageBox.Show(main, text.Get("U_LauncherLogMissing"), text.U_OpenLauncherLog, image: MessageBoxImage.Warning);
+                    main.ShowToast(text.Get("U_LauncherLogMissing"), UiSeverity.Warning);
                     return;
                 }
                 Process.Start(new ProcessStartInfo(path!) { UseShellExecute = true })?.Dispose();
@@ -130,25 +111,6 @@ namespace GOHShaderModdingSupportLauncher
             finally { resetLauncher.IsEnabled = true; }
         }
 
-        //gate of hell will only recompile files existed in resource/shader.pak/shader_cache
-        //which means this mehod is completely useless for now
-        private void precompile_Click(object sender, RoutedEventArgs e)
-        {
-            //manual check
-            //string message = "Compile all Shader Cache is EXTREMELY slow. If you do not know what you are doing please press No.";
-            //string title = "Manual Check";
-            //MessageBoxButton buttons = MessageBoxButton.YesNo;
-            //MessageBoxResult result = MessageBox.Show(message, title, buttons);
-            //if (result == MessageBoxResult.No)
-            //{
-                
-            //}
-            //else
-            //{
-            //    PreCompileAllShader();
-            //}
-        }
-
         private void openCacheFolder_Click(object sender, RoutedEventArgs e)
         {
             Process.Start("explorer.exe", main.universalVars.cacheLoc);
@@ -166,14 +128,14 @@ namespace GOHShaderModdingSupportLauncher
 
         private void openWorkshopModFolder_Click(object sender, RoutedEventArgs e)
         {
-            if (main.universalVars.workshopDir!=null)
+            if (main.universalVars.workshopDir != null)
             {
                 Process.Start("explorer.exe", main.universalVars.workshopDir.FullName);
             }
-            else {
-                MessageBox.Show(i18n.U_WorkshopNotExist, i18n.Universal_Warning, MessageBoxButton.OK, MessageBoxImage.Warning);
+            else
+            {
+                main.ShowToast(i18n.U_WorkshopNotExist, UiSeverity.Warning);
             }
-            
         }
 
         private void multiplayerSyncDiagnostics_Click(object? sender, RoutedEventArgs e)

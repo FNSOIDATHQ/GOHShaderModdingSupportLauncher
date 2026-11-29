@@ -4,67 +4,87 @@
              x:Class="GOHShaderModdingSupportLauncher.ModLocalPreview">
   <UserControl.Styles>
     <Style Selector="Button.previewStep">
-      <Setter Property="Width" Value="34" />
+      <Setter Property="Width" Value="30" />
+      <Setter Property="Height" Value="26" />
       <Setter Property="Padding" Value="0" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
   </UserControl.Styles>
-  <Grid RowDefinitions="Auto,Auto,*" Margin="12" RowSpacing="8">
-    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+  <Grid RowDefinitions="Auto,Auto,*" Margin="14,12" RowSpacing="10">
+    <!-- Header -->
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
       <StackPanel VerticalAlignment="Center" Spacing="2">
-        <TextBlock x:Name="previewTitle" Text="{Binding MP_Title, Source={x:Static local:LocalizedStrings.Instance}}"
-                   FontSize="18" FontWeight="SemiBold" />
-        <TextBlock x:Name="previewModName" TextTrimming="CharacterEllipsis" />
+        <TextBlock x:Name="previewTitle" Classes="sectionTitle"
+                   Text="{Binding MP_Title, Source={x:Static local:LocalizedStrings.Instance}}" />
+        <TextBlock x:Name="previewModName" Classes="subtitle" TextTrimming="CharacterEllipsis" />
       </StackPanel>
-      <Button x:Name="collapseModPreview" Grid.Column="1" Width="36" Height="36" Padding="0"
-              Content="&#xE76C;" FontFamily="Segoe MDL2 Assets" FontSize="16"
+      <Button x:Name="collapseModPreview" Grid.Column="1" Classes="subtle" Width="32" Height="32" Padding="0"
+              Content="&#xE76C;" FontFamily="Segoe MDL2 Assets" FontSize="14"
               HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
               ToolTip.Tip="{Binding MP_Collapse, Source={x:Static local:LocalizedStrings.Instance}}"
               AutomationProperties.Name="{Binding MP_Collapse, Source={x:Static local:LocalizedStrings.Instance}}"
               Click="Collapse_Click" />
     </Grid>
-    <Grid x:Name="previewGallery" Grid.Row="1" RowDefinitions="*,Auto" RowSpacing="4"
+
+    <!-- Image Gallery -->
+    <Grid x:Name="previewGallery" Grid.Row="1" RowDefinitions="*,Auto" RowSpacing="6"
           Height="180" IsVisible="False">
-      <Border Background="{StaticResource ModReadingCodeBrush}" CornerRadius="4" Padding="4">
+      <Border Background="{DynamicResource SurfaceSubtleBrush}"
+              BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1"
+              CornerRadius="0" Padding="4">
         <Panel>
           <Image x:Name="previewImage" Stretch="Uniform" StretchDirection="DownOnly" />
-          <TextBlock x:Name="previewImageMessage" TextWrapping="Wrap" TextAlignment="Center"
+          <TextBlock x:Name="previewImageMessage" Classes="subtitle" TextAlignment="Center"
                      HorizontalAlignment="Center" VerticalAlignment="Center" />
         </Panel>
       </Border>
       <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="4">
-        <Button x:Name="previousPreviewImage" Classes="previewStep" Content="‹" Click="PreviousImage_Click"
+        <Button x:Name="previousPreviewImage" Classes="secondary previewStep" Content="‹" Click="PreviousImage_Click"
                 ToolTip.Tip="{Binding MP_Previous, Source={x:Static local:LocalizedStrings.Instance}}"
                 AutomationProperties.Name="{Binding MP_Previous, Source={x:Static local:LocalizedStrings.Instance}}" />
-        <TextBlock x:Name="previewImagePosition" Grid.Column="1" TextAlignment="Center" TextTrimming="CharacterEllipsis"
-                   VerticalAlignment="Center" />
-        <Button x:Name="nextPreviewImage" Grid.Column="2" Classes="previewStep" Content="›" Click="NextImage_Click"
+        <TextBlock x:Name="previewImagePosition" Grid.Column="1" Classes="caption" TextAlignment="Center"
+                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+        <Button x:Name="nextPreviewImage" Grid.Column="2" Classes="secondary previewStep" Content="›" Click="NextImage_Click"
                 ToolTip.Tip="{Binding MP_Next, Source={x:Static local:LocalizedStrings.Instance}}"
                 AutomationProperties.Name="{Binding MP_Next, Source={x:Static local:LocalizedStrings.Instance}}" />
       </Grid>
     </Grid>
-    <TextBlock x:Name="previewMessage" Grid.Row="2" TextWrapping="Wrap" />
-    <Border x:Name="previewDocuments" Grid.Row="2" IsVisible="False" ClipToBounds="True" CornerRadius="6"
-            Background="{StaticResource ModReadingBackgroundBrush}" BorderBrush="{StaticResource ModReadingBorderBrush}"
-            BorderThickness="1">
+
+    <!-- Empty / Status State -->
+    <Border x:Name="previewEmptyState" Grid.Row="2" Classes="cardSubtle" Padding="18,22"
+            IsVisible="{Binding IsVisible, ElementName=previewMessage}">
+      <StackPanel Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <TextBlock Classes="glyphIcon" Text="&#xE8A5;" FontSize="24"
+                   Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" />
+        <TextBlock x:Name="previewMessage" Classes="subtitle" TextAlignment="Center"
+                   HorizontalAlignment="Center" MaxWidth="240" />
+      </StackPanel>
+    </Border>
+
+    <!-- Document Reader Card -->
+    <Border x:Name="previewDocuments" Grid.Row="2" IsVisible="False" ClipToBounds="True" CornerRadius="0"
+            Background="{StaticResource ModReadingBackgroundBrush}"
+            BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1">
       <Grid RowDefinitions="Auto,*">
-        <Border x:Name="previewDocumentToolbar" Background="{StaticResource ModReadingQuoteBrush}"
-                BorderBrush="{StaticResource ModReadingBorderBrush}" BorderThickness="0,0,0,1" Padding="10,7">
+        <Border x:Name="previewDocumentToolbar" Background="{DynamicResource SurfaceSubtleBrush}"
+                BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="0,0,0,1" Padding="10,7">
           <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="7" RowSpacing="4">
-            <Path Width="16" Height="16" Stretch="Uniform" StrokeThickness="1.35"
-                  Stroke="{StaticResource ModReadingLinkBrush}" VerticalAlignment="Center"
+            <Path Width="15" Height="15" Stretch="Uniform" StrokeThickness="1.35"
+                  Stroke="{DynamicResource SemanticInfoBrush}" VerticalAlignment="Center"
                   Data="M 3,1 L 9,1 L 13,5 L 13,15 L 3,15 Z M 9,1 L 9,5 L 13,5 M 5.5,8 L 10.5,8 M 5.5,11 L 10.5,11" />
-            <TextBlock x:Name="previewDocumentTitle" Grid.Column="1" FontSize="12" VerticalAlignment="Center"
+            <TextBlock x:Name="previewDocumentTitle" Grid.Column="1" Classes="caption" VerticalAlignment="Center"
                        Text="{Binding MP_Documents, Source={x:Static local:LocalizedStrings.Instance}}" />
-            <TextBlock x:Name="previewDocumentCount" Grid.Column="2" FontSize="12" HorizontalAlignment="Center"
+            <TextBlock x:Name="previewDocumentCount" Grid.Column="2" Classes="caption" HorizontalAlignment="Center"
                        VerticalAlignment="Center" />
-            <TextBlock x:Name="previewDocumentPosition" Grid.Row="1" Grid.ColumnSpan="2" FontWeight="SemiBold"
+            <TextBlock x:Name="previewDocumentPosition" Grid.Row="1" Grid.ColumnSpan="2" FontSize="13" FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextPrimaryBrush}"
                        TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
             <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal" Spacing="2">
-              <Button x:Name="previousPreviewDocument" Classes="previewStep" Content="‹" Click="PreviousDocument_Click"
+              <Button x:Name="previousPreviewDocument" Classes="secondary previewStep" Content="‹" Click="PreviousDocument_Click"
                       ToolTip.Tip="{Binding MP_PreviousDocument, Source={x:Static local:LocalizedStrings.Instance}}"
                       AutomationProperties.Name="{Binding MP_PreviousDocument, Source={x:Static local:LocalizedStrings.Instance}}" />
-              <Button x:Name="nextPreviewDocument" Classes="previewStep" Content="›" Click="NextDocument_Click"
+              <Button x:Name="nextPreviewDocument" Classes="secondary previewStep" Content="›" Click="NextDocument_Click"
                       ToolTip.Tip="{Binding MP_NextDocument, Source={x:Static local:LocalizedStrings.Instance}}"
                       AutomationProperties.Name="{Binding MP_NextDocument, Source={x:Static local:LocalizedStrings.Instance}}" />
             </StackPanel>

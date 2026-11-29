@@ -185,8 +185,12 @@ internal static class UiSmokeTest
                     ModActivationSmokeTest.Pump(window.PendingModRefresh);
                     manager.RefreshView();
                     var grid = manager.FindControl<DataGrid>("loadedMods");
-                    if (grid?.Columns.Count != 3 || grid.ItemsSource?.Cast<Mod>().Count() != 2)
-                        throw new InvalidOperationException("Compiled mod table failed to load.");
+                    if (grid?.Columns.Count != 4 || grid.ItemsSource?.Cast<Mod>().Count() != 2 ||
+                        manager.FindControl<Button>("moveModUp") is null ||
+                        manager.FindControl<Button>("moveModDown") is null ||
+                        manager.FindControl<Button>("clearModSearch") is null ||
+                        manager.FindControl<TextBlock>("selectedModSummary") is null)
+                        throw new InvalidOperationException("Compiled mod table or Phase 2 controls failed to load.");
                     grid.ApplyTemplate();
                     grid.Measure(new Size(760, 500));
                     grid.Arrange(new Rect(0, 0, 760, 500));
@@ -262,6 +266,11 @@ internal static class UiSmokeTest
                         throw new InvalidOperationException("Locating an installed Mod did not reveal its filtered row.");
                     if (!manager.MoveLoadedMod(window.universalVars.modLoaded[1], window.universalVars.modLoaded[0]))
                         throw new InvalidOperationException("Mod reorder failed.");
+                    grid.SelectedItem = window.universalVars.modLoaded[0];
+                    if (!manager.MoveSelectedLoadedMods(1))
+                        throw new InvalidOperationException("Mod move-down button reorder failed.");
+                    if (!manager.MoveSelectedLoadedMods(-1))
+                        throw new InvalidOperationException("Mod move-up button reorder failed.");
                     using var optionReader = File.OpenText(options);
                     var names = FileManager.ReadLoadedModNames(optionReader).ToArray();
                     if (!names.SequenceEqual(window.universalVars.modLoaded.Select(mod => mod.folderName)))
@@ -270,12 +279,14 @@ internal static class UiSmokeTest
                     PresetUiSmokeTest.Run(manager, window, fixture);
                     ModAliasUiSmokeTest.Run(manager, window, fixture);
                 }
-                if (host.Content is Converter)
+                if (host.Content is Converter converter)
                 {
-                    var tabs = ((Converter)host.Content).FindControl<TabControl>("Tabs");
-                    if (tabs?.TabStripPlacement != Dock.Left)
-                        throw new InvalidOperationException("Converter tabs are not stacked on the left.");
-                    ((Converter)host.Content).FindControl<TextBox>("convertPath")!.Text = "keep this path";
+                    var tabs = converter.FindControl<TabControl>("Tabs");
+                    var pathBox = converter.FindControl<TextBox>("convertPath")!;
+                    if (tabs?.TabStripPlacement != Dock.Left || !double.IsNaN(pathBox.Width) ||
+                        tabs.Items.OfType<TabItem>().Any(tab => tab.Content is null))
+                        throw new InvalidOperationException("Converter tabs, adaptive path bar, or placeholder content failed.");
+                    pathBox.Text = "keep this path";
                 }
                 if (host.Content is Tools tools)
                 {
@@ -530,19 +541,22 @@ internal static class UiSmokeTest
             throw new InvalidOperationException("The proxy editor accepted a credentialed address.");
         address.Text = "127.0.0.1:7890";
         Dispatcher.UIThread.RunJobs();
-        if (invalid.IsVisible || window.ProxyStore.Load() != LauncherProxySettings.Direct)
-            throw new InvalidOperationException("Expected a valid proxy draft awaiting the normal settings save.");
+        var saved = window.ProxyStore.Load();
+        if (invalid.IsVisible || saved.Address != new Uri("http://127.0.0.1:7890") ||
+            page.FindControl<TextBlock>("proxyRestart")?.IsVisible != true)
+            throw new InvalidOperationException("Valid custom proxy settings did not persist immediately.");
         var footer = window.FindControl<ListBox>("footerNavigation")!;
         footer.SelectedIndex = 1; // Save while another page is open.
         window.SaveSettings();
-        var saved = window.ProxyStore.Load();
-        if (saved.Address != new Uri("http://127.0.0.1:7890"))
-            throw new InvalidOperationException("Custom proxy settings did not persist.");
+        if (window.ProxyStore.Load().Address != new Uri("http://127.0.0.1:7890"))
+            throw new InvalidOperationException("Custom proxy settings did not stay persisted after SaveSettings.");
         var reopened = new Settings(window);
-        if (reopened.FindControl<TextBox>("proxyAddress") is not { IsVisible: true, Text: "http://127.0.0.1:7890" })
-            throw new InvalidOperationException("The proxy editor did not restore the saved address.");
+        if (reopened.FindControl<TextBox>("proxyAddress") is not { IsVisible: true, Text: "http://127.0.0.1:7890" } ||
+            reopened.FindControl<ComboBox>("interfaceLanguage") is null)
+            throw new InvalidOperationException("The proxy editor or interface language selector did not restore cleanly.");
         footer.SelectedIndex = 0;
         address.Text = "";
+        Dispatcher.UIThread.RunJobs();
         var confirm = page.FindControl<CheckBox>("pathConfirm")!;
         bool original = window.universalVars.AlwaysConfirm;
         confirm.IsChecked = !original;
@@ -553,13 +567,13 @@ internal static class UiSmokeTest
         confirm.IsChecked = original;
         confirm.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         mode.SelectedItem = page.FindControl<ComboBoxItem>("directProxy");
-        window.SaveSettings();
+        Dispatcher.UIThread.RunJobs();
         if (address.IsVisible || window.ProxyStore.Load() != LauncherProxySettings.Direct)
-            throw new InvalidOperationException("Direct connection settings did not persist.");
+            throw new InvalidOperationException("Direct connection settings did not persist immediately.");
         mode.SelectedItem = page.FindControl<ComboBoxItem>("systemProxy");
-        window.SaveSettings();
+        Dispatcher.UIThread.RunJobs();
         if (window.ProxyStore.Load() != LauncherProxySettings.SystemProxy)
-            throw new InvalidOperationException("Restoring Windows proxy settings failed.");
+            throw new InvalidOperationException("Restoring Windows proxy settings immediately failed.");
     }
 
     private static void CheckSubscriptionCache(string fixture)

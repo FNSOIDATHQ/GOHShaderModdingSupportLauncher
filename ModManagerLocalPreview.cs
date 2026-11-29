@@ -37,6 +37,11 @@ public partial class ModManager
         column.MaxWidth = MaximumModPreviewWidth;
         column.Width = new GridLength(open ? GetLocalPreviewWidth() : 0);
         if (Bounds.Height > 0) localPreview.SetHeight(Bounds.Height);
+        if (loadedOrderHint is not null)
+        {
+            double listAreaWidth = Bounds.Width - (open ? GetLocalPreviewWidth() + modPreviewSplitter.Width : 0);
+            loadedOrderHint.IsVisible = listAreaWidth <= 0 || listAreaWidth >= 780;
+        }
     }
 
     private double GetLocalPreviewWidth()

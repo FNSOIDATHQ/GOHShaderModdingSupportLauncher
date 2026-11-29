@@ -2,153 +2,397 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="using:GOHShaderModdingSupportLauncher"
              x:Class="GOHShaderModdingSupportLauncher.Settings">
-  <ScrollViewer>
-    <StackPanel Margin="15" Spacing="8">
-      <TextBlock x:Name="pathStatus" TextWrapping="Wrap" Foreground="#FFD27F"
-                 Text="{Binding S_PathsRequired, Source={x:Static local:LocalizedStrings.Instance}}" />
-      <TextBlock Text="{Binding S_General, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="24"
-                 FontWeight="Bold" Background="#4CA8B2BB" />
-      <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="6">
-        <TextBlock Text="{Binding S_GamePath, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="20" VerticalAlignment="Center" />
-        <TextBox x:Name="gamePath" Grid.Column="1" Margin="8,0,0,0"
-                 LostFocus="gamePath_LostFocus" />
-        <Button x:Name="browseGamePath" Grid.Column="2" Margin="8,0,0,0"
-                Click="browseGamePath_Click"
-                Content="{Binding S_Browse, Source={x:Static local:LocalizedStrings.Instance}}" />
-        <TextBlock Grid.Row="1" Text="{Binding S_GameConfigPath, Source={x:Static local:LocalizedStrings.Instance}}"
-                   FontSize="20" VerticalAlignment="Center" />
-        <TextBox x:Name="gameConfigPath" Grid.Row="1" Grid.Column="1"
-                 Margin="8,0,0,0" LostFocus="gameConfigPath_LostFocus" />
-        <Button x:Name="browseGameConfigPath" Grid.Row="1" Grid.Column="2" Margin="8,0,0,0"
-                Click="browseGameConfigPath_Click"
-                Content="{Binding S_Browse, Source={x:Static local:LocalizedStrings.Instance}}" />
-        <TextBlock Grid.Row="2" Text="{Binding S_ProfileAccount, Source={x:Static local:LocalizedStrings.Instance}}"
-                   FontSize="20" VerticalAlignment="Center" />
-        <ComboBox x:Name="profileAccount" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2"
-                  Margin="8,0,0,0" HorizontalAlignment="Stretch"
-                  SelectionChanged="profileAccount_SelectionChanged" />
-      </Grid>
-      <CheckBox x:Name="pathConfirm" Click="pathConfirm_Click"
-                Content="{Binding S_PathConfirm, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="20" />
-      <CheckBox x:Name="hideDonationBanner" Click="hideDonationBanner_Click"
-                Content="{Binding S_HideDonationBanner, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="20" />
-      <CheckBox x:Name="rememberWindowPlacement" Click="rememberWindowPlacement_Click"
-                Content="{Binding S_RememberWindowPlacement, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="20" />
-      <TextBlock Text="{Binding S_Network, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="24"
-                 FontWeight="Bold" Background="#4CA8B2BB" />
-      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-        <TextBlock Text="{Binding S_Proxy, Source={x:Static local:LocalizedStrings.Instance}}"
-                   FontSize="20" VerticalAlignment="Center" />
-        <ComboBox x:Name="proxyMode" Grid.Column="1" HorizontalAlignment="Stretch" SelectionChanged="ProxyDraftChanged"
-                  AutomationProperties.Name="{Binding S_Proxy, Source={x:Static local:LocalizedStrings.Instance}}">
-          <ComboBoxItem x:Name="systemProxy" Content="{Binding S_ProxySystem, Source={x:Static local:LocalizedStrings.Instance}}" />
-          <ComboBoxItem x:Name="directProxy" Content="{Binding S_ProxyDirect, Source={x:Static local:LocalizedStrings.Instance}}" />
-          <ComboBoxItem x:Name="customProxy" Content="{Binding S_ProxyCustom, Source={x:Static local:LocalizedStrings.Instance}}" />
-        </ComboBox>
-      </Grid>
-      <TextBox x:Name="proxyAddress" IsVisible="False" MaxLength="512" TextChanged="ProxyDraftChanged"
-               PlaceholderText="http://127.0.0.1:7890"
-               AutomationProperties.Name="{Binding S_ProxyAddress, Source={x:Static local:LocalizedStrings.Instance}}" />
-      <TextBlock x:Name="proxyInvalid" IsVisible="False" Foreground="#FFD27F" TextWrapping="Wrap"
-                 Text="{Binding S_ProxyInvalid, Source={x:Static local:LocalizedStrings.Instance}}" />
-      <TextBlock x:Name="proxyRestart" IsVisible="False" TextWrapping="Wrap"
-                 Text="{Binding S_ProxyRestart, Source={x:Static local:LocalizedStrings.Instance}}" />
-      <CheckBox x:Name="accelerateLauncherUpdates" Click="accelerateLauncherUpdates_Click"
-                Content="{Binding S_AccelerateUpdates, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="20" />
-      <TextBlock Text="{Binding S_BeforeLaunch, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="24"
-                 FontWeight="Bold" Background="#4CA8B2BB" />
-      <CheckBox x:Name="autoLoadCache" Click="autoLoadCache_Click"
-                Content="{Binding S_AutoLoadCache, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="20" />
-      <CheckBox x:Name="refreshCacheWhenModified" Click="refreshCacheWhenModified_Click"
-                Content="{Binding S_RefreshCache, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="20" />
-      <TextBlock Text="{Binding S_AfterGame, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="24"
-                 FontWeight="Bold" Background="#4CA8B2BB" />
-      <CheckBox x:Name="restore" Click="restore_Click"
-                Content="{Binding S_Restore, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="20" />
-      <CheckBox x:Name="clearCache" Click="clearCache_Click"
-                Content="{Binding S_Clear, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="20" />
-      <CheckBox x:Name="gameExit" Click="gameExit_Click"
-                Content="{Binding S_GameExit, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="20" />
-      <CheckBox x:Name="compileWarning" Click="compileWarning_Click"
-                Content="{Binding S_CompileWarning, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="20" />
-      <CheckBox x:Name="lockModList" Click="lockModList_Click"
-                Content="{Binding S_LockModList, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="20" />
-      <Expander x:Name="modAliasesExpander" HorizontalAlignment="Stretch"
-                Header="{Binding MA_Title, Source={x:Static local:LocalizedStrings.Instance}}">
-        <StackPanel x:Name="modAliasesPanel" Spacing="8" Margin="0,8">
-          <TextBlock Text="{Binding MA_Hint, Source={x:Static local:LocalizedStrings.Instance}}" TextWrapping="Wrap" />
-          <CheckBox x:Name="enableItemAliases" Click="enableItemAliases_Click"
-                    Content="{Binding MA_EnableItemMapping, Source={x:Static local:LocalizedStrings.Instance}}" />
-          <TextBox x:Name="aliasSearch" TextChanged="aliasSearch_TextChanged"
-                   PlaceholderText="{Binding MA_Search, Source={x:Static local:LocalizedStrings.Instance}}"
-                   AutomationProperties.Name="{Binding MA_Search, Source={x:Static local:LocalizedStrings.Instance}}" />
-          <DataGrid x:Name="aliasRules" Height="210" AutoGenerateColumns="False" IsReadOnly="True"
-                    SelectionMode="Single" CanUserSortColumns="False" CanUserResizeColumns="True"
-                    SelectionChanged="aliasRules_SelectionChanged">
-            <DataGrid.Columns>
-              <DataGridTemplateColumn Header="{Binding MA_RuleType, Source={x:Static local:LocalizedStrings.Instance}}" Width="Auto">
-                <DataGridTemplateColumn.CellTemplate>
-                  <DataTemplate x:DataType="local:ModAliasRule">
-                    <TextBlock Text="{Binding KindLabel}" Margin="8,0" VerticalAlignment="Center" />
-                  </DataTemplate>
-                </DataGridTemplateColumn.CellTemplate>
-              </DataGridTemplateColumn>
-              <DataGridTemplateColumn Header="{Binding MA_Target, Source={x:Static local:LocalizedStrings.Instance}}" Width="*" MinWidth="100">
-                <DataGridTemplateColumn.CellTemplate>
-                  <DataTemplate x:DataType="local:ModAliasRule">
-                    <TextBlock Text="{Binding TargetLabel}" ToolTip.Tip="{Binding TargetLabel}" TextTrimming="CharacterEllipsis" Margin="8,0" VerticalAlignment="Center" />
-                  </DataTemplate>
-                </DataGridTemplateColumn.CellTemplate>
-              </DataGridTemplateColumn>
-              <DataGridTemplateColumn Header="{Binding MA_Alias, Source={x:Static local:LocalizedStrings.Instance}}" Width="*" MinWidth="100">
-                <DataGridTemplateColumn.CellTemplate>
-                  <DataTemplate x:DataType="local:ModAliasRule">
-                    <TextBlock Text="{Binding Alias}" ToolTip.Tip="{Binding Alias}" TextTrimming="CharacterEllipsis" FontWeight="Bold" Margin="8,0" VerticalAlignment="Center" />
-                  </DataTemplate>
-                </DataGridTemplateColumn.CellTemplate>
-              </DataGridTemplateColumn>
-            </DataGrid.Columns>
-          </DataGrid>
-          <TextBlock x:Name="aliasEmpty" Text="{Binding MA_Empty, Source={x:Static local:LocalizedStrings.Instance}}" TextWrapping="Wrap" />
-          <TextBlock Text="{Binding MA_RuleType, Source={x:Static local:LocalizedStrings.Instance}}" />
-          <ComboBox x:Name="aliasRuleKind" SelectedIndex="0" SelectionChanged="aliasRuleKind_SelectionChanged"
-                    AutomationProperties.Name="{Binding MA_RuleType, Source={x:Static local:LocalizedStrings.Instance}}">
-            <ComboBoxItem Content="{Binding MA_KindField, Source={x:Static local:LocalizedStrings.Instance}}" />
-            <ComboBoxItem Content="{Binding MA_KindItem, Source={x:Static local:LocalizedStrings.Instance}}" />
-          </ComboBox>
-          <StackPanel x:Name="aliasNameEditor" Spacing="6">
-            <TextBlock Text="{Binding MA_OriginalName, Source={x:Static local:LocalizedStrings.Instance}}" />
-            <TextBox x:Name="aliasOriginalName" MaxLength="1024" TextChanged="aliasDraft_TextChanged"
-                     AutomationProperties.Name="{Binding MA_OriginalName, Source={x:Static local:LocalizedStrings.Instance}}" />
-          </StackPanel>
-          <StackPanel x:Name="aliasItemEditor" Spacing="6" IsVisible="False">
-            <TextBox x:Name="aliasWorkshopSearch" TextChanged="aliasWorkshopSearch_TextChanged"
-                     PlaceholderText="{Binding MA_WorkshopSearch, Source={x:Static local:LocalizedStrings.Instance}}"
-                     AutomationProperties.Name="{Binding MA_WorkshopSearch, Source={x:Static local:LocalizedStrings.Instance}}" />
-            <ComboBox x:Name="aliasWorkshopResults" SelectionChanged="aliasWorkshopResults_SelectionChanged" HorizontalAlignment="Stretch"
-                      PlaceholderText="{Binding MA_WorkshopSelect, Source={x:Static local:LocalizedStrings.Instance}}"
-                      AutomationProperties.Name="{Binding MA_WorkshopSelect, Source={x:Static local:LocalizedStrings.Instance}}" />
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel MaxWidth="860" Margin="24,20" Spacing="14" HorizontalAlignment="Stretch">
+      <!-- Page Title -->
+      <StackPanel Spacing="2">
+        <TextBlock Classes="pageTitle"
+                   Text="{Binding Tab_Settings, Source={x:Static local:LocalizedStrings.Instance}}" />
+        <TextBlock Classes="subtitle"
+                   Text="{Binding S_PageSubtitle, Source={x:Static local:LocalizedStrings.Instance}}" />
+      </StackPanel>
+
+      <!-- Paths Required Warning InfoBar -->
+      <local:UiInfoBar x:Name="pathStatus" Severity="Warning"
+                       Message="{Binding S_PathsRequired, Source={x:Static local:LocalizedStrings.Instance}}" />
+
+      <!-- 1. Game & Profile Paths + Language -->
+      <Border Classes="card" Padding="18,15">
+        <StackPanel Spacing="12">
+          <TextBlock Classes="sectionTitle"
+                     Text="{Binding S_SectionPaths, Source={x:Static local:LocalizedStrings.Instance}}" />
+
+          <!-- Game Path -->
+          <StackPanel Spacing="5">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <TextBlock x:Name="gamePathStatusIcon" Classes="glyphIcon" Text="&#xE7BA;" FontSize="13" />
+              <TextBlock FontSize="13.5" FontWeight="Medium" VerticalAlignment="Center"
+                         Text="{Binding S_GamePath, Source={x:Static local:LocalizedStrings.Instance}}" />
+            </StackPanel>
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-              <TextBox x:Name="aliasUrl" MaxLength="4096" TextChanged="aliasUrl_TextChanged"
-                       PlaceholderText="{Binding MA_ItemUrl, Source={x:Static local:LocalizedStrings.Instance}}"
-                       AutomationProperties.Name="{Binding MA_ItemUrl, Source={x:Static local:LocalizedStrings.Instance}}" />
-              <Button Grid.Column="1" x:Name="aliasResolve" Click="aliasResolve_Click"
-                      Content="{Binding MA_ResolveItem, Source={x:Static local:LocalizedStrings.Instance}}" />
+              <TextBox x:Name="gamePath" LostFocus="gamePath_LostFocus" KeyDown="gamePath_KeyDown"
+                       TextChanged="gamePath_TextChanged"
+                       AutomationProperties.Name="{Binding S_GamePath, Source={x:Static local:LocalizedStrings.Instance}}" />
+              <Button x:Name="browseGamePath" Grid.Column="1" Classes="secondary" MinWidth="92"
+                      Click="browseGamePath_Click"
+                      Content="{Binding S_Browse, Source={x:Static local:LocalizedStrings.Instance}}" />
             </Grid>
-            <TextBlock x:Name="aliasItemTarget" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock x:Name="gamePathError" IsVisible="False" FontSize="12" TextWrapping="Wrap"
+                       Foreground="{DynamicResource SemanticDangerBrush}" />
           </StackPanel>
-          <TextBlock Text="{Binding MA_Alias, Source={x:Static local:LocalizedStrings.Instance}}" />
-          <TextBox x:Name="aliasValue" MaxLength="1024" TextChanged="aliasDraft_TextChanged"
-                   AutomationProperties.Name="{Binding MA_Alias, Source={x:Static local:LocalizedStrings.Instance}}" />
-          <TextBox x:Name="aliasPreviewName" MaxLength="1024" TextChanged="aliasDraft_TextChanged"
-                   PlaceholderText="{Binding MA_SampleName, Source={x:Static local:LocalizedStrings.Instance}}"
-                   AutomationProperties.Name="{Binding MA_SampleName, Source={x:Static local:LocalizedStrings.Instance}}" />
-          <TextBlock x:Name="aliasPreview" TextWrapping="Wrap" IsVisible="False" />
-          <WrapPanel>
-            <Button x:Name="saveAliasRule" Click="saveAliasRule_Click" Content="{Binding MA_Save, Source={x:Static local:LocalizedStrings.Instance}}" Margin="0,0,8,4" />
-            <Button x:Name="deleteAliasRule" Click="deleteAliasRule_Click" Content="{Binding MA_Delete, Source={x:Static local:LocalizedStrings.Instance}}" IsEnabled="False" Margin="0,0,8,4" />
-          </WrapPanel>
-          <TextBlock x:Name="aliasError" Foreground="#FFD27F" TextWrapping="Wrap" IsVisible="False" />
+
+          <Border Height="1" Background="{DynamicResource SurfaceBorderBrush}" />
+
+          <!-- Game Config / Profile Path -->
+          <StackPanel Spacing="5">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <TextBlock x:Name="gameConfigPathStatusIcon" Classes="glyphIcon" Text="&#xE7BA;" FontSize="13" />
+              <TextBlock FontSize="13.5" FontWeight="Medium" VerticalAlignment="Center"
+                         Text="{Binding S_GameConfigPath, Source={x:Static local:LocalizedStrings.Instance}}" />
+            </StackPanel>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <TextBox x:Name="gameConfigPath" LostFocus="gameConfigPath_LostFocus" KeyDown="gameConfigPath_KeyDown"
+                       TextChanged="gameConfigPath_TextChanged"
+                       AutomationProperties.Name="{Binding S_GameConfigPath, Source={x:Static local:LocalizedStrings.Instance}}" />
+              <Button x:Name="browseGameConfigPath" Grid.Column="1" Classes="secondary" MinWidth="92"
+                      Click="browseGameConfigPath_Click"
+                      Content="{Binding S_Browse, Source={x:Static local:LocalizedStrings.Instance}}" />
+            </Grid>
+            <TextBlock x:Name="gameConfigPathError" IsVisible="False" FontSize="12" TextWrapping="Wrap"
+                       Foreground="{DynamicResource SemanticDangerBrush}" />
+          </StackPanel>
+
+          <Border Height="1" Background="{DynamicResource SurfaceBorderBrush}" />
+
+          <!-- Profile Account -->
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+            <StackPanel Spacing="2" VerticalAlignment="Center">
+              <TextBlock FontSize="13.5" FontWeight="Medium"
+                         Text="{Binding S_ProfileAccount, Source={x:Static local:LocalizedStrings.Instance}}" />
+              <TextBlock Classes="subtitle"
+                         Text="{Binding S_ProfileAccountDesc, Source={x:Static local:LocalizedStrings.Instance}}" />
+            </StackPanel>
+            <ComboBox x:Name="profileAccount" Grid.Column="1" MinWidth="240" MaxWidth="360"
+                      VerticalAlignment="Center" SelectionChanged="profileAccount_SelectionChanged"
+                      AutomationProperties.Name="{Binding S_ProfileAccount, Source={x:Static local:LocalizedStrings.Instance}}" />
+          </Grid>
+
+          <Border Height="1" Background="{DynamicResource SurfaceBorderBrush}" />
+
+          <!-- Interface Language -->
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+            <StackPanel Spacing="2" VerticalAlignment="Center">
+              <TextBlock FontSize="13.5" FontWeight="Medium"
+                         Text="{Binding Nav_Language, Source={x:Static local:LocalizedStrings.Instance}}" />
+              <TextBlock Classes="subtitle"
+                         Text="{Binding S_LanguageDesc, Source={x:Static local:LocalizedStrings.Instance}}" />
+            </StackPanel>
+            <ComboBox x:Name="interfaceLanguage" Grid.Column="1" MinWidth="200" VerticalAlignment="Center"
+                      SelectionChanged="interfaceLanguage_SelectionChanged"
+                      AutomationProperties.Name="{Binding Nav_Language, Source={x:Static local:LocalizedStrings.Instance}}">
+              <ComboBoxItem x:Name="langEnglish" Tag="en-US" Content="English" />
+              <ComboBoxItem x:Name="langChinese" Tag="zh-CN" Content="简体中文" />
+            </ComboBox>
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <!-- 2. Launch & Shader Behavior -->
+      <Border Classes="card" Padding="18,15">
+        <StackPanel Spacing="11">
+          <TextBlock Classes="sectionTitle"
+                     Text="{Binding S_SectionLaunchBehavior, Source={x:Static local:LocalizedStrings.Instance}}" />
+
+          <CheckBox x:Name="autoLoadCache" Click="autoLoadCache_Click" HorizontalAlignment="Stretch"
+                    AutomationProperties.Name="{Binding S_AutoLoadCache, Source={x:Static local:LocalizedStrings.Instance}}">
+            <StackPanel Spacing="2">
+              <TextBlock FontSize="13.5" Text="{Binding S_AutoLoadCache, Source={x:Static local:LocalizedStrings.Instance}}" />
+              <TextBlock Classes="subtitle" Text="{Binding S_AutoLoadCacheDesc, Source={x:Static local:LocalizedStrings.Instance}}" />
+            </StackPanel>
+          </CheckBox>
+
+          <Border Height="1" Background="{DynamicResource SurfaceBorderBrush}" />
+
+          <CheckBox x:Name="refreshCacheWhenModified" Click="refreshCacheWhenModified_Click" HorizontalAlignment="Stretch"
+                    AutomationProperties.Name="{Binding S_RefreshCache, Source={x:Static local:LocalizedStrings.Instance}}">
+            <StackPanel Spacing="2">
+              <TextBlock FontSize="13.5" Text="{Binding S_RefreshCache, Source={x:Static local:LocalizedStrings.Instance}}" />
+              <TextBlock Classes="subtitle" Text="{Binding S_RefreshCacheDesc, Source={x:Static local:LocalizedStrings.Instance}}" />
+            </StackPanel>
+          </CheckBox>
+
+          <Border Height="1" Background="{DynamicResource SurfaceBorderBrush}" />
+
+          <CheckBox x:Name="restore" Click="restore_Click" HorizontalAlignment="Stretch"
+                    AutomationProperties.Name="{Binding S_Restore, Source={x:Static local:LocalizedStrings.Instance}}">
+            <StackPanel Spacing="2">
+              <TextBlock FontSize="13.5" Text="{Binding S_Restore, Source={x:Static local:LocalizedStrings.Instance}}" />
+              <TextBlock Classes="subtitle" Text="{Binding S_RestoreDesc, Source={x:Static local:LocalizedStrings.Instance}}" />
+            </StackPanel>
+          </CheckBox>
+
+          <Border Height="1" Background="{DynamicResource SurfaceBorderBrush}" />
+
+          <CheckBox x:Name="clearCache" Click="clearCache_Click" HorizontalAlignment="Stretch"
+                    AutomationProperties.Name="{Binding S_Clear, Source={x:Static local:LocalizedStrings.Instance}}">
+            <StackPanel Spacing="2">
+              <TextBlock FontSize="13.5" Text="{Binding S_Clear, Source={x:Static local:LocalizedStrings.Instance}}" />
+              <TextBlock Classes="subtitle" Text="{Binding S_ClearDesc, Source={x:Static local:LocalizedStrings.Instance}}" />
+            </StackPanel>
+          </CheckBox>
+
+          <Border Height="1" Background="{DynamicResource SurfaceBorderBrush}" />
+
+          <CheckBox x:Name="gameExit" Click="gameExit_Click" HorizontalAlignment="Stretch"
+                    AutomationProperties.Name="{Binding S_GameExit, Source={x:Static local:LocalizedStrings.Instance}}">
+            <StackPanel Spacing="2">
+              <TextBlock FontSize="13.5" Text="{Binding S_GameExit, Source={x:Static local:LocalizedStrings.Instance}}" />
+              <TextBlock Classes="subtitle" Text="{Binding S_GameExitDesc, Source={x:Static local:LocalizedStrings.Instance}}" />
+            </StackPanel>
+          </CheckBox>
+
+          <Border Height="1" Background="{DynamicResource SurfaceBorderBrush}" />
+
+          <CheckBox x:Name="compileWarning" Click="compileWarning_Click" HorizontalAlignment="Stretch"
+                    AutomationProperties.Name="{Binding S_CompileWarning, Source={x:Static local:LocalizedStrings.Instance}}">
+            <StackPanel Spacing="2">
+              <TextBlock FontSize="13.5" Text="{Binding S_CompileWarning, Source={x:Static local:LocalizedStrings.Instance}}" />
+              <TextBlock Classes="subtitle" Text="{Binding S_CompileWarningDesc, Source={x:Static local:LocalizedStrings.Instance}}" />
+            </StackPanel>
+          </CheckBox>
+
+          <Border Height="1" Background="{DynamicResource SurfaceBorderBrush}" />
+
+          <CheckBox x:Name="lockModList" Click="lockModList_Click" HorizontalAlignment="Stretch"
+                    AutomationProperties.Name="{Binding S_LockModList, Source={x:Static local:LocalizedStrings.Instance}}">
+            <StackPanel Spacing="2">
+              <TextBlock FontSize="13.5" Text="{Binding S_LockModList, Source={x:Static local:LocalizedStrings.Instance}}" />
+              <TextBlock Classes="subtitle" Text="{Binding S_LockModListDesc, Source={x:Static local:LocalizedStrings.Instance}}" />
+            </StackPanel>
+          </CheckBox>
+
+          <Border Height="1" Background="{DynamicResource SurfaceBorderBrush}" />
+
+          <CheckBox x:Name="pathConfirm" Click="pathConfirm_Click" HorizontalAlignment="Stretch"
+                    AutomationProperties.Name="{Binding S_PathConfirm, Source={x:Static local:LocalizedStrings.Instance}}">
+            <StackPanel Spacing="2">
+              <TextBlock FontSize="13.5" Text="{Binding S_PathConfirm, Source={x:Static local:LocalizedStrings.Instance}}" />
+              <TextBlock Classes="subtitle" Text="{Binding S_PathConfirmDesc, Source={x:Static local:LocalizedStrings.Instance}}" />
+            </StackPanel>
+          </CheckBox>
+        </StackPanel>
+      </Border>
+
+      <!-- 3. Network & Updates -->
+      <Border Classes="card" Padding="18,15">
+        <StackPanel Spacing="12">
+          <TextBlock Classes="sectionTitle"
+                     Text="{Binding S_Network, Source={x:Static local:LocalizedStrings.Instance}}" />
+
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+            <StackPanel Spacing="2" VerticalAlignment="Center">
+              <TextBlock FontSize="13.5" FontWeight="Medium"
+                         Text="{Binding S_Proxy, Source={x:Static local:LocalizedStrings.Instance}}" />
+              <TextBlock Classes="subtitle"
+                         Text="{Binding S_ProxyDesc, Source={x:Static local:LocalizedStrings.Instance}}" />
+            </StackPanel>
+            <ComboBox x:Name="proxyMode" Grid.Column="1" MinWidth="240" VerticalAlignment="Center"
+                      SelectionChanged="ProxyDraftChanged"
+                      AutomationProperties.Name="{Binding S_Proxy, Source={x:Static local:LocalizedStrings.Instance}}">
+              <ComboBoxItem x:Name="systemProxy" Content="{Binding S_ProxySystem, Source={x:Static local:LocalizedStrings.Instance}}" />
+              <ComboBoxItem x:Name="directProxy" Content="{Binding S_ProxyDirect, Source={x:Static local:LocalizedStrings.Instance}}" />
+              <ComboBoxItem x:Name="customProxy" Content="{Binding S_ProxyCustom, Source={x:Static local:LocalizedStrings.Instance}}" />
+            </ComboBox>
+          </Grid>
+
+          <TextBox x:Name="proxyAddress" IsVisible="False" MaxLength="512" TextChanged="ProxyDraftChanged"
+                   PlaceholderText="http://127.0.0.1:7890"
+                   AutomationProperties.Name="{Binding S_ProxyAddress, Source={x:Static local:LocalizedStrings.Instance}}" />
+
+          <TextBlock x:Name="proxyInvalid" IsVisible="False" FontSize="12.5"
+                     Foreground="{DynamicResource SemanticDangerBrush}" TextWrapping="Wrap"
+                     Text="{Binding S_ProxyInvalid, Source={x:Static local:LocalizedStrings.Instance}}" />
+
+          <Border x:Name="proxyRestartBanner" IsVisible="False"
+                  Background="{DynamicResource SemanticInfoSurfaceBrush}"
+                  BorderBrush="{DynamicResource SemanticInfoBorderBrush}"
+                  BorderThickness="1" CornerRadius="0" Padding="12,8">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Classes="glyphIcon" Text="&#xE946;" FontSize="14"
+                         Foreground="{DynamicResource SemanticInfoBrush}" />
+              <TextBlock x:Name="proxyRestart" IsVisible="False" FontSize="12.5" TextWrapping="Wrap"
+                         Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"
+                         Text="{Binding S_ProxySavedRestart, Source={x:Static local:LocalizedStrings.Instance}}" />
+            </StackPanel>
+          </Border>
+
+          <Border Height="1" Background="{DynamicResource SurfaceBorderBrush}" />
+
+          <CheckBox x:Name="accelerateLauncherUpdates" Click="accelerateLauncherUpdates_Click" HorizontalAlignment="Stretch"
+                    AutomationProperties.Name="{Binding S_AccelerateUpdates, Source={x:Static local:LocalizedStrings.Instance}}">
+            <StackPanel Spacing="2">
+              <TextBlock FontSize="13.5" Text="{Binding S_AccelerateUpdates, Source={x:Static local:LocalizedStrings.Instance}}" />
+              <TextBlock Classes="subtitle" Text="{Binding S_AccelerateUpdatesDesc, Source={x:Static local:LocalizedStrings.Instance}}" />
+            </StackPanel>
+          </CheckBox>
+        </StackPanel>
+      </Border>
+
+      <!-- 4. Interface Preferences -->
+      <Border Classes="card" Padding="18,15">
+        <StackPanel Spacing="11">
+          <TextBlock Classes="sectionTitle"
+                     Text="{Binding S_SectionInterface, Source={x:Static local:LocalizedStrings.Instance}}" />
+
+          <CheckBox x:Name="rememberWindowPlacement" Click="rememberWindowPlacement_Click" HorizontalAlignment="Stretch"
+                    AutomationProperties.Name="{Binding S_RememberWindowPlacement, Source={x:Static local:LocalizedStrings.Instance}}">
+            <StackPanel Spacing="2">
+              <TextBlock FontSize="13.5" Text="{Binding S_RememberWindowPlacement, Source={x:Static local:LocalizedStrings.Instance}}" />
+              <TextBlock Classes="subtitle" Text="{Binding S_RememberWindowPlacementDesc, Source={x:Static local:LocalizedStrings.Instance}}" />
+            </StackPanel>
+          </CheckBox>
+
+          <Border Height="1" Background="{DynamicResource SurfaceBorderBrush}" />
+
+          <CheckBox x:Name="hideDonationBanner" Click="hideDonationBanner_Click" HorizontalAlignment="Stretch"
+                    AutomationProperties.Name="{Binding S_HideDonationBanner, Source={x:Static local:LocalizedStrings.Instance}}">
+            <StackPanel Spacing="2">
+              <TextBlock FontSize="13.5" Text="{Binding S_HideDonationBanner, Source={x:Static local:LocalizedStrings.Instance}}" />
+              <TextBlock Classes="subtitle" Text="{Binding S_HideDonationBannerDesc, Source={x:Static local:LocalizedStrings.Instance}}" />
+            </StackPanel>
+          </CheckBox>
+        </StackPanel>
+      </Border>
+
+      <!-- 5. Mod Alias Rules (Collapsible) -->
+      <Expander x:Name="modAliasesExpander" HorizontalAlignment="Stretch" Padding="18,14">
+        <Expander.Header>
+          <StackPanel Spacing="2">
+            <TextBlock FontSize="14.5" FontWeight="SemiBold"
+                       Text="{Binding MA_Title, Source={x:Static local:LocalizedStrings.Instance}}" />
+            <TextBlock Classes="subtitle"
+                       Text="{Binding MA_Subtitle, Source={x:Static local:LocalizedStrings.Instance}}" />
+          </StackPanel>
+        </Expander.Header>
+        <StackPanel x:Name="modAliasesPanel" Spacing="12" Margin="0,10,0,0">
+          <TextBlock Classes="subtitle" Text="{Binding MA_Hint, Source={x:Static local:LocalizedStrings.Instance}}" />
+          <CheckBox x:Name="enableItemAliases" Click="enableItemAliases_Click" HorizontalAlignment="Stretch"
+                    AutomationProperties.Name="{Binding MA_EnableItemMapping, Source={x:Static local:LocalizedStrings.Instance}}">
+            <StackPanel Spacing="2">
+              <TextBlock FontSize="13.5" Text="{Binding MA_EnableItemMapping, Source={x:Static local:LocalizedStrings.Instance}}" />
+              <TextBlock Classes="subtitle" Text="{Binding MA_EnableItemMappingDesc, Source={x:Static local:LocalizedStrings.Instance}}" />
+            </StackPanel>
+          </CheckBox>
+
+          <!-- Rules List -->
+          <Border Classes="cardSubtle" Padding="12,10">
+            <StackPanel Spacing="8">
+              <TextBox x:Name="aliasSearch" TextChanged="aliasSearch_TextChanged"
+                       PlaceholderText="{Binding MA_Search, Source={x:Static local:LocalizedStrings.Instance}}"
+                       AutomationProperties.Name="{Binding MA_Search, Source={x:Static local:LocalizedStrings.Instance}}">
+                <TextBox.InnerLeftContent>
+                  <TextBlock Classes="glyphIcon" Text="&#xE721;" FontSize="13" Margin="8,0,2,0"
+                             Foreground="{DynamicResource TextMutedBrush}" />
+                </TextBox.InnerLeftContent>
+              </TextBox>
+              <DataGrid x:Name="aliasRules" Height="200" AutoGenerateColumns="False" IsReadOnly="True"
+                        Background="Transparent" SelectionMode="Single" CanUserSortColumns="False"
+                        CanUserResizeColumns="True" SelectionChanged="aliasRules_SelectionChanged">
+                <DataGrid.Columns>
+                  <DataGridTemplateColumn Header="{Binding MA_RuleType, Source={x:Static local:LocalizedStrings.Instance}}" Width="Auto">
+                    <DataGridTemplateColumn.CellTemplate>
+                      <DataTemplate x:DataType="local:ModAliasRule">
+                        <TextBlock Text="{Binding KindLabel}" Margin="8,0" VerticalAlignment="Center" />
+                      </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                  </DataGridTemplateColumn>
+                  <DataGridTemplateColumn Header="{Binding MA_Target, Source={x:Static local:LocalizedStrings.Instance}}" Width="*" MinWidth="100">
+                    <DataGridTemplateColumn.CellTemplate>
+                      <DataTemplate x:DataType="local:ModAliasRule">
+                        <TextBlock Text="{Binding TargetLabel}" ToolTip.Tip="{Binding TargetLabel}" TextTrimming="CharacterEllipsis" Margin="8,0" VerticalAlignment="Center" />
+                      </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                  </DataGridTemplateColumn>
+                  <DataGridTemplateColumn Header="{Binding MA_Alias, Source={x:Static local:LocalizedStrings.Instance}}" Width="*" MinWidth="100">
+                    <DataGridTemplateColumn.CellTemplate>
+                      <DataTemplate x:DataType="local:ModAliasRule">
+                        <TextBlock Text="{Binding Alias}" ToolTip.Tip="{Binding Alias}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource SemanticInfoBrush}" Margin="8,0" VerticalAlignment="Center" />
+                      </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                  </DataGridTemplateColumn>
+                </DataGrid.Columns>
+              </DataGrid>
+              <TextBlock x:Name="aliasEmpty" Classes="caption"
+                         Text="{Binding MA_Empty, Source={x:Static local:LocalizedStrings.Instance}}" />
+            </StackPanel>
+          </Border>
+
+          <!-- Rule Editor -->
+          <Border Classes="cardSubtle" Padding="14,12">
+            <StackPanel Spacing="10">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                <TextBlock FontSize="13" FontWeight="Medium" VerticalAlignment="Center"
+                           Text="{Binding MA_RuleType, Source={x:Static local:LocalizedStrings.Instance}}" />
+                <ComboBox x:Name="aliasRuleKind" Grid.Column="1" MinWidth="200" SelectedIndex="0"
+                          SelectionChanged="aliasRuleKind_SelectionChanged"
+                          AutomationProperties.Name="{Binding MA_RuleType, Source={x:Static local:LocalizedStrings.Instance}}">
+                  <ComboBoxItem Content="{Binding MA_KindField, Source={x:Static local:LocalizedStrings.Instance}}" />
+                  <ComboBoxItem Content="{Binding MA_KindItem, Source={x:Static local:LocalizedStrings.Instance}}" />
+                </ComboBox>
+              </Grid>
+              <TextBlock x:Name="aliasKindExample" Classes="caption" />
+
+              <StackPanel x:Name="aliasNameEditor" Spacing="6">
+                <TextBlock FontSize="13" Text="{Binding MA_OriginalName, Source={x:Static local:LocalizedStrings.Instance}}" />
+                <TextBox x:Name="aliasOriginalName" MaxLength="1024" TextChanged="aliasDraft_TextChanged"
+                         AutomationProperties.Name="{Binding MA_OriginalName, Source={x:Static local:LocalizedStrings.Instance}}" />
+              </StackPanel>
+
+              <StackPanel x:Name="aliasItemEditor" Spacing="8" IsVisible="False">
+                <TextBox x:Name="aliasWorkshopSearch" TextChanged="aliasWorkshopSearch_TextChanged"
+                         PlaceholderText="{Binding MA_WorkshopSearch, Source={x:Static local:LocalizedStrings.Instance}}"
+                         AutomationProperties.Name="{Binding MA_WorkshopSearch, Source={x:Static local:LocalizedStrings.Instance}}" />
+                <ComboBox x:Name="aliasWorkshopResults" SelectionChanged="aliasWorkshopResults_SelectionChanged" HorizontalAlignment="Stretch"
+                          PlaceholderText="{Binding MA_WorkshopSelect, Source={x:Static local:LocalizedStrings.Instance}}"
+                          AutomationProperties.Name="{Binding MA_WorkshopSelect, Source={x:Static local:LocalizedStrings.Instance}}" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                  <TextBox x:Name="aliasUrl" MaxLength="4096" TextChanged="aliasUrl_TextChanged"
+                           PlaceholderText="{Binding MA_ItemUrl, Source={x:Static local:LocalizedStrings.Instance}}"
+                           AutomationProperties.Name="{Binding MA_ItemUrl, Source={x:Static local:LocalizedStrings.Instance}}" />
+                  <Button Grid.Column="1" x:Name="aliasResolve" Classes="secondary" Click="aliasResolve_Click"
+                          Content="{Binding MA_ResolveItem, Source={x:Static local:LocalizedStrings.Instance}}" />
+                </Grid>
+                <TextBlock x:Name="aliasItemTarget" FontSize="13" FontWeight="SemiBold"
+                           Foreground="{DynamicResource SemanticInfoBrush}" TextWrapping="Wrap" />
+              </StackPanel>
+
+              <StackPanel Spacing="6">
+                <TextBlock FontSize="13" Text="{Binding MA_Alias, Source={x:Static local:LocalizedStrings.Instance}}" />
+                <TextBox x:Name="aliasValue" MaxLength="1024" TextChanged="aliasDraft_TextChanged"
+                         AutomationProperties.Name="{Binding MA_Alias, Source={x:Static local:LocalizedStrings.Instance}}" />
+                <TextBox x:Name="aliasPreviewName" MaxLength="1024" TextChanged="aliasDraft_TextChanged"
+                         PlaceholderText="{Binding MA_SampleName, Source={x:Static local:LocalizedStrings.Instance}}"
+                         AutomationProperties.Name="{Binding MA_SampleName, Source={x:Static local:LocalizedStrings.Instance}}" />
+                <Border x:Name="aliasPreviewBanner" IsVisible="{Binding IsVisible, ElementName=aliasPreview}"
+                        Background="{DynamicResource SemanticInfoSurfaceBrush}"
+                        BorderBrush="{DynamicResource SemanticInfoBorderBrush}"
+                        BorderThickness="1" Padding="10,6">
+                  <TextBlock x:Name="aliasPreview" FontSize="12.5" TextWrapping="Wrap" IsVisible="False"
+                             Foreground="{DynamicResource TextPrimaryBrush}" />
+                </Border>
+              </StackPanel>
+
+              <WrapPanel ItemSpacing="8" LineSpacing="6">
+                <Button x:Name="saveAliasRule" Classes="primary" Click="saveAliasRule_Click"
+                        Content="{Binding MA_Save, Source={x:Static local:LocalizedStrings.Instance}}" />
+                <Button x:Name="deleteAliasRule" Classes="danger" Click="deleteAliasRule_Click" IsEnabled="False"
+                        Content="{Binding MA_Delete, Source={x:Static local:LocalizedStrings.Instance}}" />
+              </WrapPanel>
+              <TextBlock x:Name="aliasError" Foreground="{DynamicResource SemanticDangerBrush}"
+                         FontSize="12.5" TextWrapping="Wrap" IsVisible="False" />
+            </StackPanel>
+          </Border>
         </StackPanel>
       </Expander>
     </StackPanel>

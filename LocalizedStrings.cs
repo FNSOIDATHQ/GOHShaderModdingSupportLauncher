@@ -164,7 +164,51 @@ public sealed class LocalizedStrings : INotifyPropertyChanged
         nameof(L_SafeDesc),
         nameof(L_SummaryShaderActive),
         nameof(L_SummaryTitle),
-        nameof(Nav_Language)
+        nameof(Nav_Language),
+        nameof(M_ClearSearch),
+        nameof(M_DoubleClickHint),
+        nameof(M_DragOrderHint),
+        nameof(M_DragHandleTip),
+        nameof(M_MoveUp),
+        nameof(M_MoveDown),
+        nameof(P_MoreActions),
+        nameof(S_PageSubtitle),
+        nameof(S_SectionPaths),
+        nameof(S_ProfileAccountDesc),
+        nameof(S_LanguageDesc),
+        nameof(S_SectionLaunchBehavior),
+        nameof(S_AutoLoadCacheDesc),
+        nameof(S_RefreshCacheDesc),
+        nameof(S_RestoreDesc),
+        nameof(S_ClearDesc),
+        nameof(S_GameExitDesc),
+        nameof(S_CompileWarningDesc),
+        nameof(S_LockModListDesc),
+        nameof(S_PathConfirmDesc),
+        nameof(S_ProxyDesc),
+        nameof(S_ProxySavedRestart),
+        nameof(S_AccelerateUpdatesDesc),
+        nameof(S_SectionInterface),
+        nameof(S_RememberWindowPlacementDesc),
+        nameof(S_HideDonationBannerDesc),
+        nameof(MA_Subtitle),
+        nameof(MA_EnableItemMappingDesc),
+        nameof(U_PageSubtitle),
+        nameof(U_GroupQuickOpen),
+        nameof(U_GroupMaintenance),
+        nameof(U_GroupDanger),
+        nameof(U_ClearModSubscriptionCacheDesc),
+        nameof(U_ResetLauncherDesc),
+        nameof(U_MultiplayerSyncDiagnosticsDesc),
+        nameof(U_ClearAllCacheDesc),
+        nameof(U_RestoreDesc),
+        nameof(C_PageSubtitle),
+        nameof(C_PathPlaceholder),
+        nameof(C_ComingSoonTitle),
+        nameof(C_ComingSoonDesc),
+        nameof(C_EnableEnvMapsDesc),
+        nameof(C_BackupWarning),
+        nameof(C_ClearConsole)
     ];
 
     private LocalizedStrings() { }
@@ -330,6 +374,50 @@ public sealed class LocalizedStrings : INotifyPropertyChanged
     public string L_SummaryShaderActive => this[nameof(L_SummaryShaderActive)];
     public string L_SummaryTitle => this[nameof(L_SummaryTitle)];
     public string Nav_Language => this[nameof(Nav_Language)];
+    public string M_ClearSearch => this[nameof(M_ClearSearch)];
+    public string M_DoubleClickHint => this[nameof(M_DoubleClickHint)];
+    public string M_DragOrderHint => this[nameof(M_DragOrderHint)];
+    public string M_DragHandleTip => this[nameof(M_DragHandleTip)];
+    public string M_MoveUp => this[nameof(M_MoveUp)];
+    public string M_MoveDown => this[nameof(M_MoveDown)];
+    public string P_MoreActions => this[nameof(P_MoreActions)];
+    public string S_PageSubtitle => this[nameof(S_PageSubtitle)];
+    public string S_SectionPaths => this[nameof(S_SectionPaths)];
+    public string S_ProfileAccountDesc => this[nameof(S_ProfileAccountDesc)];
+    public string S_LanguageDesc => this[nameof(S_LanguageDesc)];
+    public string S_SectionLaunchBehavior => this[nameof(S_SectionLaunchBehavior)];
+    public string S_AutoLoadCacheDesc => this[nameof(S_AutoLoadCacheDesc)];
+    public string S_RefreshCacheDesc => this[nameof(S_RefreshCacheDesc)];
+    public string S_RestoreDesc => this[nameof(S_RestoreDesc)];
+    public string S_ClearDesc => this[nameof(S_ClearDesc)];
+    public string S_GameExitDesc => this[nameof(S_GameExitDesc)];
+    public string S_CompileWarningDesc => this[nameof(S_CompileWarningDesc)];
+    public string S_LockModListDesc => this[nameof(S_LockModListDesc)];
+    public string S_PathConfirmDesc => this[nameof(S_PathConfirmDesc)];
+    public string S_ProxyDesc => this[nameof(S_ProxyDesc)];
+    public string S_ProxySavedRestart => this[nameof(S_ProxySavedRestart)];
+    public string S_AccelerateUpdatesDesc => this[nameof(S_AccelerateUpdatesDesc)];
+    public string S_SectionInterface => this[nameof(S_SectionInterface)];
+    public string S_RememberWindowPlacementDesc => this[nameof(S_RememberWindowPlacementDesc)];
+    public string S_HideDonationBannerDesc => this[nameof(S_HideDonationBannerDesc)];
+    public string MA_Subtitle => this[nameof(MA_Subtitle)];
+    public string MA_EnableItemMappingDesc => this[nameof(MA_EnableItemMappingDesc)];
+    public string U_PageSubtitle => this[nameof(U_PageSubtitle)];
+    public string U_GroupQuickOpen => this[nameof(U_GroupQuickOpen)];
+    public string U_GroupMaintenance => this[nameof(U_GroupMaintenance)];
+    public string U_GroupDanger => this[nameof(U_GroupDanger)];
+    public string U_ClearModSubscriptionCacheDesc => this[nameof(U_ClearModSubscriptionCacheDesc)];
+    public string U_ResetLauncherDesc => this[nameof(U_ResetLauncherDesc)];
+    public string U_MultiplayerSyncDiagnosticsDesc => this[nameof(U_MultiplayerSyncDiagnosticsDesc)];
+    public string U_ClearAllCacheDesc => this[nameof(U_ClearAllCacheDesc)];
+    public string U_RestoreDesc => this[nameof(U_RestoreDesc)];
+    public string C_PageSubtitle => this[nameof(C_PageSubtitle)];
+    public string C_PathPlaceholder => this[nameof(C_PathPlaceholder)];
+    public string C_ComingSoonTitle => this[nameof(C_ComingSoonTitle)];
+    public string C_ComingSoonDesc => this[nameof(C_ComingSoonDesc)];
+    public string C_EnableEnvMapsDesc => this[nameof(C_EnableEnvMapsDesc)];
+    public string C_BackupWarning => this[nameof(C_BackupWarning)];
+    public string C_ClearConsole => this[nameof(C_ClearConsole)];
 
     public event PropertyChangedEventHandler? PropertyChanged;
 

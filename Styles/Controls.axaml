@@ -1,7 +1,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <!-- Global Sharp Fluent Zero-Radius Overrides -->
-  <Style Selector="Button, ToggleButton, ComboBox, TextBox, Expander, ListBoxItem, TabItem, CheckBox, MenuFlyoutPresenter">
+  <Style Selector="Button, ToggleButton, ComboBox, TextBox, Expander, ListBoxItem, TabItem, CheckBox, MenuFlyoutPresenter, ProgressBar">
     <Setter Property="CornerRadius" Value="0" />
   </Style>
   <Style Selector="Border">
@@ -65,6 +65,13 @@
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="0" />
     <Setter Property="Padding" Value="14,10" />
+  </Style>
+  <Style Selector="Border.cardDanger">
+    <Setter Property="Background" Value="{DynamicResource SemanticDangerSurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SemanticDangerBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="Padding" Value="16,13" />
   </Style>
 
   <!-- Sharp Badges -->
@@ -158,14 +165,34 @@
   </Style>
 
   <Style Selector="Button.danger">
-    <Setter Property="Background" Value="{DynamicResource SemanticDangerSurfaceBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource SemanticDangerBrush}" />
+    <Setter Property="Background" Value="#38EF4444" />
+    <Setter Property="Foreground" Value="#FCA5A5" />
     <Setter Property="BorderBrush" Value="{DynamicResource SemanticDangerBorderBrush}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="0" />
     <Setter Property="Padding" Value="14,8" />
+    <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#55EF4444" />
+    <Setter Property="Foreground" Value="#FECACA" />
+  </Style>
+
+  <!-- Unified Typography for Tabs and DataGrid Headers -->
+  <Style Selector="TabItem">
+    <Setter Property="FontSize" Value="14.5" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="MinHeight" Value="36" />
+    <Setter Property="Padding" Value="12,6" />
+  </Style>
+  <Style Selector="DataGridColumnHeader">
+    <Setter Property="Background" Value="{DynamicResource SurfaceSubtleBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+    <Setter Property="FontSize" Value="12.5" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="MinHeight" Value="32" />
   </Style>
 
   <Style Selector="Button.pill">

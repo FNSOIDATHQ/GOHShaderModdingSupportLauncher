@@ -1371,4 +1371,81 @@
   <data name="L_DismissBanner" xml:space="preserve"><value>不再提示</value></data>
   <data name="A_PageTitle" xml:space="preserve"><value>关于</value></data>
   <data name="A_CommunityTitle" xml:space="preserve"><value>反馈与社区</value></data>
+  <data name="M_ClearSearch" xml:space="preserve"><value>清空搜索</value></data>
+  <data name="M_SearchMatches" xml:space="preserve"><value>{0} / {1}</value></data>
+  <data name="M_DoubleClickHint" xml:space="preserve"><value>双击列表项快速移入/移出</value></data>
+  <data name="M_DragOrderHint" xml:space="preserve"><value>拖拽或点 ↑↓ 调整加载顺序</value></data>
+  <data name="M_DragHandleTip" xml:space="preserve"><value>按住拖拽调整加载优先级</value></data>
+  <data name="M_MoveUp" xml:space="preserve"><value>上移（Alt+↑）</value></data>
+  <data name="M_MoveDown" xml:space="preserve"><value>下移（Alt+↓）</value></data>
+  <data name="M_NoModSelectedShort" xml:space="preserve"><value>未选择 Mod</value></data>
+  <data name="M_SelectedModTarget" xml:space="preserve"><value>当前选中：{0}</value></data>
+  <data name="M_SelectedModCount" xml:space="preserve"><value>已选中 {0} 个 Mod</value></data>
+  <data name="M_TipLoadSelected" xml:space="preserve"><value>加载已选中的 {0} 个 Mod</value></data>
+  <data name="M_TipSelectAvailable" xml:space="preserve"><value>请先在左侧选择要加载的 Mod</value></data>
+  <data name="M_TipUnloadSelected" xml:space="preserve"><value>卸载已选中的 {0} 个 Mod</value></data>
+  <data name="M_TipSelectLoaded" xml:space="preserve"><value>请先在右侧选择要卸载的 Mod</value></data>
+  <data name="M_TipSelectSingleMod" xml:space="preserve"><value>请先选择单个 Mod 以使用此操作</value></data>
+  <data name="M_TipFolderMissing" xml:space="preserve"><value>该 Mod 文件夹不存在</value></data>
+  <data name="M_MissingModFolderHint" xml:space="preserve"><value>磁盘上缺少此 Mod 文件夹</value></data>
+  <data name="P_MoreActions" xml:space="preserve"><value>更多预设操作</value></data>
+  <data name="P_NoPresetTip" xml:space="preserve"><value>请先保存预设或选择已有预设</value></data>
+  <data name="P_LoadedToast" xml:space="preserve"><value>已加载预设“{0}”。</value></data>
+  <data name="P_SavedToast" xml:space="preserve"><value>已保存预设“{0}”。</value></data>
+  <data name="P_RenamedToast" xml:space="preserve"><value>预设已重命名为“{0}”。</value></data>
+  <data name="P_DeletedToast" xml:space="preserve"><value>已删除预设“{0}”。</value></data>
+  <data name="MI_RulesBoundary" xml:space="preserve"><value>检查规则与边界说明</value></data>
+  <data name="MI_StatusLabel" xml:space="preserve"><value>激活状态</value></data>
+  <data name="S_PageSubtitle" xml:space="preserve"><value>配置游戏路径、启动行为、网络代理与界面偏好。</value></data>
+  <data name="S_SectionPaths" xml:space="preserve"><value>游戏路径与语言</value></data>
+  <data name="S_ProfileAccountDesc" xml:space="preserve"><value>选择要管理 Mod 列表与配置的游戏档案账号。</value></data>
+  <data name="S_LanguageDesc" xml:space="preserve"><value>立即切换启动器界面显示语言。</value></data>
+  <data name="S_PathSaved" xml:space="preserve"><value>路径已更新并保存。</value></data>
+  <data name="S_SectionLaunchBehavior" xml:space="preserve"><value>启动与着色器行为</value></data>
+  <data name="S_AutoLoadCacheDesc" xml:space="preserve"><value>启动前自动加载已启用着色器 Mod 自带的预编译缓存。</value></data>
+  <data name="S_RefreshCacheDesc" xml:space="preserve"><value>检测着色器文件变动并在需要时自动刷新着色器缓存。</value></data>
+  <data name="S_RestoreDesc" xml:space="preserve"><value>游戏退出后自动还原游戏原版 shader.pak 文件。</value></data>
+  <data name="S_ClearDesc" xml:space="preserve"><value>游戏退出后自动清空游戏着色器缓存目录。</value></data>
+  <data name="S_GameExitDesc" xml:space="preserve"><value>游戏关闭后自动重新显示启动器窗口。</value></data>
+  <data name="S_CompileWarningDesc" xml:space="preserve"><value>游戏退出后检查日志并在出现着色器编译异常时提示。</value></data>
+  <data name="S_LockModListDesc" xml:space="preserve"><value>防止游戏退出时重置或覆盖你设定的 Mod 加载顺序。</value></data>
+  <data name="S_PathConfirmDesc" xml:space="preserve"><value>每次启动时确认自动检测到的游戏目录与配置目录。</value></data>
+  <data name="S_ProxyDesc" xml:space="preserve"><value>选择启动器访问 ModDB、GitHub 与更新服务的联网方式。</value></data>
+  <data name="S_ProxySavedRestart" xml:space="preserve"><value>已保存，代理设置将在下次启动时生效。</value></data>
+  <data name="S_AccelerateUpdatesDesc" xml:space="preserve"><value>检查与下载启动器更新时优先尝试内置加速线路。</value></data>
+  <data name="S_SectionInterface" xml:space="preserve"><value>界面偏好</value></data>
+  <data name="S_RememberWindowPlacementDesc" xml:space="preserve"><value>下次启动时自动恢复上次的窗口位置与尺寸。</value></data>
+  <data name="S_HideDonationBannerDesc" xml:space="preserve"><value>隐藏启动器首页顶部的支持开发横幅提示。</value></data>
+  <data name="MA_Subtitle" xml:space="preserve"><value>在不改动 Mod 文件的前提下自定义显示名称。</value></data>
+  <data name="MA_EnableItemMappingDesc" xml:space="preserve"><value>按工坊或订阅物品 ID 精准匹配，即使作者改名也能保持别名生效。</value></data>
+  <data name="MA_KindFieldExample" xml:space="preserve"><value>示例：将 Mod 名称中匹配的字段替换为别名，例如把“system imp”替换为“系统改进”。</value></data>
+  <data name="MA_KindItemExample" xml:space="preserve"><value>示例：按 Steam 创意工坊或订阅物品 ID 精准重命名指定 Mod。</value></data>
+  <data name="U_PageSubtitle" xml:space="preserve"><value>快速打开常用目录、排查联机不同步问题及维护缓存。</value></data>
+  <data name="U_GroupQuickOpen" xml:space="preserve"><value>快速打开目录与文件</value></data>
+  <data name="U_GroupMaintenance" xml:space="preserve"><value>诊断与缓存维护</value></data>
+  <data name="U_GroupDanger" xml:space="preserve"><value>重置与恢复（危险操作）</value></data>
+  <data name="U_ClearModSubscriptionCacheDesc" xml:space="preserve"><value>清理订阅页缓存的网页数据与缩略图，不会删除已安装的 Mod。</value></data>
+  <data name="U_ResetLauncherDesc" xml:space="preserve"><value>清除启动器全部配置、缓存与偏好设置并退出，下次启动将重新初始化。</value></data>
+  <data name="U_MultiplayerSyncDiagnosticsDesc" xml:space="preserve"><value>检测档案目录对齐、盘符文件系统、.pak/散文件碰撞，并支持与队友报告一键对比。</value></data>
+  <data name="U_ClearAllCacheDesc" xml:space="preserve"><value>清空游戏已编译的 DirectX 着色器缓存，可用于解决画面异常或着色器未更新。</value></data>
+  <data name="U_RestoreDesc" xml:space="preserve"><value>使用启动器内置备份覆写并还原游戏 resource\shader.pak 原版着色器包。</value></data>
+  <data name="MSD_RawComparison" xml:space="preserve"><value>查看纯文本对比结果</value></data>
+  <data name="MSD_BadgeOk" xml:space="preserve"><value>正常</value></data>
+  <data name="MSD_BadgeWarn" xml:space="preserve"><value>警告</value></data>
+  <data name="MSD_BadgeError" xml:space="preserve"><value>异常</value></data>
+  <data name="MSD_BadgeDiff" xml:space="preserve"><value>差异</value></data>
+  <data name="C_PageSubtitle" xml:space="preserve"><value>批量处理 Mod 贴图与材质（.mtl）文件以启用着色器特性支持。</value></data>
+  <data name="C_PathPlaceholder" xml:space="preserve"><value>选择或输入 Mod 文件夹路径...</value></data>
+  <data name="C_PathReady" xml:space="preserve"><value>目标目录有效，可以开始处理。</value></data>
+  <data name="C_ComingSoonTitle" xml:space="preserve"><value>功能开发中</value></data>
+  <data name="C_ComingSoonDesc" xml:space="preserve"><value>该转换工具计划在后续版本提供，目前尚未开放使用。</value></data>
+  <data name="C_EnableEnvMapsDesc" xml:space="preserve"><value>递归扫描目标目录内的 .pak 与散装 .mtl 文件，批量启用环境贴图与视差参数。</value></data>
+  <data name="C_BackupWarning" xml:space="preserve"><value>此操作会直接原地修改目录内的 .pak 和 .mtl 文件，执行前请务必先做好备份。</value></data>
+  <data name="C_ConfirmRun" xml:space="preserve"><value>即将直接修改以下目录中的 .pak 和 .mtl 文件：&#10;{0}&#10;&#10;请确认已完成备份，是否继续执行？</value></data>
+  <data name="C_ScanningFiles" xml:space="preserve"><value>正在扫描 .pak 与 .mtl 文件...</value></data>
+  <data name="C_ProgressStatus" xml:space="preserve"><value>正在处理 {0} / {1}：{2}</value></data>
+  <data name="C_NoFilesModified" xml:space="preserve"><value>未发现需要修改的 .mtl 文件。</value></data>
+  <data name="C_CompleteToast" xml:space="preserve"><value>处理完成：共更新 {0} 个材质文件。</value></data>
+  <data name="C_ConvertFailed" xml:space="preserve"><value>材质转换失败：&#10;&#10;{0}</value></data>
+  <data name="C_ClearConsole" xml:space="preserve"><value>清空日志</value></data>
 </root>

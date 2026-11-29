@@ -1371,4 +1371,81 @@ Manual changes outside mods cannot be undone here.</value></data>
   <data name="L_DismissBanner" xml:space="preserve"><value>Don't show again</value></data>
   <data name="A_PageTitle" xml:space="preserve"><value>About</value></data>
   <data name="A_CommunityTitle" xml:space="preserve"><value>Feedback &amp; Support</value></data>
+  <data name="M_ClearSearch" xml:space="preserve"><value>Clear search</value></data>
+  <data name="M_SearchMatches" xml:space="preserve"><value>{0} / {1}</value></data>
+  <data name="M_DoubleClickHint" xml:space="preserve"><value>Double-click row to move</value></data>
+  <data name="M_DragOrderHint" xml:space="preserve"><value>Drag or use ↑↓ to reorder priority</value></data>
+  <data name="M_DragHandleTip" xml:space="preserve"><value>Drag to reorder load priority</value></data>
+  <data name="M_MoveUp" xml:space="preserve"><value>Move up (Alt+Up)</value></data>
+  <data name="M_MoveDown" xml:space="preserve"><value>Move down (Alt+Down)</value></data>
+  <data name="M_NoModSelectedShort" xml:space="preserve"><value>No mod selected</value></data>
+  <data name="M_SelectedModTarget" xml:space="preserve"><value>Selected: {0}</value></data>
+  <data name="M_SelectedModCount" xml:space="preserve"><value>{0} mods selected</value></data>
+  <data name="M_TipLoadSelected" xml:space="preserve"><value>Load {0} selected mod(s)</value></data>
+  <data name="M_TipSelectAvailable" xml:space="preserve"><value>Select one or more available mods to load</value></data>
+  <data name="M_TipUnloadSelected" xml:space="preserve"><value>Unload {0} selected mod(s)</value></data>
+  <data name="M_TipSelectLoaded" xml:space="preserve"><value>Select one or more loaded mods to unload</value></data>
+  <data name="M_TipSelectSingleMod" xml:space="preserve"><value>Select a single mod to use this action</value></data>
+  <data name="M_TipFolderMissing" xml:space="preserve"><value>Mod folder does not exist on disk</value></data>
+  <data name="M_MissingModFolderHint" xml:space="preserve"><value>Mod folder is missing on disk</value></data>
+  <data name="P_MoreActions" xml:space="preserve"><value>More preset actions</value></data>
+  <data name="P_NoPresetTip" xml:space="preserve"><value>Save a preset first or select an existing preset</value></data>
+  <data name="P_LoadedToast" xml:space="preserve"><value>Loaded preset "{0}".</value></data>
+  <data name="P_SavedToast" xml:space="preserve"><value>Saved preset "{0}".</value></data>
+  <data name="P_RenamedToast" xml:space="preserve"><value>Renamed preset to "{0}".</value></data>
+  <data name="P_DeletedToast" xml:space="preserve"><value>Deleted preset "{0}".</value></data>
+  <data name="MI_RulesBoundary" xml:space="preserve"><value>Inspection rules &amp; boundaries</value></data>
+  <data name="MI_StatusLabel" xml:space="preserve"><value>Activation</value></data>
+  <data name="S_PageSubtitle" xml:space="preserve"><value>Configure game paths, launch behavior, network proxy, and interface preferences.</value></data>
+  <data name="S_SectionPaths" xml:space="preserve"><value>Game Paths &amp; Language</value></data>
+  <data name="S_ProfileAccountDesc" xml:space="preserve"><value>Choose which in-game profile account's mod list and options to manage.</value></data>
+  <data name="S_LanguageDesc" xml:space="preserve"><value>Switch the launcher interface language immediately.</value></data>
+  <data name="S_PathSaved" xml:space="preserve"><value>Path updated and saved.</value></data>
+  <data name="S_SectionLaunchBehavior" xml:space="preserve"><value>Launch &amp; Shader Behavior</value></data>
+  <data name="S_AutoLoadCacheDesc" xml:space="preserve"><value>Automatically apply precompiled shader cache bundled inside active shader mods before launching.</value></data>
+  <data name="S_RefreshCacheDesc" xml:space="preserve"><value>Detect shader file changes and refresh cached shaders automatically when needed.</value></data>
+  <data name="S_RestoreDesc" xml:space="preserve"><value>Restore the original vanilla shader.pak file automatically after the game exits.</value></data>
+  <data name="S_ClearDesc" xml:space="preserve"><value>Clear the game's compiled shader cache directory after exiting.</value></data>
+  <data name="S_GameExitDesc" xml:space="preserve"><value>Bring the launcher window back into view when the game closes.</value></data>
+  <data name="S_CompileWarningDesc" xml:space="preserve"><value>Check game logs after exit and notify if shader compilation errors occurred.</value></data>
+  <data name="S_LockModListDesc" xml:space="preserve"><value>Prevent the game from resetting your mod list order when exiting.</value></data>
+  <data name="S_PathConfirmDesc" xml:space="preserve"><value>Ask for confirmation of detected game paths on startup.</value></data>
+  <data name="S_ProxyDesc" xml:space="preserve"><value>Choose how the launcher connects to ModDB, GitHub, and update servers.</value></data>
+  <data name="S_ProxySavedRestart" xml:space="preserve"><value>Saved. Proxy changes will take effect the next time you start the launcher.</value></data>
+  <data name="S_AccelerateUpdatesDesc" xml:space="preserve"><value>Try built-in accelerated routes first when checking and downloading launcher updates.</value></data>
+  <data name="S_SectionInterface" xml:space="preserve"><value>Interface Preferences</value></data>
+  <data name="S_RememberWindowPlacementDesc" xml:space="preserve"><value>Restore your last window size and position on next startup.</value></data>
+  <data name="S_HideDonationBannerDesc" xml:space="preserve"><value>Hide the support banner shown at the top of the Launch Game page.</value></data>
+  <data name="MA_Subtitle" xml:space="preserve"><value>Assign custom display names to mods without modifying mod files.</value></data>
+  <data name="MA_EnableItemMappingDesc" xml:space="preserve"><value>Match specific Workshop or subscribed items by ID so aliases persist even if authors rename them.</value></data>
+  <data name="MA_KindFieldExample" xml:space="preserve"><value>Example: replace matching text inside mod names, e.g. "system imp" → "System Improvement".</value></data>
+  <data name="MA_KindItemExample" xml:space="preserve"><value>Example: assign a fixed display name to a specific Steam Workshop or subscribed Mod by its ID.</value></data>
+  <data name="U_PageSubtitle" xml:space="preserve"><value>Quickly open key folders, diagnose multiplayer sync issues, and maintain caches.</value></data>
+  <data name="U_GroupQuickOpen" xml:space="preserve"><value>Quick Open</value></data>
+  <data name="U_GroupMaintenance" xml:space="preserve"><value>Diagnostics &amp; Maintenance</value></data>
+  <data name="U_GroupDanger" xml:space="preserve"><value>Reset &amp; Recovery</value></data>
+  <data name="U_ClearModSubscriptionCacheDesc" xml:space="preserve"><value>Remove cached remote pages, thumbnails, and metadata without deleting installed mods.</value></data>
+  <data name="U_ResetLauncherDesc" xml:space="preserve"><value>Delete all launcher config files, caches, and preferences, then exit for a fresh start.</value></data>
+  <data name="U_MultiplayerSyncDiagnosticsDesc" xml:space="preserve"><value>Scan profile alignment, drive file systems, .pak/loose VFS collisions, and compare reports with teammates.</value></data>
+  <data name="U_ClearAllCacheDesc" xml:space="preserve"><value>Delete compiled DirectX shader cache files to fix graphical glitches or stale shaders.</value></data>
+  <data name="U_RestoreDesc" xml:space="preserve"><value>Overwrite the game's resource\shader.pak with the built-in vanilla backup.</value></data>
+  <data name="MSD_RawComparison" xml:space="preserve"><value>Raw text comparison</value></data>
+  <data name="MSD_BadgeOk" xml:space="preserve"><value>OK</value></data>
+  <data name="MSD_BadgeWarn" xml:space="preserve"><value>WARN</value></data>
+  <data name="MSD_BadgeError" xml:space="preserve"><value>ISSUE</value></data>
+  <data name="MSD_BadgeDiff" xml:space="preserve"><value>DIFF</value></data>
+  <data name="C_PageSubtitle" xml:space="preserve"><value>Batch-process mod textures and material (.mtl) files for shader compatibility.</value></data>
+  <data name="C_PathPlaceholder" xml:space="preserve"><value>Select or paste a mod folder path...</value></data>
+  <data name="C_PathReady" xml:space="preserve"><value>Folder exists and is ready to process.</value></data>
+  <data name="C_ComingSoonTitle" xml:space="preserve"><value>Feature in Development</value></data>
+  <data name="C_ComingSoonDesc" xml:space="preserve"><value>This conversion tool is planned for a future update and is not yet available.</value></data>
+  <data name="C_EnableEnvMapsDesc" xml:space="preserve"><value>Recursively scan .pak archives and loose .mtl files to enable environment map and parallax parameters.</value></data>
+  <data name="C_BackupWarning" xml:space="preserve"><value>This tool modifies .pak and .mtl files in place. Please back up your mod folder before running.</value></data>
+  <data name="C_ConfirmRun" xml:space="preserve"><value>This will modify .pak and .mtl files directly inside:&#10;{0}&#10;&#10;Make sure you have a backup. Continue?</value></data>
+  <data name="C_ScanningFiles" xml:space="preserve"><value>Scanning .pak and .mtl files...</value></data>
+  <data name="C_ProgressStatus" xml:space="preserve"><value>Processing {0} / {1}: {2}</value></data>
+  <data name="C_NoFilesModified" xml:space="preserve"><value>No eligible .mtl files needed modification.</value></data>
+  <data name="C_CompleteToast" xml:space="preserve"><value>Completed: updated {0} material file(s).</value></data>
+  <data name="C_ConvertFailed" xml:space="preserve"><value>Material conversion failed:&#10;&#10;{0}</value></data>
+  <data name="C_ClearConsole" xml:space="preserve"><value>Clear</value></data>
 </root>

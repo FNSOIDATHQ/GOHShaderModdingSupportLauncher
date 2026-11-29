@@ -10,7 +10,84 @@ public partial class ModManager
 {
     private void UpdateSelectedModActions()
     {
-        editModAlias.IsEnabled = selectedRow.mods?.Count == 1;
+        var text = LocalizedStrings.Instance;
+        var selected = selectedRow.mods ?? [];
+        bool single = selected.Count == 1;
+        var mod = single ? selected[0] : null;
+
+        // Context summary header
+        if (selected.Count == 0)
+        {
+            selectedModSummary.Text = text.Get("M_NoModSelectedShort");
+            selectedModSummary.Foreground = UiThemeBrushes.Resolve("TextMutedBrush", "#8894A6");
+            ToolTip.SetTip(selectedModSummary, null);
+        }
+        else if (single && mod is not null)
+        {
+            selectedModSummary.Text = string.Format(text.Get("M_SelectedModTarget"), mod.DisplayName);
+            selectedModSummary.Foreground = UiThemeBrushes.Resolve("TextPrimaryBrush", "#F3F6FA");
+            ToolTip.SetTip(selectedModSummary, mod.HasAlias ? $"{mod.DisplayName} ({mod.name})" : mod.DisplayName);
+        }
+        else
+        {
+            selectedModSummary.Text = string.Format(text.Get("M_SelectedModCount"), selected.Count);
+            selectedModSummary.Foreground = UiThemeBrushes.Resolve("TextPrimaryBrush", "#F3F6FA");
+            ToolTip.SetTip(selectedModSummary, null);
+        }
+
+        // Transfer & reorder buttons
+        int unloadedSelected = unloadedMods.SelectedItems.Count;
+        int loadedSelected = loadedMods.SelectedItems.Count;
+        loadMod.IsEnabled = unloadedSelected > 0;
+        loadModText.Text = unloadedSelected > 1 ? $"{text.M_Load} ({unloadedSelected})" : text.M_Load;
+        ToolTip.SetTip(loadMod, unloadedSelected > 0
+            ? string.Format(text.Get("M_TipLoadSelected"), unloadedSelected)
+            : text.Get("M_TipSelectAvailable"));
+
+        unloadMod.IsEnabled = loadedSelected > 0;
+        unloadModText.Text = loadedSelected > 1 ? $"{text.M_Unload} ({loadedSelected})" : text.M_Unload;
+        ToolTip.SetTip(unloadMod, loadedSelected > 0
+            ? string.Format(text.Get("M_TipUnloadSelected"), loadedSelected)
+            : text.Get("M_TipSelectLoaded"));
+
+        var loadedSelectedSet = loadedMods.SelectedItems.Cast<Mod>().ToHashSet();
+        bool canMoveUp = false, canMoveDown = false;
+        if (loadedSelectedSet.Count > 0 && loadedItems.Count > 1)
+        {
+            for (int i = 0; i < loadedItems.Count; i++)
+            {
+                if (!loadedSelectedSet.Contains(loadedItems[i])) continue;
+                if (i > 0 && !loadedSelectedSet.Contains(loadedItems[i - 1])) canMoveUp = true;
+                if (i < loadedItems.Count - 1 && !loadedSelectedSet.Contains(loadedItems[i + 1])) canMoveDown = true;
+            }
+        }
+        moveModUp.IsEnabled = canMoveUp;
+        moveModDown.IsEnabled = canMoveDown;
+
+        // Bottom context action buttons with upfront disabled reasons
+        bool hasFolder = mod is { IsMissingReference: false } && !string.IsNullOrWhiteSpace(mod.path) && Directory.Exists(mod.path);
+        openModFolder.IsEnabled = hasFolder;
+        ToolTip.SetTip(openModFolder, hasFolder ? null
+            : !single ? text.Get("M_TipSelectSingleMod") : text.Get("M_TipFolderMissing"));
+
+        bool hasModCache = hasFolder && Directory.Exists(Path.Combine(mod!.path, "resource", "shader", "shader_cache", "dx11.0"));
+        loadShaderCache.IsEnabled = hasModCache;
+        ToolTip.SetTip(loadShaderCache, hasModCache ? null
+            : !single ? text.Get("M_TipSelectSingleMod")
+            : !hasFolder ? text.Get("M_TipFolderMissing")
+            : Properties.i18n.M_NoCacheToLoad);
+
+        bool canCollect = mod is not null && CanCollectShaderCache(mod) && hasFolder;
+        collectShaderCache.IsEnabled = canCollect;
+        ToolTip.SetTip(collectShaderCache, canCollect ? null
+            : !single ? text.Get("M_TipSelectSingleMod")
+            : mod is { Inspection.Source: ModSourceKind.Workshop } ? Properties.i18n.M_TryCollectWorkshopMod
+            : !hasFolder ? text.Get("M_TipFolderMissing")
+            : Properties.i18n.M_TryCollectWorkshopMod);
+
+        editModAlias.IsEnabled = single;
+        ToolTip.SetTip(editModAlias, single ? null : text.Get("M_TipSelectSingleMod"));
+
         UpdateOriginActions();
         UpdateLocalPreview();
     }
@@ -32,29 +109,32 @@ public partial class ModManager
         var scope = new ComboBox { Name = "modAliasScope", IsVisible = item is not null,
             ItemsSource = new[] { ModAliasStore.Text("MA_OnlyItem"), ModAliasStore.KindLabel(ModAliasKind.Field) }, SelectedIndex = 0 };
         var input = new TextBox { Name = "modAliasInput", MaxLength = 1024 };
-        var error = new TextBlock { Name = "modAliasError", TextWrapping = TextWrapping.Wrap, Foreground = Brushes.OrangeRed };
-        var save = new Button { Name = "saveModAlias", Content = ModAliasStore.Text("MA_Save"), IsDefault = true };
-        var clear = new Button { Name = "clearModAlias", Content = ModAliasStore.Text("MA_Clear") };
-        var cancel = new Button { Content = ModAliasStore.Text("MA_Cancel"), IsCancel = true };
-        var dialog = new Window
+        var error = new TextBlock
         {
-            Title = ModAliasStore.Text("MA_EditAlias"), Width = 520, SizeToContent = SizeToContent.Height, CanResize = false,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Content = new StackPanel
+            Name = "modAliasError",
+            TextWrapping = TextWrapping.Wrap,
+            Foreground = UiThemeBrushes.Resolve("SemanticDangerBrush", "#F87171")
+        };
+        var save = new Button { Name = "saveModAlias", Content = ModAliasStore.Text("MA_Save"), IsDefault = true };
+        save.Classes.Add("primary");
+        var clear = new Button { Name = "clearModAlias", Content = ModAliasStore.Text("MA_Clear") };
+        clear.Classes.Add("danger");
+        var cancel = new Button { Content = ModAliasStore.Text("MA_Cancel"), IsCancel = true };
+        cancel.Classes.Add("secondary");
+        var body = new StackPanel
+        {
+            Spacing = 10,
+            Children =
             {
-                Margin = new Thickness(20), Spacing = 10,
-                Children =
-                {
-                    new TextBlock { Text = ModAliasStore.Text("MA_OriginalName") },
-                    new TextBox { Text = name, IsReadOnly = true },
-                    scope,
-                    new TextBlock { Text = ModAliasStore.Text("MA_Alias") }, input,
-                    error,
-                    new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right, Children = { save, clear, cancel } }
-                }
+                new TextBlock { Text = ModAliasStore.Text("MA_OriginalName"), FontSize = 13 },
+                new TextBox { Text = name, IsReadOnly = true },
+                scope,
+                new TextBlock { Text = ModAliasStore.Text("MA_Alias"), FontSize = 13 },
+                input,
+                error
             }
         };
-        foreach (var button in new[] { save, clear, cancel }) button.Margin = new Thickness(4, 0, 0, 4);
+        var dialog = AppDialog.Create(ModAliasStore.Text("MA_EditAlias"), body, [save, clear, cancel], width: 520);
         ModAliasKey SelectedKey() => item is not null && scope.SelectedIndex == 0
             ? new(ModAliasKind.Item, item.Key) : new(ModAliasKind.Field, name);
         void LoadRule()

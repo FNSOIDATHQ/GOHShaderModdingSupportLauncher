@@ -23,7 +23,7 @@ internal sealed class MultiplayerSyncDiagnosticsDialog : Window
     private readonly TabControl tabs = new() { Name = "mpSyncTabs" };
     private readonly TabItem localTab = new() { Name = "mpSyncLocalTab" };
     private readonly TabItem compareTab = new() { Name = "mpSyncCompareTab" };
-    private readonly StackPanel summaryPanel = new() { Spacing = 4 };
+    private readonly StackPanel summaryPanel = new() { Spacing = 6 };
     private readonly TextBox reportBox = new()
     {
         Name = "mpSyncReportBox",
@@ -33,29 +33,33 @@ internal sealed class MultiplayerSyncDiagnosticsDialog : Window
         FontFamily = new FontFamily("Consolas, Courier New, monospace"),
         FontSize = 12
     };
-    private readonly TextBlock compareHint = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock compareHint = new() { TextWrapping = TextWrapping.Wrap, FontSize = 12.5 };
     private readonly TextBox teammateInput = new()
     {
         Name = "mpSyncTeammateInput",
         AcceptsReturn = true,
         TextWrapping = TextWrapping.NoWrap,
-        Height = 150,
+        Height = 120,
         FontFamily = new FontFamily("Consolas, Courier New, monospace"),
         FontSize = 12
     };
+    private readonly UiInfoBar compareSummaryBar = new() { Name = "mpSyncCompareSummary", IsVisible = false };
+    private readonly StackPanel comparisonList = new() { Name = "mpSyncComparisonList", Spacing = 6 };
+    private readonly Expander rawComparisonExpander = new() { HorizontalAlignment = HorizontalAlignment.Stretch, IsExpanded = false, IsVisible = false };
     private readonly TextBox comparisonBox = new()
     {
         Name = "mpSyncComparisonBox",
         IsReadOnly = true,
         AcceptsReturn = true,
         TextWrapping = TextWrapping.Wrap,
+        Height = 140,
         FontFamily = new FontFamily("Consolas, Courier New, monospace"),
         FontSize = 12
     };
     private readonly Button pasteCompareButton = new() { Name = "mpSyncPasteCompareButton" };
     private readonly Button runCompareButton = new() { Name = "mpSyncRunCompareButton" };
     private readonly Button clearCompareButton = new() { Name = "mpSyncClearCompareButton" };
-    private readonly TextBlock statusText = new() { Name = "mpSyncStatusText", TextWrapping = TextWrapping.Wrap, Opacity = 0.85 };
+    private readonly TextBlock statusText = new() { Name = "mpSyncStatusText", TextWrapping = TextWrapping.Wrap, FontSize = 12.5 };
     private readonly Button copyButton = new() { Name = "mpSyncCopyButton" };
     private readonly Button saveButton = new() { Name = "mpSyncSaveButton" };
     private readonly Button openCompareButton = new() { Name = "mpSyncOpenCompareButton" };
@@ -78,24 +82,45 @@ internal sealed class MultiplayerSyncDiagnosticsDialog : Window
     internal MultiplayerSyncDiagnosticsDialog(Func<MultiplayerSyncDiagnosticsRequest> requestFactory)
     {
         this.requestFactory = requestFactory;
-        Width = 820;
-        Height = 700;
-        MinWidth = 540;
-        MinHeight = 440;
+        Width = 860;
+        Height = 720;
+        MinWidth = 560;
+        MinHeight = 460;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        Background = UiThemeBrushes.Resolve("SurfaceDialogBrush", "#1C212A");
+
+        compareHint.Foreground = UiThemeBrushes.Resolve("TextSecondaryBrush", "#B6C1D0");
+        statusText.Foreground = UiThemeBrushes.Resolve("TextSecondaryBrush", "#B6C1D0");
+
+        pasteCompareButton.Classes.Add("primary");
+        runCompareButton.Classes.Add("secondary");
+        clearCompareButton.Classes.Add("subtle");
+        copyButton.Classes.Add("primary");
+        saveButton.Classes.Add("secondary");
+        openCompareButton.Classes.Add("secondary");
+        rescanButton.Classes.Add("secondary");
+        closeButton.Classes.Add("subtle");
 
         var summaryBorder = new Border
         {
-            Padding = new Thickness(12, 10),
-            CornerRadius = new CornerRadius(6),
+            Padding = new Thickness(14, 11),
+            CornerRadius = new CornerRadius(0),
             BorderThickness = new Thickness(1),
-            BorderBrush = Brushes.Gray,
+            Background = UiThemeBrushes.Resolve("SurfaceCardBrush", "#D61C212A"),
+            BorderBrush = UiThemeBrushes.Resolve("SurfaceBorderBrush", "#29FFFFFF"),
             Child = summaryPanel
         };
 
         ScrollViewer.SetHorizontalScrollBarVisibility(reportBox, ScrollBarVisibility.Auto);
         ScrollViewer.SetVerticalScrollBarVisibility(reportBox, ScrollBarVisibility.Auto);
-        localTab.Content = reportBox;
+        localTab.Content = new Border
+        {
+            Margin = new Thickness(0, 8, 0, 0),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(0),
+            BorderBrush = UiThemeBrushes.Resolve("SurfaceBorderBrush", "#29FFFFFF"),
+            Child = reportBox
+        };
 
         ScrollViewer.SetHorizontalScrollBarVisibility(teammateInput, ScrollBarVisibility.Auto);
         ScrollViewer.SetVerticalScrollBarVisibility(teammateInput, ScrollBarVisibility.Auto);
@@ -107,9 +132,23 @@ internal sealed class MultiplayerSyncDiagnosticsDialog : Window
             LineSpacing = 6,
             Children = { pasteCompareButton, runCompareButton, clearCompareButton }
         };
+
+        rawComparisonExpander.Content = comparisonBox;
+
+        var comparisonScrollContent = new StackPanel
+        {
+            Spacing = 10,
+            Children = { compareSummaryBar, comparisonList, rawComparisonExpander }
+        };
+        var comparisonScroll = new ScrollViewer
+        {
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            Content = comparisonScrollContent
+        };
+
         var compareGrid = new Grid
         {
-            Margin = new Thickness(0, 8, 0, 0),
+            Margin = new Thickness(0, 10, 0, 0),
             RowDefinitions = new("Auto,Auto,Auto,*"),
             RowSpacing = 8
         };
@@ -118,8 +157,8 @@ internal sealed class MultiplayerSyncDiagnosticsDialog : Window
         compareGrid.Children.Add(teammateInput);
         Grid.SetRow(compareActions, 2);
         compareGrid.Children.Add(compareActions);
-        Grid.SetRow(comparisonBox, 3);
-        compareGrid.Children.Add(comparisonBox);
+        Grid.SetRow(comparisonScroll, 3);
+        compareGrid.Children.Add(comparisonScroll);
         compareTab.Content = compareGrid;
 
         tabs.Items.Add(localTab);
@@ -135,9 +174,9 @@ internal sealed class MultiplayerSyncDiagnosticsDialog : Window
 
         var root = new Grid
         {
-            Margin = new Thickness(16),
+            Margin = new Thickness(18),
             RowDefinitions = new("Auto,*,Auto,Auto"),
-            RowSpacing = 10
+            RowSpacing = 12
         };
         root.Children.Add(summaryBorder);
         Grid.SetRow(tabs, 1);
@@ -164,6 +203,9 @@ internal sealed class MultiplayerSyncDiagnosticsDialog : Window
             teammateInput.Text = "";
             lastComparison = null;
             comparisonBox.Text = "";
+            comparisonList.Children.Clear();
+            compareSummaryBar.IsVisible = false;
+            rawComparisonExpander.IsVisible = false;
         };
 
         Opened += (_, _) => PendingScan = RunScanAsync();
@@ -241,6 +283,7 @@ internal sealed class MultiplayerSyncDiagnosticsDialog : Window
         pasteCompareButton.Content = T("MSD_PasteAndCompare");
         runCompareButton.Content = T("MSD_RunCompare");
         clearCompareButton.Content = T("MSD_ClearCompare");
+        rawComparisonExpander.Header = T("MSD_RawComparison");
         copyButton.Content = T("MSD_CopyReport");
         saveButton.Content = T("MSD_SaveReport");
         openCompareButton.Content = T("MSD_CompareTeammate");
@@ -268,7 +311,12 @@ internal sealed class MultiplayerSyncDiagnosticsDialog : Window
         summaryPanel.Children.Clear();
         if (currentReport is null)
         {
-            summaryPanel.Children.Add(new TextBlock { Text = T("MSD_Scanning"), TextWrapping = TextWrapping.Wrap });
+            summaryPanel.Children.Add(new TextBlock
+            {
+                Text = T("MSD_Scanning"),
+                TextWrapping = TextWrapping.Wrap,
+                Foreground = UiThemeBrushes.Resolve("TextSecondaryBrush", "#B6C1D0")
+            });
             return;
         }
 
@@ -286,47 +334,91 @@ internal sealed class MultiplayerSyncDiagnosticsDialog : Window
                 r.ProfileAlignment.SelectedProfileRoot, r.ProfileAlignment.ExpectedGameProfileRoot),
             _ => T("MSD_SummaryProfileUnselected")
         };
-        AddSummaryLine(profileText, r.ProfileAlignment.IsMismatch || r.ProfileAlignment.Kind == ProfileAlignmentKind.Unselected);
+        AddSummaryLine(profileText, r.ProfileAlignment.IsMismatch ? UiSeverity.Error
+            : r.ProfileAlignment.Kind == ProfileAlignmentKind.Unselected ? UiSeverity.Warning : UiSeverity.Success);
 
         // 2. Drive FS & Duplicate mods
         if (r.HasNonNtfsDrive)
-            AddSummaryLine(string.Format(T("MSD_SummaryNonNtfs"), r.GameDriveFormat, r.LocalModsDriveFormat, r.WorkshopModsDriveFormat), isWarning: true);
+            AddSummaryLine(string.Format(T("MSD_SummaryNonNtfs"), r.GameDriveFormat, r.LocalModsDriveFormat, r.WorkshopModsDriveFormat), UiSeverity.Warning);
         else
-            AddSummaryLine(string.Format(T("MSD_SummaryDriveFsOk"), r.GameDriveFormat), isWarning: false);
+            AddSummaryLine(string.Format(T("MSD_SummaryDriveFsOk"), r.GameDriveFormat), UiSeverity.Success);
 
         if (r.DuplicateLoadIds.Count > 0)
         {
             int activeDups = r.DuplicateLoadIds.Count(d => d.IsActive);
-            AddSummaryLine(string.Format(T("MSD_SummaryDuplicateMods"), r.DuplicateLoadIds.Count, activeDups), isWarning: true);
+            AddSummaryLine(string.Format(T("MSD_SummaryDuplicateMods"), r.DuplicateLoadIds.Count, activeDups),
+                activeDups > 0 ? UiSeverity.Error : UiSeverity.Warning);
         }
 
         // 3. VFS collisions
         if (r.TotalSyncCollisions > 0)
-            AddSummaryLine(string.Format(T("MSD_SummaryCollisionsFound"), r.TotalSyncCollisions, r.TotalPakOverridesLoose), isWarning: true);
+            AddSummaryLine(string.Format(T("MSD_SummaryCollisionsFound"), r.TotalSyncCollisions, r.TotalPakOverridesLoose), UiSeverity.Warning);
         else
-            AddSummaryLine(string.Format(T("MSD_SummaryCollisionsNone"), r.ActiveMods.Count), isWarning: false);
+            AddSummaryLine(string.Format(T("MSD_SummaryCollisionsNone"), r.ActiveMods.Count), UiSeverity.Success);
 
         // 4. game.log CRC summary
         if (r.GameLog.RootCrc is not null || r.GameLog.MapsCrc is not null)
-            AddSummaryLine(string.Format(T("MSD_SummaryLogCrc"), r.GameLog.RootCrc ?? "-", r.GameLog.MapsCrc ?? "-", r.GameLog.AppliedMods.Count), isWarning: false);
+            AddSummaryLine(string.Format(T("MSD_SummaryLogCrc"), r.GameLog.RootCrc ?? "-", r.GameLog.MapsCrc ?? "-", r.GameLog.AppliedMods.Count), UiSeverity.Success);
         else if (!r.GameLog.Exists)
-            AddSummaryLine(string.Format(T("MSD_SummaryLogMissing"), r.GameLog.LogPath), isWarning: true);
+            AddSummaryLine(string.Format(T("MSD_SummaryLogMissing"), r.GameLog.LogPath), UiSeverity.Warning);
         else
-            AddSummaryLine(T("MSD_SummaryLogNoCrc"), isWarning: true);
+            AddSummaryLine(T("MSD_SummaryLogNoCrc"), UiSeverity.Warning);
 
         if (!string.IsNullOrEmpty(r.GameLog.NewerOtherLogPath))
-            AddSummaryLine(string.Format(T("MSD_SummaryNewerOtherLog"), r.GameLog.NewerOtherLogPath), isWarning: true);
+            AddSummaryLine(string.Format(T("MSD_SummaryNewerOtherLog"), r.GameLog.NewerOtherLogPath), UiSeverity.Warning);
     }
 
-    private void AddSummaryLine(string text, bool isWarning)
+    private void AddSummaryLine(string text, UiSeverity severity)
     {
-        summaryPanel.Children.Add(new TextBlock
+        var (fg, surface, border, glyph) = UiThemeBrushes.ForSeverity(severity);
+        string tag = severity switch
         {
-            Text = (isWarning ? "[!] " : "[OK] ") + text,
+            UiSeverity.Success => T("MSD_BadgeOk"),
+            UiSeverity.Error => T("MSD_BadgeError"),
+            _ => T("MSD_BadgeWarn")
+        };
+
+        var badge = new Border
+        {
+            CornerRadius = new CornerRadius(0),
+            Background = surface,
+            BorderBrush = border,
+            BorderThickness = new Thickness(1),
+            Padding = new Thickness(6, 2),
+            MinWidth = 64,
+            VerticalAlignment = VerticalAlignment.Top,
+            Child = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Spacing = 4,
+                Children =
+                {
+                    new TextBlock { Text = glyph, FontFamily = new FontFamily("Segoe MDL2 Assets"), FontSize = 11, Foreground = fg, VerticalAlignment = VerticalAlignment.Center },
+                    new TextBlock { Text = tag, FontSize = 11, FontWeight = FontWeight.SemiBold, Foreground = fg, VerticalAlignment = VerticalAlignment.Center }
+                }
+            }
+        };
+
+        var message = new TextBlock
+        {
+            Text = text,
+            FontSize = 13,
             TextWrapping = TextWrapping.Wrap,
-            Foreground = isWarning ? Brushes.OrangeRed : Brushes.ForestGreen,
-            FontWeight = isWarning ? FontWeight.SemiBold : FontWeight.Normal
-        });
+            Foreground = UiThemeBrushes.Resolve("TextPrimaryBrush", "#F3F6FA"),
+            FontWeight = severity == UiSeverity.Success ? FontWeight.Normal : FontWeight.Medium,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+
+        var row = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitions("Auto,*"),
+            ColumnSpacing = 10
+        };
+        row.Children.Add(badge);
+        Grid.SetColumn(message, 1);
+        row.Children.Add(message);
+        summaryPanel.Children.Add(row);
     }
 
     private async Task CopyReportAsync()
@@ -416,11 +508,98 @@ internal sealed class MultiplayerSyncDiagnosticsDialog : Window
         var result = MultiplayerSyncDiagnostics.CompareWithTeammateReport(currentReport, teammateInput.Text);
         lastComparison = result;
         comparisonBox.Text = FormatComparisonResult(result);
+        RenderComparisonResult(result);
         statusText.Text = !result.IsValidReport
             ? result.ErrorMessage ?? T("MSD_CompareInvalid")
             : result.DifferenceCount == 0
                 ? string.Format(T("MSD_CompareAllMatched"), result.WarningCount)
                 : string.Format(T("MSD_CompareFoundDiffs"), result.DifferenceCount, result.WarningCount);
+    }
+
+    private void RenderComparisonResult(TeammateComparisonResult result)
+    {
+        comparisonList.Children.Clear();
+        compareSummaryBar.IsVisible = true;
+        rawComparisonExpander.IsVisible = true;
+
+        if (!result.IsValidReport)
+        {
+            compareSummaryBar.Severity = UiSeverity.Error;
+            compareSummaryBar.Title = null;
+            compareSummaryBar.Message = result.ErrorMessage ?? T("MSD_CompareInvalid");
+            return;
+        }
+
+        compareSummaryBar.Severity = result.DifferenceCount > 0
+            ? UiSeverity.Error
+            : result.WarningCount > 0 ? UiSeverity.Warning : UiSeverity.Success;
+        compareSummaryBar.Title = null;
+        compareSummaryBar.Message = result.DifferenceCount == 0
+            ? string.Format(T("MSD_CompareAllMatched"), result.WarningCount)
+            : string.Format(T("MSD_CompareFoundDiffs"), result.DifferenceCount, result.WarningCount);
+
+        var primary = UiThemeBrushes.Resolve("TextPrimaryBrush", "#F3F6FA");
+        var secondary = UiThemeBrushes.Resolve("TextSecondaryBrush", "#B6C1D0");
+        var cardBg = UiThemeBrushes.Resolve("SurfaceSubtleBrush", "#A6181D25");
+        var cardBorder = UiThemeBrushes.Resolve("SurfaceBorderBrush", "#29FFFFFF");
+
+        foreach (var item in result.Items)
+        {
+            var severity = item.IsMatch ? UiSeverity.Success : item.IsWarning ? UiSeverity.Warning : UiSeverity.Error;
+            var (fg, surface, border, glyph) = UiThemeBrushes.ForSeverity(severity);
+            string badgeLabel = item.IsMatch ? T("MSD_BadgeOk") : item.IsWarning ? T("MSD_BadgeWarn") : T("MSD_BadgeDiff");
+
+            var badge = new Border
+            {
+                CornerRadius = new CornerRadius(0),
+                Background = surface,
+                BorderBrush = border,
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(7, 2),
+                MinWidth = 66,
+                VerticalAlignment = VerticalAlignment.Top,
+                Child = new StackPanel
+                {
+                    Orientation = Orientation.Horizontal,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    Spacing = 4,
+                    Children =
+                    {
+                        new TextBlock { Text = glyph, FontFamily = new FontFamily("Segoe MDL2 Assets"), FontSize = 11, Foreground = fg, VerticalAlignment = VerticalAlignment.Center },
+                        new TextBlock { Text = badgeLabel, FontSize = 11, FontWeight = FontWeight.SemiBold, Foreground = fg, VerticalAlignment = VerticalAlignment.Center }
+                    }
+                }
+            };
+
+            var textStack = new StackPanel
+            {
+                Spacing = 2,
+                Children =
+                {
+                    new TextBlock { Text = item.Label, FontSize = 13, FontWeight = FontWeight.SemiBold, Foreground = primary, TextWrapping = TextWrapping.Wrap },
+                    new TextBlock { Text = item.Details, FontSize = 12.5, Foreground = secondary, TextWrapping = TextWrapping.Wrap }
+                }
+            };
+
+            var row = new Grid
+            {
+                ColumnDefinitions = new ColumnDefinitions("Auto,*"),
+                ColumnSpacing = 12
+            };
+            row.Children.Add(badge);
+            Grid.SetColumn(textStack, 1);
+            row.Children.Add(textStack);
+
+            comparisonList.Children.Add(new Border
+            {
+                CornerRadius = new CornerRadius(0),
+                Background = cardBg,
+                BorderBrush = item.IsMatch ? cardBorder : border,
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(12, 9),
+                Child = row
+            });
+        }
     }
 
     private static string FormatComparisonResult(TeammateComparisonResult result)

@@ -67,7 +67,7 @@ internal static class ModAliasUiSmokeTest
             CheckExtendedEditor(settings, window);
             Require(window.universalVars.modLoaded.SequenceEqual(loaded) &&
                 File.ReadAllText(window.universalVars.optionLoc) == options);
-            Require(manager.FindControl<DataGrid>("loadedMods")!.Columns[0] is DataGridTemplateColumn &&
+            Require(manager.FindControl<DataGrid>("loadedMods")!.Columns[1] is DataGridTemplateColumn &&
                 manager.FindControl<DataGrid>("unloadedMods")!.Columns[0] is DataGridTemplateColumn);
         }
         finally

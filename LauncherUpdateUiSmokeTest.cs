@@ -110,7 +110,8 @@ internal static class LauncherUpdateUiSmokeTest
                 {
                     var settings = new Settings(main);
                     var accelerate = settings.FindControl<CheckBox>("accelerateLauncherUpdates")!;
-                    Require(accelerate.IsChecked == true && (string?)accelerate.Content == LocalizedStrings.Instance.S_AccelerateUpdates,
+                    Require(accelerate.IsChecked == true &&
+                        Avalonia.Automation.AutomationProperties.GetName(accelerate) == LocalizedStrings.Instance.S_AccelerateUpdates,
                         "update acceleration defaults on and is localized");
                     accelerate.IsChecked = false;
                     Click(accelerate);

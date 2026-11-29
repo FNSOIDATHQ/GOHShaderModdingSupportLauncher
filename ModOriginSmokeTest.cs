@@ -131,7 +131,7 @@ internal static class ModOriginSmokeTest
             var manager = new ModManager(main);
             Require(manager.FindControl<DataGrid>("loadedMods")!.ItemsSource!.Cast<Mod>().Select(mod => mod.folderName).SequenceEqual(new[] { "github", "moddb" }),
                 "Origin presentation changed game load order.");
-            Require(manager.FindControl<DataGrid>("loadedMods")!.Columns[1] is DataGridTextColumn &&
+            Require(manager.FindControl<DataGrid>("loadedMods")!.Columns[2] is DataGridTextColumn &&
                 manager.FindControl<DataGrid>("unloadedMods")!.Columns[1] is DataGridTextColumn, "A manager source column is missing.");
             CheckRemotePageActions(manager, library, workshop, Local("manual"), language);
 

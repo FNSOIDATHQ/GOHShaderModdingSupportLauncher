@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -23,7 +24,7 @@ namespace GOHShaderModdingSupportLauncher
     {
         private MainWindow main;
         private MainWindow.ModManagerVars vars;
-        private bool hasInit=false;
+        private bool hasInit = false;
         private readonly ObservableCollection<Mod> loadedItems = new();
         private readonly ObservableCollection<Mod> unloadedItems = new();
         private readonly DataGridCollectionView loadedView;
@@ -40,7 +41,8 @@ namespace GOHShaderModdingSupportLauncher
             public string dataGrid;
             public List<Mod> mods;
 
-            public SelectedRow(string dg, List<Mod> m){
+            public SelectedRow(string dg, List<Mod> m)
+            {
                 dataGrid = dg;
                 mods = m;
             }
@@ -71,16 +73,27 @@ namespace GOHShaderModdingSupportLauncher
             Unloaded += Page_Unloaded;
             DragDrop.SetAllowDrop(loadedMods, true);
             DragDrop.AddDragOverHandler(loadedMods, loadedMods_DragOver);
+            DragDrop.AddDragLeaveHandler(loadedMods, loadedMods_DragLeave);
             DragDrop.AddDropHandler(loadedMods, loadedMods_Drop);
 
             main.EnsureModsScanned();
             UpdateUI();
             main.ModInspectionChanged += InspectionUpdated;
-            unloadedMods.Columns[0].Sort(System.ComponentModel.ListSortDirection.Ascending);
+            unloadedMods.Columns[0].Sort(ListSortDirection.Ascending);
             main.ModAliases.Changed += RefreshAliases;
             main.ModOriginsChanged += RefreshModViews;
+            LocalizedStrings.Instance.PropertyChanged += OnLanguageChanged;
 
             hasInit = true;
+        }
+
+        private void OnLanguageChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(LocalizedStrings.M_Available))
+            {
+                UpdateCountsAndSearchUi();
+                UpdateSelectedModActions();
+            }
         }
 
         private void InitializeSelectedModMenu()
@@ -123,7 +136,7 @@ namespace GOHShaderModdingSupportLauncher
             foreach (var mod in main.universalVars.modDic.Values.Concat(main.universalVars.modLoaded).Distinct()) main.ModAliases.Apply(mod);
             loadedItems.Clear();
             unloadedItems.Clear();
-            foreach(var mod in main.universalVars.modDic.Values)
+            foreach (var mod in main.universalVars.modDic.Values)
             {
                 if (mod.hasLoad == true)
                 {
@@ -131,12 +144,15 @@ namespace GOHShaderModdingSupportLauncher
                 }
                 else
                 {
+                    mod.SetLoadOrderIndex(0);
                     unloadedItems.Add(mod);
                 }
             }
 
-            foreach(var mod in main.universalVars.modLoaded)
+            int order = 1;
+            foreach (var mod in main.universalVars.modLoaded)
             {
+                mod.SetLoadOrderIndex(order++);
                 loadedItems.Add(mod);
             }
 
@@ -144,8 +160,7 @@ namespace GOHShaderModdingSupportLauncher
             if (loadedView.Count != 0)
             {
                 loadedMods.SelectedIndex = 0;
-                selectedRow = new SelectedRow("loadedMods",loadedMods.SelectedItems.Cast<Mod>().ToList());
-
+                selectedRow = new SelectedRow("loadedMods", loadedMods.SelectedItems.Cast<Mod>().ToList());
             }
             else if (unloadedView.Count != 0)
             {
@@ -156,8 +171,38 @@ namespace GOHShaderModdingSupportLauncher
             {
                 selectedRow = new SelectedRow("", new List<Mod>());
             }
+            UpdateCountsAndSearchUi();
             UpdateSelectedModActions();
-            
+        }
+
+        private void UpdateCountsAndSearchUi()
+        {
+            string query = (modSearch.Text ?? "").Trim();
+            bool filtering = query.Length > 0;
+            clearModSearch.IsVisible = !string.IsNullOrEmpty(modSearch.Text);
+            availableCountText.Text = filtering
+                ? $"{unloadedView.Count} / {unloadedItems.Count}"
+                : unloadedItems.Count.ToString();
+            loadedCountText.Text = filtering
+                ? $"{loadedView.Count} / {loadedItems.Count}"
+                : loadedItems.Count.ToString();
+            if (filtering)
+            {
+                int matches = unloadedView.Count + loadedView.Count;
+                int total = unloadedItems.Count + loadedItems.Count;
+                modSearchCount.Text = string.Format(LocalizedStrings.Instance.Get("M_SearchMatches"), matches, total);
+                modSearchCount.IsVisible = true;
+            }
+            else
+            {
+                modSearchCount.IsVisible = false;
+            }
+        }
+
+        private void clearModSearch_Click(object? sender, RoutedEventArgs e)
+        {
+            modSearch.Text = "";
+            modSearch.Focus();
         }
 
         private void modSearch_TextChanging(object? sender, TextChangingEventArgs e)
@@ -172,6 +217,7 @@ namespace GOHShaderModdingSupportLauncher
                 loadedView.Filter = filter;
                 unloadedView.Filter = filter;
             });
+            UpdateCountsAndSearchUi();
         }
 
         private void RefreshModViews()
@@ -184,6 +230,7 @@ namespace GOHShaderModdingSupportLauncher
                 unloadedView.Refresh();
                 if (loadedView.Filter is not null) loadedView.Refresh();
             });
+            UpdateCountsAndSearchUi();
             if (offset is { } position && scroll is not null) scroll.Offset = position;
         }
 
@@ -215,7 +262,7 @@ namespace GOHShaderModdingSupportLauncher
             if (selected.Count == 0)
             {
                 if (loadedMods.SelectedItems.Count == 0)
-                    MessageBox.Show(i18n.M_NoModSelected, i18n.Universal_Notice, MessageBoxButton.OK, MessageBoxImage.Information);
+                    main.ShowToast(i18n.M_NoModSelected, UiSeverity.Info);
                 return;
             }
             try { PendingActivation = ActivateModsAsync(selected); await PendingActivation; }
@@ -230,18 +277,97 @@ namespace GOHShaderModdingSupportLauncher
             if (selected.Count == 0)
             {
                 if (unloadedMods.SelectedItems.Count == 0)
-                    MessageBox.Show(i18n.M_NoModSelected, i18n.Universal_Notice, MessageBoxButton.OK, MessageBoxImage.Information);
+                    main.ShowToast(i18n.M_NoModSelected, UiSeverity.Info);
                 return;
             }
             try { CommitLoadedMods(loadedItems.Except(selected).ToList()); }
             catch (Exception ex) when (IsPresetError(ex)) { ShowPresetError(ex); }
         }
 
+        private void unloadedMods_DoubleTapped(object? sender, TappedEventArgs e)
+        {
+            if (RowItem(e.Source) is not { } mod) return;
+            unloadedMods.SelectedItem = mod;
+            loadMod_Click(loadMod, new RoutedEventArgs(Button.ClickEvent));
+        }
+
+        private void loadedMods_DoubleTapped(object? sender, TappedEventArgs e)
+        {
+            if (RowItem(e.Source) is not { } mod) return;
+            loadedMods.SelectedItem = mod;
+            unloadMod_Click(unloadMod, new RoutedEventArgs(Button.ClickEvent));
+        }
+
+        private void loadedMods_KeyDown(object? sender, KeyEventArgs e)
+        {
+            if (!e.KeyModifiers.HasFlag(KeyModifiers.Alt)) return;
+            if (e.Key == Key.Up)
+            {
+                MoveSelectedLoadedMods(-1);
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Down)
+            {
+                MoveSelectedLoadedMods(1);
+                e.Handled = true;
+            }
+        }
+
+        private void moveModUp_Click(object? sender, RoutedEventArgs e) => MoveSelectedLoadedMods(-1);
+
+        private void moveModDown_Click(object? sender, RoutedEventArgs e) => MoveSelectedLoadedMods(1);
+
+        internal bool MoveSelectedLoadedMods(int delta)
+        {
+            if (delta == 0) return false;
+            var selected = loadedMods.SelectedItems.Cast<Mod>().ToHashSet();
+            if (selected.Count == 0) return false;
+
+            var next = loadedItems.ToList();
+            bool moved = false;
+            if (delta < 0)
+            {
+                for (int i = 1; i < next.Count; i++)
+                {
+                    if (selected.Contains(next[i]) && !selected.Contains(next[i - 1]))
+                    {
+                        (next[i - 1], next[i]) = (next[i], next[i - 1]);
+                        moved = true;
+                    }
+                }
+            }
+            else
+            {
+                for (int i = next.Count - 2; i >= 0; i--)
+                {
+                    if (selected.Contains(next[i]) && !selected.Contains(next[i + 1]))
+                    {
+                        (next[i + 1], next[i]) = (next[i], next[i + 1]);
+                        moved = true;
+                    }
+                }
+            }
+            if (!moved) return false;
+
+            var ids = selected.Select(mod => mod.DiscoveryId).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                CommitLoadedMods(next);
+                RestoreSelection("loadedMods", ids);
+                return true;
+            }
+            catch (Exception ex) when (IsPresetError(ex))
+            {
+                ShowPresetError(ex);
+                return false;
+            }
+        }
+
         private void openModFolder_Click(object sender, RoutedEventArgs e)
         {
             if (selectedRow.mods.Count == 0)
             {
-                MessageBox.Show(i18n.M_NoModSelected, i18n.Universal_Notice, MessageBoxButton.OK, MessageBoxImage.Information);
+                main.ShowToast(i18n.M_NoModSelected, UiSeverity.Info);
                 return;
             }
 
@@ -249,14 +375,13 @@ namespace GOHShaderModdingSupportLauncher
             {
                 if (Directory.Exists(selectedRow.mods[0].path)) Process.Start("explorer.exe", selectedRow.mods[0].path);
             }
-            
         }
 
         private void loadShaderCache_Click(object sender, RoutedEventArgs e)
         {
-            if (selectedRow.mods.Count==0)
+            if (selectedRow.mods.Count == 0)
             {
-                MessageBox.Show(i18n.M_NoModSelected, i18n.Universal_Notice, MessageBoxButton.OK, MessageBoxImage.Information);
+                main.ShowToast(i18n.M_NoModSelected, UiSeverity.Info);
                 return;
             }
 
@@ -270,8 +395,7 @@ namespace GOHShaderModdingSupportLauncher
                     string cacheHash = File.ReadAllText(hashFile);
                     if (cacheHash == main.universalVars.lastCacheHash)
                     {
-                        //do nothing because cache has been loaded
-                        MessageBox.Show(i18n.M_CacheHasBeenLoaded, i18n.Universal_Notice, MessageBoxButton.OK, MessageBoxImage.Information);
+                        main.ShowToast(i18n.M_CacheHasBeenLoaded, UiSeverity.Info);
                     }
                     else
                     {
@@ -284,9 +408,8 @@ namespace GOHShaderModdingSupportLauncher
                             {
                                 file.CopyTo(main.universalVars.cacheLoc + "/dx11.0/" + file.Name);
                             }
-                            
                         }
-                        MessageBox.Show(i18n.M_LoadCacheSuccessful, i18n.Universal_Notice, MessageBoxButton.OK, MessageBoxImage.Information);
+                        main.ShowToast(i18n.M_LoadCacheSuccessful, UiSeverity.Success);
                     }
                 }
                 else
@@ -301,11 +424,12 @@ namespace GOHShaderModdingSupportLauncher
                             file.CopyTo(main.universalVars.cacheLoc + "/dx11.0/" + file.Name);
                         }
                     }
+                    main.ShowToast(i18n.M_LoadCacheSuccessful, UiSeverity.Success);
                 }
             }
             else
             {
-                MessageBox.Show(i18n.M_NoCacheToLoad, i18n.Universal_Notice, MessageBoxButton.OK, MessageBoxImage.Information);
+                main.ShowToast(i18n.M_NoCacheToLoad, UiSeverity.Warning);
             }
         }
 
@@ -313,7 +437,7 @@ namespace GOHShaderModdingSupportLauncher
         {
             if (selectedRow.mods.Count == 0)
             {
-                MessageBox.Show(i18n.M_NoModSelected, i18n.Universal_Notice, MessageBoxButton.OK, MessageBoxImage.Information);
+                main.ShowToast(i18n.M_NoModSelected, UiSeverity.Info);
                 return;
             }
 
@@ -324,8 +448,7 @@ namespace GOHShaderModdingSupportLauncher
 
                 HMACSHA512 hmac = new HMACSHA512(Encoding.UTF8.GetBytes("CacheCheck"));
 
-                
-                if (Directory.Exists(gameCachePath)==true)
+                if (Directory.Exists(gameCachePath) == true)
                 {
                     List<FileInfo> files = new DirectoryInfo(gameCachePath).GetFiles("*", SearchOption.TopDirectoryOnly).OrderBy(p => p.FullName).ToList();
                     if (files.Count > 0)
@@ -349,30 +472,27 @@ namespace GOHShaderModdingSupportLauncher
                                 hmac.TransformBlock(curF, 0, curF.Length, curF, 0);
                             }
                         }
-                        
 
-                        byte[] hash = hmac.Hash;
+                        byte[] hash = hmac.Hash!;
 
                         File.WriteAllText(modCachePath + "/hash", Convert.ToBase64String(hash));
-                        MessageBox.Show(i18n.M_CollectCacheSuccessful, i18n.Universal_Notice, MessageBoxButton.OK, MessageBoxImage.Information);
+                        main.ShowToast(i18n.M_CollectCacheSuccessful, UiSeverity.Success);
+                        UpdateSelectedModActions();
                     }
                     else
                     {
-                        MessageBox.Show(i18n.M_NoCacheToCollect, i18n.Universal_Notice, MessageBoxButton.OK, MessageBoxImage.Information);
+                        main.ShowToast(i18n.M_NoCacheToCollect, UiSeverity.Warning);
                     }
                 }
                 else
                 {
-                    MessageBox.Show(i18n.M_NoCacheToCollect, i18n.Universal_Notice, MessageBoxButton.OK, MessageBoxImage.Information);
+                    main.ShowToast(i18n.M_NoCacheToCollect, UiSeverity.Warning);
                 }
-
             }
             else
             {
-                MessageBox.Show(i18n.M_TryCollectWorkshopMod, i18n.Universal_Warning, MessageBoxButton.OK, MessageBoxImage.Warning);
+                main.ShowToast(i18n.M_TryCollectWorkshopMod, UiSeverity.Warning);
             }
-
-            
         }
 
         private bool isSyncingSelection = false;
@@ -478,7 +598,14 @@ namespace GOHShaderModdingSupportLauncher
                 dragStartEvent = null;
                 draggedItem = null;
                 dragToken = null;
+                HideDragIndicator();
             }
+        }
+
+        private void HideDragIndicator()
+        {
+            if (dragInsertIndicator is not null)
+                dragInsertIndicator.IsVisible = false;
         }
 
         private void loadedMods_PointerReleased(object? sender, PointerReleasedEventArgs e)
@@ -492,11 +619,11 @@ namespace GOHShaderModdingSupportLauncher
             dragInProgress && draggedItem is not null && dragToken is not null &&
             e.DataTransfer.TryGetValue(LoadedModDragFormat) == dragToken;
 
-        private Mod? LoadedModAt(Point position)
+        private (Mod? Target, double IndicatorY) LoadedModDropInfo(Point position)
         {
             if (position.X < 0 || position.Y < 0 ||
                 position.X >= loadedMods.Bounds.Width || position.Y >= loadedMods.Bounds.Height)
-                return null;
+                return (null, 0);
 
             Mod? last = null;
             var lastBottom = double.NegativeInfinity;
@@ -506,7 +633,13 @@ namespace GOHShaderModdingSupportLauncher
                 var top = row.TranslatePoint(new Point(0, 0), loadedMods)?.Y;
                 if (top is null) continue;
                 var bottom = top.Value + row.Bounds.Height;
-                if (position.Y >= top.Value && position.Y < bottom) return mod;
+                if (position.Y >= top.Value && position.Y < bottom)
+                {
+                    int oldIdx = draggedItem is not null ? loadedItems.IndexOf(draggedItem) : -1;
+                    int newIdx = loadedItems.IndexOf(mod);
+                    double lineY = (oldIdx >= 0 && newIdx > oldIdx) ? bottom - 1 : top.Value;
+                    return (mod, Math.Max(0, lineY));
+                }
                 if (bottom > lastBottom)
                 {
                     lastBottom = bottom;
@@ -514,21 +647,33 @@ namespace GOHShaderModdingSupportLauncher
                 }
             }
             // A drop in the unused area below the rows moves the mod to the end.
-            return position.Y >= lastBottom ? last : null;
+            return position.Y >= lastBottom ? (last, Math.Max(0, lastBottom - 1)) : (null, 0);
         }
 
         private void loadedMods_DragOver(object? sender, DragEventArgs e)
         {
-            var target = IsCurrentDrag(e) ? LoadedModAt(e.GetPosition(loadedMods)) : null;
-            e.DragEffects = target is not null && target != draggedItem
-                ? DragDropEffects.Move : DragDropEffects.None;
+            var (target, lineY) = IsCurrentDrag(e) ? LoadedModDropInfo(e.GetPosition(loadedMods)) : (null, 0);
+            bool valid = target is not null && target != draggedItem;
+            e.DragEffects = valid ? DragDropEffects.Move : DragDropEffects.None;
+            if (valid)
+            {
+                dragInsertIndicator.Margin = new Thickness(0, lineY, 0, 0);
+                dragInsertIndicator.IsVisible = true;
+            }
+            else
+            {
+                HideDragIndicator();
+            }
             e.Handled = true;
         }
 
+        private void loadedMods_DragLeave(object? sender, DragEventArgs e) => HideDragIndicator();
+
         private void loadedMods_Drop(object? sender, DragEventArgs e)
         {
+            HideDragIndicator();
             var moved = draggedItem;
-            var target = IsCurrentDrag(e) ? LoadedModAt(e.GetPosition(loadedMods)) : null;
+            var (target, _) = IsCurrentDrag(e) ? LoadedModDropInfo(e.GetPosition(loadedMods)) : (null, 0);
             if (moved is null || target is null || !MoveLoadedMod(moved, target))
             {
                 e.DragEffects = DragDropEffects.None;
@@ -580,6 +725,7 @@ namespace GOHShaderModdingSupportLauncher
             dragRoot = null;
             dragStartEvent = null;
             draggedItem = null;
+            HideDragIndicator();
         }
 
         private void Page_Unloaded(object? sender, RoutedEventArgs e)
@@ -597,10 +743,8 @@ namespace GOHShaderModdingSupportLauncher
 #if DEBUG
                 Trace.WriteLine("mod manager page loaded!");
 #endif
-
                 //this should work when game exit and mod data instances have been refreshed
                 UpdateUI();
-
             }
             UpdateLocalPreviewLayout();
             localPreview.SetActive(localPreviewPane.IsVisible);

@@ -46,7 +46,11 @@ public partial class Settings
 
     private void AliasLanguageChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(LocalizedStrings.MA_Title)) RefreshAliasRules();
+        if (e.PropertyName == nameof(LocalizedStrings.MA_Title))
+        {
+            RefreshAliasRules();
+            UpdateAliasKindExample();
+        }
     }
 
     private void AliasModsChanged(bool structureChanged)
@@ -123,8 +127,15 @@ public partial class Settings
         bool item = AliasKind == ModAliasKind.Item;
         aliasNameEditor.IsVisible = aliasPreviewName.IsVisible = !item;
         aliasItemEditor.IsVisible = item;
+        UpdateAliasKindExample();
         RefreshWorkshopAliases();
         UpdateAliasTarget();
+    }
+
+    private void UpdateAliasKindExample()
+    {
+        aliasKindExample.Text = LocalizedStrings.Instance.Get(
+            AliasKind == ModAliasKind.Item ? "MA_KindItemExample" : "MA_KindFieldExample");
     }
 
     private void enableItemAliases_Click(object? sender, RoutedEventArgs e)

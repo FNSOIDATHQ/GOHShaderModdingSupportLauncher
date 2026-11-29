@@ -3,55 +3,224 @@
              xmlns:local="using:GOHShaderModdingSupportLauncher"
              x:Class="GOHShaderModdingSupportLauncher.Tools">
   <UserControl.Styles>
-    <Style Selector="StackPanel.toolActions">
-      <Setter Property="Margin" Value="0,12,0,0" />
-      <Setter Property="Spacing" Value="10" />
-      <Setter Property="HorizontalAlignment" Value="Left" />
-    </Style>
-    <Style Selector="StackPanel.toolActions > Button">
-      <Setter Property="MinHeight" Value="46" />
-      <Setter Property="Padding" Value="16,8" />
-      <Setter Property="FontSize" Value="18" />
+    <Style Selector="Button.quickOpenButton">
       <Setter Property="HorizontalAlignment" Value="Stretch" />
       <Setter Property="HorizontalContentAlignment" Value="Left" />
+      <Setter Property="Padding" Value="12,10" />
+      <Setter Property="MinHeight" Value="42" />
     </Style>
   </UserControl.Styles>
-  <TabControl x:Name="toolsTabs" Margin="30,12" SelectedIndex="0">
-    <TabItem Header="{Binding Tab_Launcher, Source={x:Static local:LocalizedStrings.Instance}}">
-      <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Classes="toolActions">
-          <Button x:Name="openConfig" Click="openConfig_Click"
-                  Content="{Binding U_OpenLauncherConfig, Source={x:Static local:LocalizedStrings.Instance}}" />
-          <Button x:Name="openLauncherConfigFolder" Click="OpenLauncherConfigFolder_Click"
-                  Content="{Binding U_OpenLauncherConfigFolder, Source={x:Static local:LocalizedStrings.Instance}}" />
-          <Button x:Name="openLauncherLog" Click="OpenLauncherLog_Click"
-                  Content="{Binding U_OpenLauncherLog, Source={x:Static local:LocalizedStrings.Instance}}" />
-          <Button x:Name="clearModSubscriptionCache" Click="clearModSubscriptionCache_Click"
-                  Content="{Binding U_ClearModSubscriptionCache, Source={x:Static local:LocalizedStrings.Instance}}" />
-          <Button x:Name="resetLauncher" Click="ResetLauncher_Click" Margin="0,8,0,0"
-                  Content="{Binding U_ResetLauncher, Source={x:Static local:LocalizedStrings.Instance}}" />
-        </StackPanel>
-      </ScrollViewer>
-    </TabItem>
-    <TabItem Header="{Binding U_Tab_Game, Source={x:Static local:LocalizedStrings.Instance}}">
-      <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Classes="toolActions">
-          <Button x:Name="openProfileFolder" Click="openProfileFolder_Click"
-                  Content="{Binding U_OpenProfileFolder, Source={x:Static local:LocalizedStrings.Instance}}" />
-          <Button x:Name="openLogFolder" Click="openLogFolder_Click"
-                  Content="{Binding U_OpenLogFolder, Source={x:Static local:LocalizedStrings.Instance}}" />
-          <Button x:Name="openCacheFolder" Click="openCacheFolder_Click"
-                  Content="{Binding U_OpenCacheFolder, Source={x:Static local:LocalizedStrings.Instance}}" />
-          <Button x:Name="openWorkshopModFolder" Click="openWorkshopModFolder_Click"
-                  Content="{Binding U_OpenWorkshopModFolder, Source={x:Static local:LocalizedStrings.Instance}}" />
-          <Button x:Name="multiplayerSyncDiagnostics" Click="multiplayerSyncDiagnostics_Click" Margin="0,8,0,0"
-                  Content="{Binding U_MultiplayerSyncDiagnostics, Source={x:Static local:LocalizedStrings.Instance}}" />
-          <Button x:Name="clearShaderCache" Click="clearShaderCache_Click" Margin="0,8,0,0"
-                  Content="{Binding U_ClearAllCache, Source={x:Static local:LocalizedStrings.Instance}}" />
-          <Button x:Name="restore" Click="restore_Click"
-                  Content="{Binding U_Restore, Source={x:Static local:LocalizedStrings.Instance}}" />
-        </StackPanel>
-      </ScrollViewer>
-    </TabItem>
-  </TabControl>
+
+  <Grid RowDefinitions="Auto,*" MaxWidth="860" Margin="24,18" HorizontalAlignment="Stretch" RowSpacing="12">
+    <StackPanel Spacing="2">
+      <TextBlock Classes="pageTitle"
+                 Text="{Binding Tab_Tools, Source={x:Static local:LocalizedStrings.Instance}}" />
+      <TextBlock Classes="subtitle"
+                 Text="{Binding U_PageSubtitle, Source={x:Static local:LocalizedStrings.Instance}}" />
+    </StackPanel>
+
+    <TabControl x:Name="toolsTabs" Grid.Row="1" SelectedIndex="0">
+      <!-- Launcher Utilities Tab -->
+      <TabItem Header="{Binding Tab_Launcher, Source={x:Static local:LocalizedStrings.Instance}}">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="0,12,0,16" Spacing="12">
+            <!-- Group 1: Quick Open -->
+            <Border Classes="card" Padding="18,14">
+              <StackPanel Spacing="10">
+                <TextBlock Classes="sectionTitle"
+                           Text="{Binding U_GroupQuickOpen, Source={x:Static local:LocalizedStrings.Instance}}" />
+                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="10">
+                  <Button x:Name="openConfig" Grid.Row="0" Grid.Column="0" Classes="secondary quickOpenButton"
+                          Click="openConfig_Click"
+                          AutomationProperties.Name="{Binding U_OpenLauncherConfig, Source={x:Static local:LocalizedStrings.Instance}}">
+                    <StackPanel Orientation="Horizontal" Spacing="9">
+                      <TextBlock Classes="glyphIcon" Text="&#xE8A5;" FontSize="15" Foreground="{DynamicResource SemanticInfoBrush}" />
+                      <TextBlock Text="{Binding U_OpenLauncherConfig, Source={x:Static local:LocalizedStrings.Instance}}"
+                                 FontSize="13.5" VerticalAlignment="Center" TextWrapping="Wrap" />
+                    </StackPanel>
+                  </Button>
+                  <Button x:Name="openLauncherConfigFolder" Grid.Row="0" Grid.Column="1" Classes="secondary quickOpenButton"
+                          Click="OpenLauncherConfigFolder_Click"
+                          AutomationProperties.Name="{Binding U_OpenLauncherConfigFolder, Source={x:Static local:LocalizedStrings.Instance}}">
+                    <StackPanel Orientation="Horizontal" Spacing="9">
+                      <TextBlock Classes="glyphIcon" Text="&#xE8B7;" FontSize="15" Foreground="{DynamicResource SemanticInfoBrush}" />
+                      <TextBlock Text="{Binding U_OpenLauncherConfigFolder, Source={x:Static local:LocalizedStrings.Instance}}"
+                                 FontSize="13.5" VerticalAlignment="Center" TextWrapping="Wrap" />
+                    </StackPanel>
+                  </Button>
+                  <Button x:Name="openLauncherLog" Grid.Row="1" Grid.Column="0" Classes="secondary quickOpenButton"
+                          Click="OpenLauncherLog_Click"
+                          AutomationProperties.Name="{Binding U_OpenLauncherLog, Source={x:Static local:LocalizedStrings.Instance}}">
+                    <StackPanel Orientation="Horizontal" Spacing="9">
+                      <TextBlock Classes="glyphIcon" Text="&#xE9F9;" FontSize="15" Foreground="{DynamicResource SemanticInfoBrush}" />
+                      <TextBlock Text="{Binding U_OpenLauncherLog, Source={x:Static local:LocalizedStrings.Instance}}"
+                                 FontSize="13.5" VerticalAlignment="Center" TextWrapping="Wrap" />
+                    </StackPanel>
+                  </Button>
+                </Grid>
+              </StackPanel>
+            </Border>
+
+            <!-- Group 2: Diagnostics & Cache Maintenance -->
+            <Border Classes="card" Padding="18,14">
+              <StackPanel Spacing="10">
+                <TextBlock Classes="sectionTitle"
+                           Text="{Binding U_GroupMaintenance, Source={x:Static local:LocalizedStrings.Instance}}" />
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                  <TextBlock Classes="glyphIcon" Text="&#xE74D;" FontSize="16"
+                             Foreground="{DynamicResource TextSecondaryBrush}" />
+                  <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                    <TextBlock FontSize="13.5" FontWeight="Medium"
+                               Text="{Binding U_ClearModSubscriptionCache, Source={x:Static local:LocalizedStrings.Instance}}" />
+                    <TextBlock Classes="subtitle"
+                               Text="{Binding U_ClearModSubscriptionCacheDesc, Source={x:Static local:LocalizedStrings.Instance}}" />
+                  </StackPanel>
+                  <Button x:Name="clearModSubscriptionCache" Grid.Column="2" Classes="secondary" MinWidth="170"
+                          VerticalAlignment="Center" Click="clearModSubscriptionCache_Click"
+                          Content="{Binding U_ClearModSubscriptionCache, Source={x:Static local:LocalizedStrings.Instance}}" />
+                </Grid>
+              </StackPanel>
+            </Border>
+
+            <!-- Group 3: Reset & Recovery (Danger Zone) -->
+            <Border Classes="cardDanger" Padding="18,14">
+              <StackPanel Spacing="10">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <TextBlock Classes="glyphIcon" Text="&#xE7BA;" FontSize="15"
+                             Foreground="{DynamicResource SemanticDangerBrush}" />
+                  <TextBlock Classes="sectionTitle" Foreground="{DynamicResource SemanticDangerBrush}"
+                             Text="{Binding U_GroupDanger, Source={x:Static local:LocalizedStrings.Instance}}" />
+                </StackPanel>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                  <StackPanel Spacing="2" VerticalAlignment="Center">
+                    <TextBlock FontSize="13.5" FontWeight="Medium"
+                               Text="{Binding U_ResetLauncher, Source={x:Static local:LocalizedStrings.Instance}}" />
+                    <TextBlock Classes="subtitle"
+                               Text="{Binding U_ResetLauncherDesc, Source={x:Static local:LocalizedStrings.Instance}}" />
+                  </StackPanel>
+                  <Button x:Name="resetLauncher" Grid.Column="1" Classes="danger" MinWidth="170"
+                          VerticalAlignment="Center" Click="ResetLauncher_Click"
+                          Content="{Binding U_ResetLauncher, Source={x:Static local:LocalizedStrings.Instance}}" />
+                </Grid>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- Game Utilities Tab -->
+      <TabItem Header="{Binding U_Tab_Game, Source={x:Static local:LocalizedStrings.Instance}}">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="0,12,0,16" Spacing="12">
+            <!-- Group 1: Quick Open -->
+            <Border Classes="card" Padding="18,14">
+              <StackPanel Spacing="10">
+                <TextBlock Classes="sectionTitle"
+                           Text="{Binding U_GroupQuickOpen, Source={x:Static local:LocalizedStrings.Instance}}" />
+                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="10">
+                  <Button x:Name="openProfileFolder" Grid.Row="0" Grid.Column="0" Classes="secondary quickOpenButton"
+                          Click="openProfileFolder_Click"
+                          AutomationProperties.Name="{Binding U_OpenProfileFolder, Source={x:Static local:LocalizedStrings.Instance}}">
+                    <StackPanel Orientation="Horizontal" Spacing="9">
+                      <TextBlock Classes="glyphIcon" Text="&#xE77B;" FontSize="15" Foreground="{DynamicResource SemanticInfoBrush}" />
+                      <TextBlock Text="{Binding U_OpenProfileFolder, Source={x:Static local:LocalizedStrings.Instance}}"
+                                 FontSize="13.5" VerticalAlignment="Center" TextWrapping="Wrap" />
+                    </StackPanel>
+                  </Button>
+                  <Button x:Name="openLogFolder" Grid.Row="0" Grid.Column="1" Classes="secondary quickOpenButton"
+                          Click="openLogFolder_Click"
+                          AutomationProperties.Name="{Binding U_OpenLogFolder, Source={x:Static local:LocalizedStrings.Instance}}">
+                    <StackPanel Orientation="Horizontal" Spacing="9">
+                      <TextBlock Classes="glyphIcon" Text="&#xE9F9;" FontSize="15" Foreground="{DynamicResource SemanticInfoBrush}" />
+                      <TextBlock Text="{Binding U_OpenLogFolder, Source={x:Static local:LocalizedStrings.Instance}}"
+                                 FontSize="13.5" VerticalAlignment="Center" TextWrapping="Wrap" />
+                    </StackPanel>
+                  </Button>
+                  <Button x:Name="openCacheFolder" Grid.Row="1" Grid.Column="0" Classes="secondary quickOpenButton"
+                          Click="openCacheFolder_Click"
+                          AutomationProperties.Name="{Binding U_OpenCacheFolder, Source={x:Static local:LocalizedStrings.Instance}}">
+                    <StackPanel Orientation="Horizontal" Spacing="9">
+                      <TextBlock Classes="glyphIcon" Text="&#xE8B7;" FontSize="15" Foreground="{DynamicResource SemanticInfoBrush}" />
+                      <TextBlock Text="{Binding U_OpenCacheFolder, Source={x:Static local:LocalizedStrings.Instance}}"
+                                 FontSize="13.5" VerticalAlignment="Center" TextWrapping="Wrap" />
+                    </StackPanel>
+                  </Button>
+                  <Button x:Name="openWorkshopModFolder" Grid.Row="1" Grid.Column="1" Classes="secondary quickOpenButton"
+                          Click="openWorkshopModFolder_Click"
+                          AutomationProperties.Name="{Binding U_OpenWorkshopModFolder, Source={x:Static local:LocalizedStrings.Instance}}">
+                    <StackPanel Orientation="Horizontal" Spacing="9">
+                      <TextBlock Classes="glyphIcon" Text="&#xE7B8;" FontSize="15" Foreground="{DynamicResource SemanticInfoBrush}" />
+                      <TextBlock Text="{Binding U_OpenWorkshopModFolder, Source={x:Static local:LocalizedStrings.Instance}}"
+                                 FontSize="13.5" VerticalAlignment="Center" TextWrapping="Wrap" />
+                    </StackPanel>
+                  </Button>
+                </Grid>
+              </StackPanel>
+            </Border>
+
+            <!-- Group 2: Diagnostics & Cache Maintenance -->
+            <Border Classes="card" Padding="18,14">
+              <StackPanel Spacing="12">
+                <TextBlock Classes="sectionTitle"
+                           Text="{Binding U_GroupMaintenance, Source={x:Static local:LocalizedStrings.Instance}}" />
+
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                  <TextBlock Classes="glyphIcon" Text="&#xE9D9;" FontSize="16"
+                             Foreground="{DynamicResource SemanticInfoBrush}" />
+                  <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                    <TextBlock FontSize="13.5" FontWeight="SemiBold"
+                               Text="{Binding U_MultiplayerSyncDiagnostics, Source={x:Static local:LocalizedStrings.Instance}}" />
+                    <TextBlock Classes="subtitle"
+                               Text="{Binding U_MultiplayerSyncDiagnosticsDesc, Source={x:Static local:LocalizedStrings.Instance}}" />
+                  </StackPanel>
+                  <Button x:Name="multiplayerSyncDiagnostics" Grid.Column="2" Classes="primary" MinWidth="170"
+                          VerticalAlignment="Center" Click="multiplayerSyncDiagnostics_Click"
+                          Content="{Binding U_MultiplayerSyncDiagnostics, Source={x:Static local:LocalizedStrings.Instance}}" />
+                </Grid>
+
+                <Border Height="1" Background="{DynamicResource SurfaceBorderBrush}" />
+
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                  <TextBlock Classes="glyphIcon" Text="&#xE74D;" FontSize="16"
+                             Foreground="{DynamicResource TextSecondaryBrush}" />
+                  <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                    <TextBlock FontSize="13.5" FontWeight="Medium"
+                               Text="{Binding U_ClearAllCache, Source={x:Static local:LocalizedStrings.Instance}}" />
+                    <TextBlock Classes="subtitle"
+                               Text="{Binding U_ClearAllCacheDesc, Source={x:Static local:LocalizedStrings.Instance}}" />
+                  </StackPanel>
+                  <Button x:Name="clearShaderCache" Grid.Column="2" Classes="secondary" MinWidth="170"
+                          VerticalAlignment="Center" Click="clearShaderCache_Click"
+                          Content="{Binding U_ClearAllCache, Source={x:Static local:LocalizedStrings.Instance}}" />
+                </Grid>
+              </StackPanel>
+            </Border>
+
+            <!-- Group 3: Reset & Recovery (Danger Zone) -->
+            <Border Classes="cardDanger" Padding="18,14">
+              <StackPanel Spacing="10">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <TextBlock Classes="glyphIcon" Text="&#xE7BA;" FontSize="15"
+                             Foreground="{DynamicResource SemanticDangerBrush}" />
+                  <TextBlock Classes="sectionTitle" Foreground="{DynamicResource SemanticDangerBrush}"
+                             Text="{Binding U_GroupDanger, Source={x:Static local:LocalizedStrings.Instance}}" />
+                </StackPanel>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                  <StackPanel Spacing="2" VerticalAlignment="Center">
+                    <TextBlock FontSize="13.5" FontWeight="Medium"
+                               Text="{Binding U_Restore, Source={x:Static local:LocalizedStrings.Instance}}" />
+                    <TextBlock Classes="subtitle"
+                               Text="{Binding U_RestoreDesc, Source={x:Static local:LocalizedStrings.Instance}}" />
+                  </StackPanel>
+                  <Button x:Name="restore" Grid.Column="1" Classes="danger" MinWidth="170"
+                          VerticalAlignment="Center" Click="restore_Click"
+                          Content="{Binding U_Restore, Source={x:Static local:LocalizedStrings.Instance}}" />
+                </Grid>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+    </TabControl>
+  </Grid>
 </UserControl>
