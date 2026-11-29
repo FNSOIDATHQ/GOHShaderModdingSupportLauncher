@@ -1448,4 +1448,57 @@ Manual changes outside mods cannot be undone here.</value></data>
   <data name="C_CompleteToast" xml:space="preserve"><value>Completed: updated {0} material file(s).</value></data>
   <data name="C_ConvertFailed" xml:space="preserve"><value>Material conversion failed:&#10;&#10;{0}</value></data>
   <data name="C_ClearConsole" xml:space="preserve"><value>Clear</value></data>
+  <data name="MS_ChooseFilesCta" xml:space="preserve"><value>Choose files →</value></data>
+  <data name="MS_TasksClose" xml:space="preserve"><value>← Back to browsing</value></data>
+  <data name="MS_TasksTitle" xml:space="preserve"><value>Downloads &amp; Installation</value></data>
+  <data name="MS_SubscribeDownloadCount" xml:space="preserve"><value>Subscribe &amp; download ({0})</value></data>
+  <data name="MS_SelectFilesFirstTip" xml:space="preserve"><value>Select one or more files on the left first</value></data>
+  <data name="MS_MowPortalBadge" xml:space="preserve"><value>External download hosts</value></data>
+  <data name="MS_VerificationStep1" xml:space="preserve"><value>1. Open verification window</value></data>
+  <data name="MS_VerificationStep2" xml:space="preserve"><value>2. Verify and retry</value></data>
+  <data name="MS_VerificationPrivacyToggle" xml:space="preserve"><value>Privacy info</value></data>
+  <data name="MS_StepDownload" xml:space="preserve"><value>Download</value></data>
+  <data name="MS_StepInspect" xml:space="preserve"><value>Inspect</value></data>
+  <data name="MS_StepConfirmLocation" xml:space="preserve"><value>Confirm location</value></data>
+  <data name="MS_StepComplete" xml:space="preserve"><value>Complete</value></data>
+  <data name="MS_StepPrepareCleanup" xml:space="preserve"><value>Prepare</value></data>
+  <data name="MS_StepReviewCleanup" xml:space="preserve"><value>Review items</value></data>
+  <data name="MS_StepDetectRecovery" xml:space="preserve"><value>Detected</value></data>
+  <data name="MS_StepConfirmRecovery" xml:space="preserve"><value>Confirm recovery</value></data>
+  <data name="MS_PlacementRules" xml:space="preserve"><value>Installation path rules</value></data>
+  <data name="MS_CleanupRules" xml:space="preserve"><value>Cleanup rules &amp; boundaries</value></data>
+  <data name="MS_CleanupSummary" xml:space="preserve"><value>Only files tracked by this subscription will be removed; manual files and favorites are kept.</value></data>
+  <data name="MS_TaskStateDownloading" xml:space="preserve"><value>Downloading</value></data>
+  <data name="MS_TaskStatePending" xml:space="preserve"><value>Queued</value></data>
+  <data name="MS_TaskStateChecking" xml:space="preserve"><value>Inspecting</value></data>
+  <data name="MS_TaskStateInstalling" xml:space="preserve"><value>Installing</value></data>
+  <data name="MS_TaskStateReady" xml:space="preserve"><value>Ready to install</value></data>
+  <data name="MS_TaskStateInstalled" xml:space="preserve"><value>Installed</value></data>
+  <data name="MS_TaskStateFailed" xml:space="preserve"><value>Failed</value></data>
+  <data name="MS_TaskStateCancelled" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="MS_TaskStateManual" xml:space="preserve"><value>Manual install</value></data>
+  <data name="MS_AlertRecoveryTitle" xml:space="preserve"><value>Unfinished installation or cleanup found</value></data>
+  <data name="MS_AlertErrorTitle" xml:space="preserve"><value>Action needed</value></data>
+  <data name="WP_PageTitle" xml:space="preserve"><value>Workshop Publishing</value></data>
+  <data name="WP_ConnectSteam" xml:space="preserve"><value>Connect Steam</value></data>
+  <data name="WP_RefreshSteam" xml:space="preserve"><value>Refresh</value></data>
+  <data name="WP_DisconnectedHint" xml:space="preserve"><value>Steam is not connected. Connect to publish or manage your Workshop items.</value></data>
+  <data name="WP_WillUpdate" xml:space="preserve"><value>Will update</value></data>
+  <data name="WP_Unchanged" xml:space="preserve"><value>Unchanged</value></data>
+  <data name="WP_RevertField" xml:space="preserve"><value>Revert</value></data>
+  <data name="WP_ClickToToggleUpdate" xml:space="preserve"><value>Click to toggle whether this field is submitted to Steam</value></data>
+  <data name="WP_ApplyDraft" xml:space="preserve"><value>Apply to form</value></data>
+  <data name="WP_ApplyDraftHint" xml:space="preserve"><value>Select a draft above, then click Apply to fill the form.</value></data>
+  <data name="WP_SelectDraftFirst" xml:space="preserve"><value>Select a draft from the list first</value></data>
+  <data name="WP_DraftAppliedToast" xml:space="preserve"><value>Applied draft "{0}" to the form.</value></data>
+  <data name="WP_DraftSavedToast" xml:space="preserve"><value>Saved draft "{0}".</value></data>
+  <data name="WP_RecoverySteps" xml:space="preserve"><value>1. Select the matching item in the list above → 2. Click Link or confirm no item was created.</value></data>
+  <data name="WP_ConfirmTarget" xml:space="preserve"><value>Target</value></data>
+  <data name="WP_ConfirmAccount" xml:space="preserve"><value>Steam account</value></data>
+  <data name="WP_ConfirmFields" xml:space="preserve"><value>Fields to submit</value></data>
+  <data name="WP_ConfirmContent" xml:space="preserve"><value>Content package</value></data>
+  <data name="WP_ConfirmRestrictedTitle" xml:space="preserve"><value>Restricted files detected</value></data>
+  <data name="WP_ConfirmPublish" xml:space="preserve"><value>Confirm &amp; Publish</value></data>
+  <data name="WP_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="WP_EmptyDraftEditor" xml:space="preserve"><value>Select a draft on the left to edit, or click New draft to create one.</value></data>
 </root>

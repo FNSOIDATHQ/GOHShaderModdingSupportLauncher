@@ -35,26 +35,43 @@ public partial class WorkshopPublishingPage
 
     private void DetachModifiedForm()
     {
-        if (!binding && tab != AuthorTab.Drafts && loadedDrafts.Remove(form.Key)) SyncDraftSelection();
+        if (!binding && tab != AuthorTab.Drafts && loadedDrafts.Remove(form.Key)) UpdateActions();
     }
 
     private async void DraftSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
         if (syncingDrafts || binding || operation is not null || closed) return;
+        if (tab != AuthorTab.Drafts)
+        {
+            // In Create/Manage tabs, clicking a draft only selects it; applying requires clicking "Apply to form".
+            UpdateActions();
+            return;
+        }
         if (drafts.SelectedItem is not WorkshopDraft selected) { SyncDraftSelection(); return; }
-        if ((tab == AuthorTab.Manage && !EditingWork) || (tab != AuthorTab.Drafts && form.Creating)) return;
         await RunAsync(async token =>
         {
-            if (tab == AuthorTab.Drafts && !await CanReplaceTemplateAsync(token)) return;
+            if (!await CanReplaceTemplateAsync(token)) return;
             var source = store.List(Game).Find(d => d.Key == selected.Key && VisibleToAuthor(d));
             if (source is null) { ReloadTemplates(); throw WorkshopReview.Error("WP_MissingDraft"); }
-            if (tab == AuthorTab.Drafts) EditTemplate(source);
-            else
-            {
-                loadedDrafts[form.Key] = (source.Key, source.Revision);
-                Bind(Snapshot().WithContentFrom(source));
-                CaptureForm();
-            }
+            EditTemplate(source);
+        });
+        if (!closed) SyncDraftSelection();
+    }
+
+    private async void ApplyDraft_Click(object? sender, RoutedEventArgs e)
+    {
+        if (operation is not null || closed || tab == AuthorTab.Drafts) return;
+        if ((tab == AuthorTab.Manage && !EditingWork) || form.Creating) return;
+        if (drafts.SelectedItem is not WorkshopDraft selected) return;
+        await RunAsync(_ =>
+        {
+            var source = store.List(Game).Find(d => d.Key == selected.Key && VisibleToAuthor(d));
+            if (source is null) { ReloadTemplates(); throw WorkshopReview.Error("WP_MissingDraft"); }
+            loadedDrafts[form.Key] = (source.Key, source.Revision);
+            Bind(Snapshot().WithContentFrom(source));
+            CaptureForm();
+            main.ShowToast(string.Format(T("DraftAppliedToast"), source.DisplayName), UiSeverity.Success);
+            return Task.CompletedTask;
         });
         if (!closed) SyncDraftSelection();
     }
@@ -74,6 +91,7 @@ public partial class WorkshopPublishingPage
             ReloadTemplates();
             if (drafts.SelectedItem is { } row) drafts.ScrollIntoView(row);
             SetError(null);
+            main.ShowToast(string.Format(T("DraftSavedToast"), saved.DisplayName), UiSeverity.Success);
         }
         catch (Exception ex) { Report(ex); }
     }
@@ -111,8 +129,10 @@ public partial class WorkshopPublishingPage
         try
         {
             if (savedTemplate is { NeedsRecovery: true } legacy) journal.ImportLegacyRecovery(legacy);
-            EditTemplate(store.Save(Snapshot()));
+            var saved = store.Save(Snapshot());
+            EditTemplate(saved);
             SetError(null);
+            main.ShowToast(string.Format(T("DraftSavedToast"), saved.DisplayName), UiSeverity.Success);
         }
         catch (WorkshopDraftConflict ex)
         {

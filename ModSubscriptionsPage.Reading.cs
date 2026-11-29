@@ -119,8 +119,9 @@ public sealed partial class ModSubscriptionsPage
         if (!refresh && current.Overview.Result is null)
         { current.Mod = mod; current.Overview.Result = new(mod, DateTimeOffset.UtcNow); current.Overview.Attempted = true; }
         selected = current.Mod; title.Text = current.Mod.Title;
-        listOnly = false; UpdateResponsiveLayout(); RefreshTracking(); RefreshTasks();
+        listOnly = false;
         rebuilding = true; details.SelectedIndex = current.Tab; rebuilding = false;
+        UpdateResponsiveLayout(); RefreshTracking(); RefreshTasks();
         RenderDescriptionNavigation(); RenderReading(); RenderFileState();
         RestorePosition(articleScroll, current.NavigationPosition); RestorePosition(fileScroll, current.FilePosition);
         RestorePosition(fileNavigationScroll, current.FileNavigationPosition);

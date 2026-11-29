@@ -1,8 +1,11 @@
 using System.Diagnostics;
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -16,6 +19,9 @@ public partial class WorkshopPublishingPage : UserControl
     private readonly WorkshopDraftStore store;
     private readonly DispatcherTimer heartbeat = new() { Interval = TimeSpan.FromSeconds(2) };
     private readonly Dictionary<WorkshopFields, CheckBox> checks;
+    private readonly Dictionary<WorkshopFields, (Button Badge, Button Revert)> fieldBadges;
+    private readonly Dictionary<WorkshopFields, TextBlock> fieldLabels;
+    private readonly Dictionary<ulong, WorkshopItem> onlineBaselines = new();
     private CancellationTokenSource? operation;
     private IWorkshopAuthorSession? session;
     private string Game => main.universalVars.gameDir?.FullName ?? "";
@@ -42,9 +48,38 @@ public partial class WorkshopPublishingPage : UserControl
         journal = new(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(settingsPath))!, "workshop-publications"), "WP_PublicationChanged");
         createForm = form = new() { Game = Game };
         InitializeComponent();
-        checks = new() { [WorkshopFields.Content] = useContent, [WorkshopFields.Title] = useTitle,
-            [WorkshopFields.Description] = useDescription, [WorkshopFields.Preview] = usePreview,
-            [WorkshopFields.Tags] = useTags, [WorkshopFields.Visibility] = useVisibility };
+        checks = new()
+        {
+            [WorkshopFields.Content] = useContent,
+            [WorkshopFields.Title] = useTitle,
+            [WorkshopFields.Description] = useDescription,
+            [WorkshopFields.Preview] = usePreview,
+            [WorkshopFields.Tags] = useTags,
+            [WorkshopFields.Visibility] = useVisibility
+        };
+        fieldBadges = new()
+        {
+            [WorkshopFields.Content] = (badgeContent, revertContent),
+            [WorkshopFields.Title] = (badgeTitle, revertTitle),
+            [WorkshopFields.Description] = (badgeDescription, revertDescription),
+            [WorkshopFields.Preview] = (badgePreview, revertPreview),
+            [WorkshopFields.Tags] = (badgeTags, revertTags),
+            [WorkshopFields.Visibility] = (badgeVisibility, revertVisibility)
+        };
+        fieldLabels = new()
+        {
+            [WorkshopFields.Content] = contentLabel,
+            [WorkshopFields.Title] = titleLabel,
+            [WorkshopFields.Description] = descriptionLabel,
+            [WorkshopFields.Preview] = previewLabel,
+            [WorkshopFields.Tags] = tagsLabel,
+            [WorkshopFields.Visibility] = visibilityLabel
+        };
+        foreach (var (field, (badge, revert)) in fieldBadges)
+        {
+            badge.Tag = field;
+            revert.Tag = field;
+        }
         foreach (var (box, field) in new[] { (folder, useContent), (titleInput, useTitle), (description, useDescription),
                      (preview, usePreview), (tags, useTags) })
             box.PropertyChanged += (_, change) =>
@@ -52,7 +87,11 @@ public partial class WorkshopPublishingPage : UserControl
                 if (change.Property != TextBox.TextProperty) return;
                 DetachModifiedForm();
                 if (!binding && box == preview) RefreshCover();
-                if (!binding && EditingWork) field.IsChecked = true;
+                if (!binding && EditingWork)
+                {
+                    field.IsChecked = true;
+                    UpdateFieldBadges();
+                }
                 if (!EditingWork && (box == preview || box == tags || box == description))
                     field.IsChecked = !string.IsNullOrEmpty(box.Text);
             };
@@ -60,7 +99,11 @@ public partial class WorkshopPublishingPage : UserControl
         visibility.SelectionChanged += (_, _) =>
         {
             DetachModifiedForm();
-            if (!binding && EditingWork) useVisibility.IsChecked = true;
+            if (!binding && EditingWork)
+            {
+                useVisibility.IsChecked = true;
+                UpdateFieldBadges();
+            }
         };
         works.SelectionChanged += (_, _) => UpdateActions();
         works.DoubleTapped += async (_, e) =>
@@ -89,20 +132,24 @@ public partial class WorkshopPublishingPage : UserControl
         visibility.ItemsSource = new[] { T("Public"), T("Friends"), T("Private"), T("Unlisted") };
         visibility.SelectedIndex = selected < 0 ? form.Visibility : selected;
         binding = false;
+        pageTitle.Text = T("PageTitle");
         createTab.Content = T("CreateTab");
         manageTab.Content = T("ManageTab");
         backToList.Content = T("BackToList");
         draftTab.Content = T("DraftTab");
         saveAsDraft.Content = T("SaveAsDraft");
+        applyDraft.Content = T("ApplyDraft");
+        draftPaneHint.Text = T("ApplyDraftHint");
         emptyDrafts.Text = T("NoDrafts");
+        emptyDraftEditorText.Text = T("EmptyDraftEditor");
         recoveryLabel.Text = T("PendingPublications");
+        recoveryGuide.Text = T("RecoverySteps");
         resumePublication.Content = T("ResumePublication");
         dismissRecovery.Content = T("NoItemCreated");
         works.Columns[0].Header = T("Work");
         works.Columns[1].Header = T("Visibility");
         works.Columns[2].Header = T("ItemStatus");
         works.Columns[3].Header = T("SteamUpdated");
-        refresh.Content = T("Connect");
         newDraft.Content = T("New");
         deleteDraft.Content = T("DeleteDraft");
         draftNameLabel.Text = T("LocalName");
@@ -114,7 +161,17 @@ public partial class WorkshopPublishingPage : UserControl
         noteLabel.Text = T("Note");
         tags.PlaceholderText = T("TagHint");
         LocalizeCover();
-        foreach (var (field, check) in checks) check.Content = T(field.ToString());
+        foreach (var (field, check) in checks)
+        {
+            string label = T(field.ToString());
+            check.Content = label;
+            fieldLabels[field].Text = label;
+        }
+        foreach (var (_, (badge, revert)) in fieldBadges)
+        {
+            ToolTip.SetTip(badge, T("ClickToToggleUpdate"));
+            revert.Content = T("RevertField");
+        }
         foreach (var (control, key) in new (Control, string)[] { (works, "Works"), (drafts, "Drafts"),
             (recoveries, "PendingPublications"), (draftName, "LocalName"), (titleInput, "Title"), (description, "Description"), (preview, "Preview"), (folder, "Content"),
             (tags, "Tags"), (visibility, "Visibility"), (note, "Note") })
@@ -123,26 +180,103 @@ public partial class WorkshopPublishingPage : UserControl
         UpdateActions();
     }
 
+    private void UpdateFieldBadges()
+    {
+        var accentBg = UiThemeBrushes.Resolve("AccentSurfaceBrush", "#2E0078D4");
+        var accentBorder = UiThemeBrushes.Resolve("AccentBorderBrush", "#80198CE6");
+        var accentFg = UiThemeBrushes.Resolve("SemanticInfoBrush", "#4CA6FF");
+        var subtleBg = UiThemeBrushes.Resolve("SurfaceSubtleBrush", "#A6181D25");
+        var subtleBorder = UiThemeBrushes.Resolve("SurfaceBorderBrush", "#29FFFFFF");
+        var mutedFg = UiThemeBrushes.Resolve("TextMutedBrush", "#8894A6");
+
+        foreach (var (field, (badge, revert)) in fieldBadges)
+        {
+            bool included = checks[field].IsChecked == true;
+            badge.IsVisible = EditingWork;
+            revert.IsVisible = EditingWork && included;
+            if (!EditingWork) continue;
+            badge.Content = T(included ? "WillUpdate" : "Unchanged");
+            badge.Background = included ? accentBg : subtleBg;
+            badge.BorderBrush = included ? accentBorder : subtleBorder;
+            badge.BorderThickness = new Thickness(1);
+            badge.Foreground = included ? accentFg : mutedFg;
+            badge.FontWeight = included ? FontWeight.SemiBold : FontWeight.Normal;
+            badge.Opacity = included ? 1.0 : 0.7;
+        }
+    }
+
+    private void FieldBadge_Click(object? sender, RoutedEventArgs e)
+    {
+        if (!EditingWork || sender is not Button { Tag: WorkshopFields field }) return;
+        checks[field].IsChecked = checks[field].IsChecked != true;
+        UpdateFieldBadges();
+    }
+
+    private void RevertField_Click(object? sender, RoutedEventArgs e)
+    {
+        if (!EditingWork || sender is not Button { Tag: WorkshopFields field }) return;
+        onlineBaselines.TryGetValue(form.Item, out var baseline);
+        binding = true;
+        try
+        {
+            switch (field)
+            {
+                case WorkshopFields.Content: folder.Text = ""; break;
+                case WorkshopFields.Title: titleInput.Text = baseline?.Title ?? form.Title; break;
+                case WorkshopFields.Description: description.Text = baseline?.Description ?? form.Description; break;
+                case WorkshopFields.Preview: preview.Text = ""; RefreshCover(); break;
+                case WorkshopFields.Tags: tags.Text = baseline?.Tags ?? form.Tags; break;
+                case WorkshopFields.Visibility: visibility.SelectedIndex = baseline?.Visibility ?? form.Visibility; break;
+            }
+            checks[field].IsChecked = false;
+        }
+        finally { binding = false; }
+        UpdateFieldBadges();
+    }
+
     private void UpdateActions()
     {
         bool templates = tab == AuthorTab.Drafts;
         bool listing = tab == AuthorTab.Manage && !EditingWork;
         bool busy = operation is not null;
-        account.Text = session is null ? T("Disconnected") : string.Format(T("Account"), AccountLabel(session));
+        bool connected = session is not null;
+
+        accountStatusDot.IsVisible = connected;
+        accountStatusGlyph.IsVisible = !connected;
+        accountCard.Background = connected
+            ? UiThemeBrushes.Resolve("SurfaceCardBrush", "#D61C212A")
+            : UiThemeBrushes.Resolve("SemanticWarningSurfaceBrush", "#26F59E0B");
+        accountCard.BorderBrush = connected
+            ? UiThemeBrushes.Resolve("SurfaceBorderBrush", "#29FFFFFF")
+            : UiThemeBrushes.Resolve("SemanticWarningBorderBrush", "#66FBBF24");
+        account.Text = connected ? string.Format(T("Account"), AccountLabel(session!)) : T("DisconnectedHint");
+        account.FontWeight = connected ? FontWeight.SemiBold : FontWeight.Normal;
+        refresh.Content = T(connected ? "RefreshSteam" : "ConnectSteam");
+        refresh.Classes.Set("primary", !connected);
+        refresh.Classes.Set("secondary", connected);
+
         target.Text = publishedTitles.TryGetValue(form.Item, out var title) && !string.IsNullOrWhiteSpace(title)
             ? title : T("TitleUnavailable");
         lastUpload.IsVisible = EditingWork && form.LastUploaded.HasValue;
         lastUpload.Text = form.LastUploaded is { } date ? string.Format(T("LastUpload"), date.ToLocalTime().ToString("g")) : null;
-        fieldHint.Text = templates ? "" : form.Creating ? T("Recover") : form.Submitting ? T("UnknownUpdate") :
-            form.Agreement ? T("Agreement") : EditingWork ? T("SelectFields") : "";
-        fieldHint.IsVisible = fieldHint.Text.Length > 0;
-        editor.Classes.Set("editingItem", EditingWork);
-        foreach (var check in checks.Values) check.IsVisible = EditingWork;
+
+        string hintText = templates ? "" : form.Creating ? T("Recover") : form.Submitting ? T("UnknownUpdate") :
+            form.Agreement ? T("Agreement") : "";
+        fieldHintBar.Message = hintText;
+        fieldHintBar.IsVisible = hintText.Length > 0;
+
+        UpdateFieldBadges();
+
         library.IsVisible = listing;
         formWorkspace.IsVisible = !listing;
         formFields.IsVisible = !templates || templateForm is not null;
+        emptyDraftEditor.IsVisible = templates && templateForm is null;
         draftActions.IsVisible = templates;
-        draftNameLabel.IsVisible = draftName.IsVisible = templates;
+        applyDraft.IsVisible = !templates && !listing;
+        applyDraft.IsEnabled = !templates && !listing && !form.Creating && drafts.SelectedItem is WorkshopDraft;
+        ToolTip.SetTip(applyDraft, applyDraft.IsEnabled ? null : T("SelectDraftFirst"));
+        draftPaneHint.IsVisible = !templates;
+        draftNameSection.IsVisible = draftNameLabel.IsVisible = draftName.IsVisible = templates;
         save.IsVisible = templates && templateForm is not null;
         saveAsDraft.IsVisible = !templates && !listing;
         target.IsVisible = backToList.IsVisible = EditingWork;
@@ -152,17 +286,22 @@ public partial class WorkshopPublishingPage : UserControl
         drafts.IsEnabled = templates || !form.Creating;
         emptyDrafts.IsVisible = drafts.ItemCount == 0;
         deleteDraft.IsEnabled = drafts.SelectedItem is WorkshopDraft;
-        editWork.IsEnabled = session is not null && works.SelectedItem is WorkshopItemRow;
-        recoveryBar.IsVisible = session is not null && recoveries.ItemCount > 0;
-        linkWork.IsVisible = dismissRecovery.IsVisible = recoveries.SelectedItem is WorkshopDraft { Creating: true };
+        editWork.IsEnabled = connected && works.SelectedItem is WorkshopItemRow;
+
+        bool hasRecovery = connected && recoveries.ItemCount > 0;
+        recoveryCard.IsVisible = hasRecovery;
+        bool isCreatingRecovery = recoveries.SelectedItem is WorkshopDraft { Creating: true };
+        recoveryGuide.IsVisible = isCreatingRecovery;
+        linkWork.IsVisible = dismissRecovery.IsVisible = isCreatingRecovery;
         linkWork.IsEnabled = editWork.IsEnabled;
         resumePublication.IsVisible = recoveries.SelectedItem is WorkshopDraft { Item: > 0, Creating: false };
+
         emptyWorks.IsVisible = publishedItems is not { Count: > 0 };
         emptyWorks.Text = T(publishedItems is not null ? "NoWorks" : busy ? "Connecting" : "RefreshToList");
         publish.Content = T(EditingWork ? "Update" : "Create");
         publish.IsVisible = !templates;
-        publish.IsEnabled = !templates && !listing && session is not null && !form.Creating &&
-            (form.Owner == 0 || session.Owner == form.Owner);
+        publish.IsEnabled = !templates && !listing && connected && !form.Creating &&
+            (form.Owner == 0 || session!.Owner == form.Owner);
         itemPage.Content = T(form.Agreement ? "OpenAgreement" : "ItemPage");
     }
 
@@ -191,10 +330,18 @@ public partial class WorkshopPublishingPage : UserControl
         var fields = WorkshopFields.None;
         foreach (var (field, check) in checks)
             if (check.IsChecked == true) fields |= field;
-        return form with { LocalName = tab == AuthorTab.Drafts && !string.IsNullOrWhiteSpace(draftName.Text) ? draftName.Text.Trim() : null,
-            Title = titleInput.Text ?? "", Description = description.Text ?? "",
-            Content = folder.Text?.Trim() ?? "", Preview = preview.Text?.Trim() ?? "", Tags = tags.Text ?? "",
-            Visibility = visibility.SelectedIndex, Note = note.Text ?? "", Fields = tab == AuthorTab.Drafts ? form.Fields : fields };
+        return form with
+        {
+            LocalName = tab == AuthorTab.Drafts && !string.IsNullOrWhiteSpace(draftName.Text) ? draftName.Text.Trim() : null,
+            Title = titleInput.Text ?? "",
+            Description = description.Text ?? "",
+            Content = folder.Text?.Trim() ?? "",
+            Preview = preview.Text?.Trim() ?? "",
+            Tags = tags.Text ?? "",
+            Visibility = visibility.SelectedIndex,
+            Note = note.Text ?? "",
+            Fields = tab == AuthorTab.Drafts ? form.Fields : fields
+        };
     }
 
     private void ReloadLibrary(bool includePublications = false)
@@ -222,7 +369,11 @@ public partial class WorkshopPublishingPage : UserControl
     private void SetPublishedItems(List<WorkshopItem> items)
     {
         publishedItems = items;
-        foreach (var item in items) publishedTitles[item.Id] = item.Title;
+        foreach (var item in items)
+        {
+            publishedTitles[item.Id] = item.Title;
+            onlineBaselines[item.Id] = item;
+        }
     }
 
     private void RenderWorks(ulong? select = null)
@@ -284,8 +435,8 @@ public partial class WorkshopPublishingPage : UserControl
 
     private void SetError(string? message)
     {
-        operationError.Text = message;
-        operationError.IsVisible = message is not null;
+        operationErrorBar.Message = message;
+        operationErrorBar.IsVisible = !string.IsNullOrWhiteSpace(message);
     }
 
     private void Report(Exception ex)
@@ -335,6 +486,7 @@ public partial class WorkshopPublishingPage : UserControl
         updateForm = null;
         loadedDrafts.Clear();
         publishedTitles.Clear();
+        onlineBaselines.Clear();
         if (!keepUnownedTemplate || templateForm?.Owner != 0) templateForm = savedTemplate = null;
         ShowTab(tab);
     }
@@ -429,6 +581,7 @@ public partial class WorkshopPublishingPage : UserControl
         {
             var item = await Task.Run(() => connected.VerifyItem(row.Item.Id, token), token);
             token.ThrowIfCancellationRequested();
+            onlineBaselines[item.Id] = item;
             if (link)
             {
                 if (pending is not { Creating: true } || pending.Owner != connected.Owner) throw WorkshopReview.Error("WP_WrongItem");
@@ -482,21 +635,176 @@ public partial class WorkshopPublishingPage : UserControl
         if (chosen.FirstOrDefault()?.TryGetLocalPath() is not { } path) return;
         folder.Text = path;
         useContent.IsChecked = true;
+        UpdateFieldBadges();
         if (EditingWork) return;
         var metadata = WorkshopReview.ReadMetadata(path);
         if (string.IsNullOrWhiteSpace(titleInput.Text)) titleInput.Text = metadata.Name;
         if (string.IsNullOrWhiteSpace(description.Text)) description.Text = metadata.Description;
     });
+
     private async void ChoosePreview_Click(object? sender, RoutedEventArgs e) => await RunAsync(async token =>
     {
-        var chosen = await main.StorageProvider.OpenFilePickerAsync(new() { Title = T("Preview"),
-            FileTypeFilter = [FilePickerFileTypes.ImageAll] });
+        var chosen = await main.StorageProvider.OpenFilePickerAsync(new()
+        {
+            Title = T("Preview"),
+            FileTypeFilter = [FilePickerFileTypes.ImageAll]
+        });
         token.ThrowIfCancellationRequested();
         if (chosen.FirstOrDefault()?.TryGetLocalPath() is not { } path) return;
         if (preview.Text == path) RefreshCover();
         else preview.Text = path;
         usePreview.IsChecked = true;
+        UpdateFieldBadges();
     });
+
+    private async Task<bool> ConfirmPublishAsync(IWorkshopAuthorSession connected, WorkshopDraft request, WorkshopReview review)
+    {
+        var includedFields = checks.Keys.Where(f => request.Changes.HasFlag(f)).ToArray();
+        var body = new StackPanel { Spacing = 12 };
+
+        var primaryBrush = UiThemeBrushes.Resolve("TextPrimaryBrush", "#F3F6FA");
+        var secondaryBrush = UiThemeBrushes.Resolve("TextSecondaryBrush", "#B6C1D0");
+        var cardBg = UiThemeBrushes.Resolve("SurfaceSubtleBrush", "#A6181D25");
+        var borderBrush = UiThemeBrushes.Resolve("SurfaceBorderBrush", "#29FFFFFF");
+
+        static Grid InfoRow(string label, string value, IBrush labelBrush, IBrush valueBrush)
+        {
+            var row = new Grid { ColumnDefinitions = new("110,*"), ColumnSpacing = 10 };
+            row.Children.Add(new TextBlock { Text = label, FontSize = 12.5, Foreground = labelBrush, VerticalAlignment = VerticalAlignment.Top });
+            var val = new TextBlock { Text = value, FontSize = 13, Foreground = valueBrush, TextWrapping = TextWrapping.Wrap, FontWeight = FontWeight.Medium };
+            Grid.SetColumn(val, 1);
+            row.Children.Add(val);
+            return row;
+        }
+
+        // Card 1: Account & Target summary
+        var targetStack = new StackPanel { Spacing = 6 };
+        targetStack.Children.Add(InfoRow(T("ConfirmAccount"), AccountLabel(connected), secondaryBrush, primaryBrush));
+        targetStack.Children.Add(InfoRow(T("ConfirmTarget"),
+            request.Item == 0 ? T("NewTarget") : $"#{request.Item}", secondaryBrush, primaryBrush));
+        if (!string.IsNullOrWhiteSpace(request.Title))
+            targetStack.Children.Add(InfoRow(T("Title"), request.Title, secondaryBrush, primaryBrush));
+        if (request.Changes.HasFlag(WorkshopFields.Visibility) && visibility.SelectedItem is string visText)
+            targetStack.Children.Add(InfoRow(T("Visibility"), visText, secondaryBrush, primaryBrush));
+        body.Children.Add(new Border
+        {
+            CornerRadius = new CornerRadius(0),
+            Background = cardBg,
+            BorderBrush = borderBrush,
+            BorderThickness = new Thickness(1),
+            Padding = new Thickness(12, 10),
+            Child = targetStack
+        });
+
+        // Card 2: Fields to submit as Sharp Accent Badges
+        var fieldsWrap = new WrapPanel { ItemSpacing = 6, LineSpacing = 6 };
+        var accentBg = UiThemeBrushes.Resolve("AccentSurfaceBrush", "#2E0078D4");
+        var accentBorder = UiThemeBrushes.Resolve("AccentBorderBrush", "#80198CE6");
+        var accentFg = UiThemeBrushes.Resolve("SemanticInfoBrush", "#4CA6FF");
+        foreach (var field in includedFields)
+        {
+            fieldsWrap.Children.Add(new Border
+            {
+                CornerRadius = new CornerRadius(0),
+                Background = accentBg,
+                BorderBrush = accentBorder,
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(8, 3),
+                Child = new TextBlock { Text = T(field.ToString()), FontSize = 12, FontWeight = FontWeight.SemiBold, Foreground = accentFg }
+            });
+        }
+        body.Children.Add(new StackPanel
+        {
+            Spacing = 6,
+            Children =
+            {
+                new TextBlock { Text = T("ConfirmFields"), FontSize = 12.5, FontWeight = FontWeight.SemiBold, Foreground = secondaryBrush },
+                fieldsWrap
+            }
+        });
+
+        // Card 3: Content package / preview stats
+        if (request.Changes.HasFlag(WorkshopFields.Content) || request.Changes.HasFlag(WorkshopFields.Preview))
+        {
+            var stats = new StackPanel { Spacing = 6 };
+            if (request.Changes.HasFlag(WorkshopFields.Content))
+            {
+                stats.Children.Add(InfoRow(T("ConfirmContent"),
+                    string.Format(T("Size"), request.Content, review.Files, review.Bytes), secondaryBrush, primaryBrush));
+            }
+            if (request.Changes.HasFlag(WorkshopFields.Preview))
+            {
+                stats.Children.Add(InfoRow(T("Preview"), request.Preview, secondaryBrush, primaryBrush));
+            }
+            body.Children.Add(new Border
+            {
+                CornerRadius = new CornerRadius(0),
+                Background = cardBg,
+                BorderBrush = borderBrush,
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(12, 10),
+                Child = stats
+            });
+        }
+
+        // Card 4: Restricted files danger warning (EXE/DLL/BAT)
+        if (review.Restricted.Length > 0)
+        {
+            var dangerBg = UiThemeBrushes.Resolve("SemanticDangerSurfaceBrush", "#26EF4444");
+            var dangerBorder = UiThemeBrushes.Resolve("SemanticDangerBorderBrush", "#66F87171");
+            var dangerFg = UiThemeBrushes.Resolve("SemanticDangerBrush", "#F87171");
+            var fileList = new StackPanel { Spacing = 2 };
+            foreach (string restricted in review.Restricted)
+            {
+                fileList.Children.Add(new TextBlock
+                {
+                    Text = "• " + restricted,
+                    FontSize = 12,
+                    FontFamily = new FontFamily("Consolas,monospace"),
+                    Foreground = dangerFg,
+                    TextWrapping = TextWrapping.Wrap
+                });
+            }
+            body.Children.Add(new Border
+            {
+                CornerRadius = new CornerRadius(0),
+                Background = dangerBg,
+                BorderBrush = dangerBorder,
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(12, 10),
+                Child = new StackPanel
+                {
+                    Spacing = 6,
+                    Children =
+                    {
+                        new TextBlock { Text = T("ConfirmRestrictedTitle"), FontSize = 13.5, FontWeight = FontWeight.SemiBold, Foreground = dangerFg },
+                        new TextBlock { Text = T("Restricted"), FontSize = 12.5, Foreground = primaryBrush, TextWrapping = TextWrapping.Wrap },
+                        new ScrollViewer { Content = fileList, MaxHeight = 140 }
+                    }
+                }
+            });
+        }
+
+        bool confirmed = false;
+        var cancelButton = new Button { Content = T("Cancel"), IsCancel = true };
+        cancelButton.Classes.Add("secondary");
+        var confirmButton = new Button { Content = T("ConfirmPublish"), IsDefault = true };
+        confirmButton.Classes.Add("primary");
+
+        var dialog = AppDialog.Create(
+            T(request.Item == 0 ? "Create" : "Update"),
+            body,
+            [cancelButton, confirmButton],
+            severity: review.Restricted.Length > 0 ? UiSeverity.Warning : UiSeverity.Info,
+            width: 560,
+            maxHeight: 660);
+
+        cancelButton.Click += (_, _) => dialog.Close();
+        confirmButton.Click += (_, _) => { confirmed = true; dialog.Close(); };
+
+        await dialog.ShowDialog(main);
+        return confirmed;
+    }
 
     private async void Publish_Click(object? sender, RoutedEventArgs e)
     {
@@ -507,15 +815,7 @@ public partial class WorkshopPublishingPage : UserControl
             var request = EditingWork ? updateForm! : createForm;
             var review = await Task.Run(() => WorkshopReview.Inspect(request, token), token);
             token.ThrowIfCancellationRequested();
-            string fields = string.Join(", ", checks.Keys.Where(f => request.Changes.HasFlag(f)).Select(f => T(f.ToString())));
-            string summary = string.Format(T("Review"), AccountLabel(connected), request.Item == 0 ? T("NewTarget") : request.Item,
-                request.Title, fields);
-            if (request.Changes.HasFlag(WorkshopFields.Content))
-                summary += "\n" + string.Format(T("Size"), request.Content, review.Files, review.Bytes);
-            if (request.Changes.HasFlag(WorkshopFields.Preview)) summary += "\n" + T("Preview") + " · " + request.Preview;
-            if (request.Changes.HasFlag(WorkshopFields.Visibility)) summary += "\n" + T("Visibility") + " · " + visibility.SelectedItem;
-            if (review.Restricted.Length > 0) summary += "\n\n" + T("Restricted") + "\n" + string.Join("\n", review.Restricted);
-            if (await MessageBox.ConfirmAsync(main, summary, T(request.Item == 0 ? "Create" : "Update")) != MessageBoxResult.Yes) return;
+            if (!await ConfirmPublishAsync(connected, request, review)) return;
             token.ThrowIfCancellationRequested();
             connected.CheckOwner();
             uploadProgress.IsVisible = uploadProgress.IsIndeterminate = true;

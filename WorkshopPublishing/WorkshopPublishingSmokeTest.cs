@@ -116,6 +116,9 @@ internal static class WorkshopPublishingSmokeTest
         var names = Find<ListBox>("drafts");
         Require(tabs.ItemCount == 3 && tabs.SelectedIndex == 0 && grid.Columns.Count == 4 &&
             Grid.GetRow(Find<Grid>("accountBar")) < Grid.GetRow(tabs) &&
+            Find<Border>("accountCard") is not null && Find<UiInfoBar>("operationErrorBar") is not null &&
+            Find<UiInfoBar>("fieldHintBar") is not null && Find<Button>("badgeTitle") is not null &&
+            Find<Button>("revertTitle") is not null && Find<Button>("applyDraft").IsVisible &&
             Find<Button>("saveAsDraft").IsEnabled && !Find<WrapPanel>("draftActions").IsVisible &&
             !Find<Button>("save").IsVisible && !Find<TextBox>("draftName").IsVisible);
         title.Text = "Author form";
@@ -123,7 +126,8 @@ internal static class WorkshopPublishingSmokeTest
         var copy = (WorkshopDraft)names.SelectedItem!;
         Require(copy is { Title: "Author form", Item: 0 } && tabs.SelectedIndex == 0 && title.Text == copy.Title);
         tabs.SelectedIndex = 2;
-        Require(Find<WrapPanel>("draftActions").IsVisible && Find<TextBlock>("account").IsVisible &&
+        Require(Find<WrapPanel>("draftActions").IsVisible && !Find<Button>("applyDraft").IsVisible &&
+            Find<TextBlock>("account").IsVisible &&
             Find<Button>("refresh").IsVisible && !Find<Button>("saveAsDraft").IsVisible && !Find<Button>("publish").IsVisible);
         names.SelectedItem = names.Items.OfType<WorkshopDraft>().Single(d => d.Key == copy.Key);
         Require(title.Text == copy.Title && Find<StackPanel>("formFields").IsVisible);
@@ -135,6 +139,8 @@ internal static class WorkshopPublishingSmokeTest
         tabs.SelectedIndex = 0;
         Require(title.Text == "Author form");
         names.SelectedItem = names.Items.OfType<WorkshopDraft>().Single(d => d.Key == saved.Key);
+        Require(title.Text == "Author form" && Find<Button>("applyDraft").IsEnabled);
+        Click("applyDraft");
         Require(title.Text == saved.Title && !Find<Button>("publish").IsEnabled);
         title.Text = "Working copy";
         tabs.SelectedIndex = 1;

@@ -39,7 +39,7 @@ public sealed partial class ModSubscriptionsPage
     {
         SaveReadingPosition();
         if (linkHistory.Count >= 32) linkHistory.RemoveAt(0);
-        int readingTab = details.SelectedIndex == 2 ? session?.Tab ?? 0 : details.SelectedIndex;
+        int readingTab = Math.Clamp(details.SelectedIndex, 0, 1);
         linkHistory.Add(new(session, source.SelectedIndex, view.SelectedIndex, sort.SelectedIndex, browsePage, keyword.Text ?? "",
             appliedKeyword, browseItems, hasNext, listFresh, listOnly, readingTab, session?.Article, session?.File,
             session?.Context, readingTab == 0 ? session?.DescriptionImage : session?.FileImage,
@@ -176,6 +176,7 @@ public sealed partial class ModSubscriptionsPage
             browsePage = route.PageNumber; appliedKeyword = route.Keyword; listFresh = true; listOnly = true;
             title.Text = T("ChooseMod"); reading.Children.Clear(); files.Children.Clear(); articles.Children.Clear(); fileReader.Children.Clear(); tasks.Children.Clear();
             listNotice.Text = browseItems.Length == 0 ? T("Empty") : "";
+            listNotice.IsVisible = !string.IsNullOrEmpty(listNotice.Text);
         }
         else
         {

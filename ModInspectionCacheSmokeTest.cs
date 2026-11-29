@@ -37,8 +37,26 @@ internal static class ModInspectionCacheSmokeTest
 
         long size = new FileInfo(pak).Length;
         DateTime modified = File.GetLastWriteTimeUtc(pak);
-        WritePak(pak, "models/base/a.fx");
-        File.SetLastWriteTimeUtc(pak, modified);
+        ModArchiveVersion? beforeVersion;
+        using (var probe = File.OpenRead(pak)) beforeVersion = ModArchiveVersion.Read(probe);
+        if (reliable && beforeVersion is { } previous)
+        {
+            // Windows NTFS ChangeTime follows the ~15.6 ms system clock tick; Native AOT can finish the prior scans within one tick.
+            var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(1);
+            do
+            {
+                Thread.Sleep(20);
+                WritePak(pak, "models/base/a.fx");
+                File.SetLastWriteTimeUtc(pak, modified);
+                using var after = File.OpenRead(pak);
+                if (ModArchiveVersion.Read(after) != previous) break;
+            } while (DateTime.UtcNow < deadline);
+        }
+        else
+        {
+            WritePak(pak, "models/base/a.fx");
+            File.SetLastWriteTimeUtc(pak, modified);
+        }
         Require(new FileInfo(pak).Length == size && File.GetLastWriteTimeUtc(pak) == modified, "archive replacement preserves size and mtime");
         var expected = restarted.Statistics;
         var changed = restarted.Scan(workshop, local);

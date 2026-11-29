@@ -69,7 +69,10 @@ internal static class ModSubscriptionWorkflowSmokeTest
         {
             Pump(runtime.Ready); page = new(main, runtime); Pump(page.ShowTasksAsync());
             var tabs = Find<TabControl>(page, "subscriptionDetails");
-            Require(tabs.Items.Count == 3 && tabs.SelectedIndex == 2 && tabs.Items[2] is TabItem { Name: "subscriptionTasksTab" }, "Downloads must be the third peer tab.");
+            Require(tabs.Items.Count == 2 && page.IsTasksOpen &&
+                Find<Border>(page, "subscriptionTaskWorkspace").IsVisible &&
+                Find<Button>(page, "subscriptionTasks") is not null,
+                "Downloads must open in the independent global task workspace while Mod details keep only Description and Files.");
             Wait(() => runtime.PreparedDownloads.TryGetValue(raw.Id, out var prepared) && !prepared.Checking);
             Require(runtime.PreparedDownloads[raw.Id].Inspection is { ManualInstallReason: null }, "Legacy flags blocked placement.");
             Require(store.GetSubscriptions(game).Single().Installations.Length == 0, "Automatic check installed without confirmation.");
@@ -80,21 +83,24 @@ internal static class ModSubscriptionWorkflowSmokeTest
             Require(!Controls(workflow).Any(control => control.Name is "subscriptionWorkflowTitle" or "subscriptionBadgeSubscribed" or "subscriptionBadgeFavorited"), "Removed task headers remain visible.");
             Directory.CreateDirectory(Path.Combine(game, "mods", "example"));
             sub = store.GetSubscriptions(game).Single(); raw = sub.Downloads[0]; Pump(page.InstallAsync(sub, raw));
+            Require(Controls(workflow).OfType<UiStepBar>().Any(), "Install review must show a visual step bar.");
             Require(!Find<Button>(page, "subscriptionConfirmInstall").IsEnabled, "Occupied target was accepted.");
             Require(!Find<Expander>(page, "subscriptionAuthorNotes").IsExpanded, "Author notes were mixed into the steps.");
             Require(Find<Button>(page, "subscriptionWorkflowBack").Content as string == LocalizedStrings.Instance.Get("MS_Back"), "The workflow return action has the wrong caption.");
             var review = workflow.Content;
-            tabs.SelectedIndex = 0; tabs.SelectedIndex = 2;
-            Require(ReferenceEquals(review, workflow.Content), "Switching reading tabs discarded the installation review.");
+            page.HideTasksView();
+            Require(!page.IsTasksOpen && tabs.SelectedIndex == 0, "Returning to browse did not close the task workspace.");
+            Pump(page.OpenTasksViewAsync());
+            Require(page.IsTasksOpen && ReferenceEquals(review, workflow.Content), "Returning to browse discarded the installation review.");
             Find<TextBox>(page, "subscriptionInstallDirectory").Text = "diagnostic-content";
             Wait(() => Find<Button>(page, "subscriptionConfirmInstall").IsEnabled && Controls(workflow).OfType<TextBlock>()
                 .Any(text => text.Text == LocalizedStrings.Instance.Get("MS_Destination") + " " + Path.Combine(game, "mods", "diagnostic-content")));
             Click(Find<Button>(page, "subscriptionConfirmInstall"));
-            tabs.SelectedIndex = 0;
+            page.HideTasksView();
             Wait(() => store.GetSubscriptions(game).Single().Installations.Length == 1);
             Wait(() => HasText(workflow, "PlacementComplete"));
-            Require(tabs.SelectedIndex == 0, "A background installation switched away from reading.");
-            tabs.SelectedIndex = 2;
+            Require(!page.IsTasksOpen && tabs.SelectedIndex == 0, "A background installation switched away from reading.");
+            Pump(page.OpenTasksViewAsync());
             Wait(() => HasText(page, "PlacementComplete"));
             string target = store.GetSubscriptions(game).Single().Installations.Single().DirectoryPath;
             Require(System.IO.File.ReadAllText(Path.Combine(target, "example.dll")) == "inert diagnostic DLL payload" && host.Refreshes == 1, "Filename or file content changed.");

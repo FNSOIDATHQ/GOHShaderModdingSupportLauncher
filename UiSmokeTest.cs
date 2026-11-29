@@ -346,7 +346,7 @@ internal static class UiSmokeTest
                 .Single(control => control.Name == "subscriptionDetails");
             var subscriptionSources = subscriptionsPage.GetLogicalDescendants().OfType<Avalonia.Controls.Primitives.TabStrip>()
                 .Single(control => control.Name == "subscriptionSource");
-            if (subscriptionViews.Items.Count != 4 || subscriptionTabs.Items.Count != 3 || subscriptionSources.Items.Count != 3 ||
+            if (subscriptionViews.Items.Count != 4 || subscriptionTabs.Items.Count != 2 || subscriptionSources.Items.Count != 3 ||
                 primary.Items.IndexOf(subscriptionsItem) != primary.Items.OfType<ListBoxItem>().ToList().FindIndex(item => item.Tag as string == "ModManager") + 1 ||
                 subscriptionsPage.GetLogicalDescendants().OfType<TextBlock>().Single(control => control.Name == "subscriptionStatus").Text != LocalizedStrings.Instance.Get("MS_Ready") ||
                 subscriptionsPage.GetLogicalDescendants().OfType<Button>().Single(control => control.Name == "subscriptionUnsubscribe").IsVisible)
@@ -761,8 +761,10 @@ internal static class UiSmokeTest
             !fileRoot.GetLogicalDescendants().OfType<Button>().Any(control => control.Name == "subscriptionDownloadSelected") ||
             !fileRoot.GetLogicalDescendants().OfType<GridSplitter>().Any(control => control.Name == "subscriptionFileSplitter") ||
             !fileRoot.GetLogicalDescendants().OfType<Button>().Any(control => control.Name == "subscriptionFileNavigationToggle") ||
-            page.GetLogicalDescendants().OfType<Button>().Any(control => control.Name == "subscriptionChooseFiles"))
-            throw new InvalidOperationException("Subscription file navigation or shared version serialization failed.");
+            !page.GetLogicalDescendants().OfType<Button>().Any(control => control.Name == "subscriptionChooseFilesCta") ||
+            !page.GetLogicalDescendants().OfType<Button>().Any(control => control.Name == "subscriptionTasks") ||
+            !page.GetLogicalDescendants().OfType<UiInfoBar>().Any(control => control.Name == "subscriptionAlertBar"))
+            throw new InvalidOperationException("Subscription file navigation, global task center, or Phase 3 controls failed.");
         var hosted = files.Files[0] with { Name = "Author title — modsfire.com", BrowserUrl = new("https://modsfire.com/public-file") };
         var presentation = ModFilePresentation.From(hosted, "mowportal");
         if (presentation is not { Title: "Author title", Host: "ModsFire" } ||

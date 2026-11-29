@@ -33,10 +33,10 @@ public sealed partial class ModSubscriptionsPage
     {
         translationToolbar = Column(); translationToolbar.Spacing = 2;
         translationToolbar.Name = "subscriptionTranslation";
-        translationToolbar.HorizontalAlignment = HorizontalAlignment.Center;
-        var controls = Row(); controls.HorizontalAlignment = HorizontalAlignment.Center;
+        translationToolbar.HorizontalAlignment = HorizontalAlignment.Left;
+        var controls = new WrapPanel { ItemSpacing = 6, LineSpacing = 4, VerticalAlignment = VerticalAlignment.Center };
         translateToggle = new CheckBox { Name = "subscriptionTranslate", Content = T("AutoTranslate"), VerticalAlignment = VerticalAlignment.Center };
-        translationProvider = new ComboBox { Name = "subscriptionTranslationProvider", Width = 160,
+        translationProvider = new ComboBox { Name = "subscriptionTranslationProvider", MinWidth = 118,
             ItemsSource = new ComboBoxItem[] {
                 new() { Content = "Google", Tag = ModTranslationProviders.Google },
                 new() { Content = T("TranslationProviderTranSmart"), Tag = ModTranslationProviders.TranSmart },
@@ -44,10 +44,10 @@ public sealed partial class ModSubscriptionsPage
             } };
         Avalonia.Automation.AutomationProperties.SetName(translationProvider, T("TranslationProvider"));
         ToolTip.SetTip(translationProvider, T("TranslationProvider"));
-        translationLanguage = new ComboBox { Name = "subscriptionTranslationLanguage", Width = 138,
+        translationLanguage = new ComboBox { Name = "subscriptionTranslationLanguage", MinWidth = 116,
             ItemsSource = new[] { T("TranslationFollowUI"), "English", "简体中文", "繁體中文", "日本語", "한국어", "Русский", "Deutsch", "Français", "Español", "Português", "Українська", "Polski" }
                 .Select(name => new ComboBoxItem { Content = name, Tag = name }).ToArray() };
-        translationDisplay = new ComboBox { Name = "subscriptionTranslationDisplay", Width = 116, ItemsSource = new[] { T("TranslatedText"), T("OriginalText") } };
+        translationDisplay = new ComboBox { Name = "subscriptionTranslationDisplay", MinWidth = 96, ItemsSource = new[] { T("TranslatedText"), T("OriginalText") } };
         controls.Children.Add(translateToggle); controls.Children.Add(translationProvider); controls.Children.Add(translationLanguage); controls.Children.Add(translationDisplay);
         translationToolbar.Children.Add(controls);
         ToolTip.SetTip(translationToolbar, T("TranslationHint"));

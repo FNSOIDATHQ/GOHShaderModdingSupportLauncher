@@ -26,25 +26,37 @@ public sealed partial class ModSubscriptionsPage
 
     private Control BuildGitHubOptions()
     {
-        var panel = Column(); panel.Margin = new Thickness(0, 8, 0, 0);
+        var panel = Column(); panel.Margin = new Thickness(0, 6, 0, 0);
         panel.Name = "subscriptionGitHubOptions";
-        var topics = new WrapPanel { ItemSpacing = 6, LineSpacing = 6 };
-        topics.Children.Add(Text(T("GitHubTopics")));
-        githubTopics = new TextBox { Name = "subscriptionGitHubTopics", Width = 255, MaxLength = 1024,
-            PlaceholderText = "gates-of-hell" };
+        var topics = new WrapPanel { ItemSpacing = 8, LineSpacing = 6 };
+        var topicsLabel = Text(T("GitHubTopics"), 13);
+        topicsLabel.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center;
+        topics.Children.Add(topicsLabel);
+        var topicsInfo = SharpBadge("ⓘ", ThemeBrush("SurfaceSubtleBrush", "#A6181D25"),
+            ThemeBrush("SurfaceBorderBrush", "#29FFFFFF"), ThemeBrush("TextSecondaryBrush", "#B6C1D0"),
+            tooltip: T("TopicsBoundary"));
+        topics.Children.Add(topicsInfo);
+        githubTopics = new TextBox { Name = "subscriptionGitHubTopics", Width = 280, MaxLength = 1024,
+            PlaceholderText = "gates-of-hell, cta-goh" };
+        ToolTip.SetTip(githubTopics, T("TopicsBoundary"));
         topics.Children.Add(githubTopics);
         githubMatch = new ComboBox { Name = "subscriptionGitHubMatch", ItemsSource = new[] { T("MatchAny"), T("MatchAll") }, SelectedIndex = 0 };
         topics.Children.Add(githubMatch);
-        topics.Children.Add(Action(T("SaveTopics"), SaveGitHubOptionsAsync));
+        var saveTopics = Action(T("SaveTopics"), SaveGitHubOptionsAsync);
+        saveTopics.Classes.Add("secondary");
+        topics.Children.Add(saveTopics);
         panel.Children.Add(topics);
-        panel.Children.Add(Text(T("TopicsBoundary")));
-        githubSettingsStatus = Text(""); githubSettingsStatus.IsVisible = false;
+        githubSettingsStatus = Text("", 12.5);
+        githubSettingsStatus.Foreground = ThemeBrush("SemanticDangerBrush", "#F87171");
+        githubSettingsStatus.IsVisible = false;
         panel.Children.Add(githubSettingsStatus);
-        var repository = new WrapPanel { ItemSpacing = 6, LineSpacing = 6 };
-        githubRepository = new TextBox { Name = "subscriptionGitHubRepository", Width = 380, MaxLength = 512,
+        var repository = new WrapPanel { ItemSpacing = 8, LineSpacing = 6 };
+        githubRepository = new TextBox { Name = "subscriptionGitHubRepository", Width = 360, MaxLength = 512,
             PlaceholderText = "https://github.com/owner/repository" };
         repository.Children.Add(githubRepository);
-        repository.Children.Add(Action(T("AddRepository"), AddGitHubRepositoryAsync));
+        var addRepo = Action(T("AddRepository"), AddGitHubRepositoryAsync);
+        addRepo.Classes.Add("secondary");
+        repository.Children.Add(addRepo);
         panel.Children.Add(repository);
         return panel;
     }
@@ -121,11 +133,6 @@ public sealed partial class ModSubscriptionsPage
 
     private void ShowSummary(RemoteMod mod)
     {
-        if (mod.Id.Provider == "github")
-        {
-            summary.Children.Add(Text(T("ProjectType") + ": " + T("Kind_" + mod.Kind)));
-            summary.Children.Add(Text(T("GitHubInstallHint")));
-        }
         AddDocument(summary, renderedDocument ?? ReadingDocument(mod.Document, mod.Summary, mod.PageUrl));
     }
 }

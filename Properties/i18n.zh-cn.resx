@@ -1448,4 +1448,57 @@
   <data name="C_CompleteToast" xml:space="preserve"><value>处理完成：共更新 {0} 个材质文件。</value></data>
   <data name="C_ConvertFailed" xml:space="preserve"><value>材质转换失败：&#10;&#10;{0}</value></data>
   <data name="C_ClearConsole" xml:space="preserve"><value>清空日志</value></data>
+  <data name="MS_ChooseFilesCta" xml:space="preserve"><value>选择文件下载 →</value></data>
+  <data name="MS_TasksClose" xml:space="preserve"><value>← 返回浏览</value></data>
+  <data name="MS_TasksTitle" xml:space="preserve"><value>下载与安装任务</value></data>
+  <data name="MS_SubscribeDownloadCount" xml:space="preserve"><value>订阅并下载所选 ({0})</value></data>
+  <data name="MS_SelectFilesFirstTip" xml:space="preserve"><value>请先勾选左侧文件</value></data>
+  <data name="MS_MowPortalBadge" xml:space="preserve"><value>外部托管下载</value></data>
+  <data name="MS_VerificationStep1" xml:space="preserve"><value>1. 打开验证窗口</value></data>
+  <data name="MS_VerificationStep2" xml:space="preserve"><value>2. 验证并重试</value></data>
+  <data name="MS_VerificationPrivacyToggle" xml:space="preserve"><value>隐私说明</value></data>
+  <data name="MS_StepDownload" xml:space="preserve"><value>下载</value></data>
+  <data name="MS_StepInspect" xml:space="preserve"><value>检查</value></data>
+  <data name="MS_StepConfirmLocation" xml:space="preserve"><value>确认位置</value></data>
+  <data name="MS_StepComplete" xml:space="preserve"><value>完成</value></data>
+  <data name="MS_StepPrepareCleanup" xml:space="preserve"><value>准备清理</value></data>
+  <data name="MS_StepReviewCleanup" xml:space="preserve"><value>确认清单</value></data>
+  <data name="MS_StepDetectRecovery" xml:space="preserve"><value>检测到中断</value></data>
+  <data name="MS_StepConfirmRecovery" xml:space="preserve"><value>确认恢复</value></data>
+  <data name="MS_PlacementRules" xml:space="preserve"><value>安装路径规则说明</value></data>
+  <data name="MS_CleanupRules" xml:space="preserve"><value>清理范围与边界说明</value></data>
+  <data name="MS_CleanupSummary" xml:space="preserve"><value>仅删除本次订阅追踪的受管文件；手动添加的文件与收藏将被保留。</value></data>
+  <data name="MS_TaskStateDownloading" xml:space="preserve"><value>下载中</value></data>
+  <data name="MS_TaskStatePending" xml:space="preserve"><value>等待中</value></data>
+  <data name="MS_TaskStateChecking" xml:space="preserve"><value>检查中</value></data>
+  <data name="MS_TaskStateInstalling" xml:space="preserve"><value>安装中</value></data>
+  <data name="MS_TaskStateReady" xml:space="preserve"><value>待安装</value></data>
+  <data name="MS_TaskStateInstalled" xml:space="preserve"><value>已安装</value></data>
+  <data name="MS_TaskStateFailed" xml:space="preserve"><value>失败</value></data>
+  <data name="MS_TaskStateCancelled" xml:space="preserve"><value>已取消</value></data>
+  <data name="MS_TaskStateManual" xml:space="preserve"><value>需手动安装</value></data>
+  <data name="MS_AlertRecoveryTitle" xml:space="preserve"><value>存在未完成的安装或清理操作</value></data>
+  <data name="MS_AlertErrorTitle" xml:space="preserve"><value>操作提示</value></data>
+  <data name="WP_PageTitle" xml:space="preserve"><value>创意工坊发布</value></data>
+  <data name="WP_ConnectSteam" xml:space="preserve"><value>连接 Steam</value></data>
+  <data name="WP_RefreshSteam" xml:space="preserve"><value>刷新</value></data>
+  <data name="WP_DisconnectedHint" xml:space="preserve"><value>Steam 未连接，连接后即可发布或管理作品。</value></data>
+  <data name="WP_WillUpdate" xml:space="preserve"><value>本次将更新</value></data>
+  <data name="WP_Unchanged" xml:space="preserve"><value>未改动</value></data>
+  <data name="WP_RevertField" xml:space="preserve"><value>撤销</value></data>
+  <data name="WP_ClickToToggleUpdate" xml:space="preserve"><value>点击切换是否将此字段提交到 Steam</value></data>
+  <data name="WP_ApplyDraft" xml:space="preserve"><value>套用到表单</value></data>
+  <data name="WP_ApplyDraftHint" xml:space="preserve"><value>选中上方草稿后点击“套用到表单”载入内容。</value></data>
+  <data name="WP_SelectDraftFirst" xml:space="preserve"><value>请先从上方列表选择一个草稿</value></data>
+  <data name="WP_DraftAppliedToast" xml:space="preserve"><value>已将草稿“{0}”套用到表单。</value></data>
+  <data name="WP_DraftSavedToast" xml:space="preserve"><value>已保存草稿“{0}”。</value></data>
+  <data name="WP_RecoverySteps" xml:space="preserve"><value>1. 在上方列表选中对应作品 → 2. 点击关联或确认未创建。</value></data>
+  <data name="WP_ConfirmTarget" xml:space="preserve"><value>发布目标</value></data>
+  <data name="WP_ConfirmAccount" xml:space="preserve"><value>Steam 账号</value></data>
+  <data name="WP_ConfirmFields" xml:space="preserve"><value>本次提交字段</value></data>
+  <data name="WP_ConfirmContent" xml:space="preserve"><value>内容包统计</value></data>
+  <data name="WP_ConfirmRestrictedTitle" xml:space="preserve"><value>检测到禁止上传的文件</value></data>
+  <data name="WP_ConfirmPublish" xml:space="preserve"><value>确认并发布</value></data>
+  <data name="WP_Cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="WP_EmptyDraftEditor" xml:space="preserve"><value>在左侧选择一个草稿进行编辑，或点击“新建草稿”创建。</value></data>
 </root>

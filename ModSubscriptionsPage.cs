@@ -41,7 +41,8 @@ public sealed partial class ModSubscriptionsPage : UserControl, IDisposable
     private StackPanel summary = null!, articles = null!, images = null!, files = null!, tasks = null!;
     private Button favorite = null!, previous = null!, next = null!;
     private Border verificationBanner = null!;
-    private TextBlock verificationMessage = null!, verificationPrivacy = null!;
+    private TextBlock verificationMessage = null!;
+    private Control verificationPrivacy = null!;
     private Button verificationOpen = null!, verificationRetry = null!, verificationCancel = null!;
     private Uri? verificationOpenedFor;
     private string? verificationNotice;
@@ -134,7 +135,7 @@ public sealed partial class ModSubscriptionsPage : UserControl, IDisposable
         var previousMod = selected;
         var previousOrigin = CurrentInstalledOrigin();
         int previousReadingTab = session?.Tab ?? 0;
-        bool previousOperationVisible = details.SelectedIndex == 2;
+        bool previousOperationVisible = tasksOpen;
         var previousWorkflow = previousOperationVisible || workflowView == WorkflowView.Install ? workflowView : WorkflowView.None;
         var previousInstallationReview = installationReview;
         var previousSubscription = workflowSubscription;
@@ -280,6 +281,7 @@ public sealed partial class ModSubscriptionsPage : UserControl, IDisposable
                 EndStatus(progress, ModPageOperationState.Succeeded, game is null && view.SelectedIndex != 2 ? T("SelectGame") : T("Ready"));
             }
             listNotice.Text = items.Length == 0 && listFresh ? T("Empty") : "";
+            listNotice.IsVisible = !string.IsNullOrEmpty(listNotice.Text);
             UpdatePaging(); RenderModList(items);
             await RefreshRecoveryAsync();
         }
@@ -389,7 +391,13 @@ public sealed partial class ModSubscriptionsPage : UserControl, IDisposable
         favorite.Content = selected is { } mod && runtime.Library.Favorites.Any(f => f.Source == mod.Id) ? T("Unfavorite") : T("Favorite");
         var sub = Subscription();
         FillStateBadges(titleBadges, sub is not null,
-            selected is { } item && runtime.Library.Favorites.Any(f => f.Source == item.Id));
+            selected is { } item && runtime.Library.Favorites.Any(f => f.Source == item.Id),
+            selected?.Id.Provider == "github" ? selected.Kind : null);
+        if (chooseFilesCta is not null)
+        {
+            chooseFilesCta.IsVisible = selected is not null && details.SelectedIndex == 0;
+            chooseFilesCta.IsEnabled = selected is not null;
+        }
         unsubscribe.IsVisible = sub is not null;
         unsubscribe.Content = T(sub?.State is SubscriptionState.RemovalPending or SubscriptionState.RemovalFailed ? "ContinueCleanup" : "Unsubscribe");
         foreach (var pair in fileChoices)

@@ -108,7 +108,17 @@ public sealed partial class ModSubscriptionsPage
         var subscriptions = runtime.Library.Subscriptions.Where(item => item.GameDirectory.Equals(game, SubscriptionPaths.Comparison)).ToArray();
         int running = subscriptions.Sum(sub => sub.Downloads.Count(download => DownloadProgress(download)?.State is DownloadState.Pending or DownloadState.Downloading ||
             DownloadProgress(download) is null && download.State is DownloadState.Pending or DownloadState.Downloading));
+        int totalTasks = subscriptions.Sum(sub => sub.Downloads.Length);
         activity.Text = running > 0 ? string.Format(T("ActiveDownloads"), running) : "";
+        if (taskBadge is not null)
+        {
+            int badgeCount = running > 0 ? running : totalTasks;
+            taskBadgeText.Text = badgeCount.ToString();
+            taskBadge.Background = running > 0
+                ? ThemeBrush("AccentBrush", "#0078D4")
+                : ThemeBrush("SurfaceElevatedBrush", "#E8262C37");
+            taskBadge.IsVisible = badgeCount > 0;
+        }
         if (workflowView != WorkflowView.Tasks || !operation.IsVisible) return;
         string signature = game + "|" + main.ModScan?.GetHashCode() + "|" + string.Join("|", subscriptions.SelectMany(sub => sub.Downloads.Select(download =>
         {
@@ -146,57 +156,147 @@ public sealed partial class ModSubscriptionsPage
     private Control TaskCard(GameModSubscription sub, ModDownload download)
     {
         var panel = Column();
-        var fileName = Text(download.File.Name, 16); fileName.Name = "subscriptionTaskFileName"; panel.Children.Add(fileName);
+        panel.Spacing = 8;
         var state = DownloadProgress(download)?.State ?? download.State;
         bool verifiedWait = state == DownloadState.Pending && download.Error == nameof(ModSourceError.VerificationRequired);
         var installed = sub.Installations.Where(item => item.DownloadId == download.Id).ToArray();
         runtime!.PreparedDownloads.TryGetValue(download.Id, out var prepared);
         bool ready = state is DownloadState.Downloaded or DownloadState.NeedsManualInstall;
-        var bar = new ProgressBar { Minimum = 0, Maximum = 1 }; var bytes = Text("", 12);
+
+        // Header: Mod title + file name on left, semantic state badge on right
+        var headerGrid = new Grid { ColumnDefinitions = new("*,Auto"), ColumnSpacing = 12 };
+        var nameStack = new StackPanel { Spacing = 2 };
+        nameStack.Children.Add(new TextBlock
+        {
+            Text = ModTitle(sub),
+            FontSize = 12,
+            Foreground = ThemeBrush("TextSecondaryBrush", "#B6C1D0"),
+            TextTrimming = TextTrimming.CharacterEllipsis
+        });
+        var fileName = new TextBlock
+        {
+            Name = "subscriptionTaskFileName",
+            Text = download.File.Name,
+            FontSize = 15,
+            FontWeight = FontWeight.SemiBold,
+            Foreground = ThemeBrush("TextPrimaryBrush", "#F3F6FA"),
+            TextWrapping = TextWrapping.Wrap
+        };
+        nameStack.Children.Add(fileName);
+        headerGrid.Children.Add(nameStack);
+
+        var (stateKey, stateSeverity) = installingDownloads.Contains(download.Id) ? ("TaskStateInstalling", UiSeverity.Info)
+            : installed.Length > 0 ? ("TaskStateInstalled", UiSeverity.Success)
+            : state == DownloadState.Downloading ? ("TaskStateDownloading", UiSeverity.Info)
+            : state == DownloadState.Pending ? ("TaskStatePending", UiSeverity.Info)
+            : ready && prepared?.Checking == true ? ("TaskStateChecking", UiSeverity.Info)
+            : ready && (prepared?.Error is not null || prepared?.Inspection?.ManualInstallReason is not null) ? ("TaskStateManual", UiSeverity.Warning)
+            : ready ? ("TaskStateReady", UiSeverity.Success)
+            : state == DownloadState.Cancelled ? ("TaskStateCancelled", UiSeverity.Warning)
+            : ("TaskStateFailed", UiSeverity.Error);
+        var (fg, surf, bdr, _) = UiThemeBrushes.ForSeverity(stateSeverity);
+        var stateBadge = SharpBadge(T(stateKey), surf, bdr, fg);
+        Grid.SetColumn(stateBadge, 1);
+        headerGrid.Children.Add(stateBadge);
+        panel.Children.Add(headerGrid);
+
+        var bar = new ProgressBar { Minimum = 0, Maximum = 1, Height = 6 };
+        var bytes = new TextBlock { Text = "", FontSize = 12, Foreground = ThemeBrush("TextSecondaryBrush", "#B6C1D0") };
         bytes.IsVisible = !ready && installed.Length == 0;
         bar.IsVisible = bytes.IsVisible || installingDownloads.Contains(download.Id) || ready && prepared?.Checking == true && installed.Length == 0;
         panel.Children.Add(bar); panel.Children.Add(bytes);
         taskProgressViews[download.Id] = (bar, bytes);
-        if (!verifiedWait && state != DownloadState.NeedsManualInstall && download.Error is { } error) panel.Children.Add(Text(T("Failed") + ": " + error));
-        if (installationErrors.TryGetValue(download.Id, out var installError)) panel.Children.Add(Text(T("Failed") + ": " + installError));
-        if (ready && (prepared?.Error ?? prepared?.Inspection?.ManualInstallReason) is { } checkError) panel.Children.Add(Text(checkError));
+
+        if (!verifiedWait && state != DownloadState.NeedsManualInstall && download.Error is { } error)
+            panel.Children.Add(new UiInfoBar { Severity = UiSeverity.Error, Message = T("Failed") + ": " + error });
+        if (installationErrors.TryGetValue(download.Id, out var installError))
+            panel.Children.Add(new UiInfoBar { Severity = UiSeverity.Error, Message = T("Failed") + ": " + installError });
+        if (ready && (prepared?.Error ?? prepared?.Inspection?.ManualInstallReason) is { } checkError)
+            panel.Children.Add(new UiInfoBar { Severity = UiSeverity.Warning, Message = checkError });
         AddLocalInspection(panel, sub, download.Id);
-        var actions = new WrapPanel { ItemSpacing = 6, LineSpacing = 6 }; panel.Children.Add(actions);
+
+        foreach (var installation in installed)
+        {
+            panel.Children.Add(new TextBlock
+            {
+                Text = installation.DirectoryPath,
+                FontSize = 12,
+                Foreground = ThemeBrush("TextMutedBrush", "#8894A6"),
+                TextWrapping = TextWrapping.Wrap
+            });
+        }
+
+        var actions = new WrapPanel { ItemSpacing = 8, LineSpacing = 6 }; panel.Children.Add(actions);
         if (sub.State == SubscriptionState.Active)
         {
             if (state is DownloadState.Pending or DownloadState.Downloading)
-                actions.Children.Add(Action(T("Cancel"), async () =>
+            {
+                var cancel = Action(T("Cancel"), async () =>
                 {
                     await runtime.GetDownloads(sub.Source.Provider).CancelAsync(download.Id, lifetime.Token); runtime.NotifyChanged();
-                }, independent: true));
+                }, independent: true);
+                cancel.Classes.Add("secondary");
+                actions.Children.Add(cancel);
+            }
             if (state is DownloadState.Failed or DownloadState.Cancelled or DownloadState.LocalFileMissing)
             {
-                actions.Children.Add(Action(T("Retry"), () => { _ = DownloadAsync(sub.Id, download.Id); return Task.CompletedTask; }, independent: true));
+                var retry = Action(T("Retry"), () => { _ = DownloadAsync(sub.Id, download.Id); return Task.CompletedTask; }, independent: true);
+                retry.Classes.Add("primary");
+                actions.Children.Add(retry);
             }
             if (state is not (DownloadState.Pending or DownloadState.Downloading) && !installingDownloads.Contains(download.Id))
             {
                 if (ready && (installed.Length > 0 || prepared is { Checking: false, Error: null, Inspection.ManualInstallReason: null }))
                 {
                     var review = Action(T("ReviewPlacement"), () => InstallAsync(sub, download), independent: true);
-                    review.Name = "subscriptionReviewInstall"; review.IsEnabled = !operationBusy; actions.Children.Add(review);
+                    review.Name = "subscriptionReviewInstall"; review.IsEnabled = !operationBusy;
+                    review.Classes.Add(installed.Length == 0 ? "primary" : "secondary");
+                    actions.Children.Add(review);
+                }
+                if (ready && prepared is not { Checking: true })
+                {
+                    var recheck = Action(T("Recheck"), () =>
+                    { runtime.RecheckDownload(download.Id); renderedTaskSignature = null; RefreshTasks(); return Task.CompletedTask; }, independent: true);
+                    recheck.Classes.Add("secondary");
+                    actions.Children.Add(recheck);
+                }
+                if (ready)
+                {
+                    var openDl = Action(T("OpenDownloads"), () =>
+                    { if (download.LocalPath is { } path) OpenDirectory(Path.GetDirectoryName(path)!); return Task.CompletedTask; }, independent: true);
+                    openDl.Classes.Add("secondary");
+                    actions.Children.Add(openDl);
                 }
                 var unsubscribe = Action(T("Unsubscribe"), () => ReviewUnsubscribeAsync(sub.Id, download.Id), independent: true);
-                unsubscribe.Name = "subscriptionUnsubscribeFile"; unsubscribe.IsEnabled = !operationBusy; actions.Children.Add(unsubscribe);
-                if (ready && prepared is not { Checking: true }) actions.Children.Add(Action(T("Recheck"), () =>
-                { runtime.RecheckDownload(download.Id); renderedTaskSignature = null; RefreshTasks(); return Task.CompletedTask; }, independent: true));
-                if (ready) actions.Children.Add(Action(T("OpenDownloads"), () =>
-                { if (download.LocalPath is { } path) OpenDirectory(Path.GetDirectoryName(path)!); return Task.CompletedTask; }, independent: true));
+                unsubscribe.Name = "subscriptionUnsubscribeFile"; unsubscribe.IsEnabled = !operationBusy;
+                unsubscribe.Classes.Add("danger");
+                actions.Children.Add(unsubscribe);
             }
         }
         foreach (var installation in installed)
         {
-            panel.Children.Add(Text(installation.DirectoryPath, 12));
-            actions.Children.Add(Action(T("OpenInstallation"), () => { OpenDirectory(installation.DirectoryPath); return Task.CompletedTask; }, independent: true));
+            var openInst = Action(T("OpenInstallation"), () => { OpenDirectory(installation.DirectoryPath); return Task.CompletedTask; }, independent: true);
+            openInst.Classes.Add("secondary");
+            actions.Children.Add(openInst);
         }
         if (installed.Any(item => item.State == InstallationState.Installed))
-            actions.Children.Add(Action(T("ViewManager"), () => ViewInstalledModsAsync(sub.Id, download.Id), independent: true));
-        var card = new Border { Name = "subscriptionTaskCard", Tag = download.Id, Padding = new Thickness(12),
-            CornerRadius = new CornerRadius(4), Background = ReadingBrush("Background"), Child = panel };
+        {
+            var viewMgr = Action(T("ViewManager"), () => ViewInstalledModsAsync(sub.Id, download.Id), independent: true);
+            viewMgr.Classes.Add("primary");
+            actions.Children.Add(viewMgr);
+        }
+
+        var card = new Border
+        {
+            Name = "subscriptionTaskCard",
+            Tag = download.Id,
+            Padding = new Thickness(14, 12),
+            CornerRadius = new CornerRadius(0),
+            Background = ThemeBrush("SurfaceSubtleBrush", "#A6181D25"),
+            BorderBrush = ThemeBrush("SurfaceBorderBrush", "#29FFFFFF"),
+            BorderThickness = new Thickness(1),
+            Child = panel
+        };
         string identity = ModTitle(sub) + " · " + download.File.Name;
         Avalonia.Automation.AutomationProperties.SetName(card, identity);
         ToolTip.SetTip(card, identity);

@@ -1,128 +1,253 @@
 <UserControl xmlns="https://github.com/avaloniaui"
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:local="using:GOHShaderModdingSupportLauncher"
   xmlns:wp="using:GOHShaderModdingSupportLauncher.WorkshopPublishing"
   x:Class="GOHShaderModdingSupportLauncher.WorkshopPublishingPage">
-  <UserControl.Styles>
-    <Style Selector="StackPanel.editingItem TextBlock.createFieldLabel">
-      <Setter Property="IsVisible" Value="False" />
-    </Style>
-  </UserControl.Styles>
   <Grid Margin="20,14" RowDefinitions="Auto,Auto,*,Auto">
-    <Grid x:Name="accountBar" ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="0,0,0,8">
-      <StackPanel VerticalAlignment="Center" Spacing="4">
-        <TextBlock x:Name="account" TextWrapping="Wrap" />
-        <TextBlock x:Name="operationError" IsVisible="False" TextWrapping="Wrap" />
-      </StackPanel>
-      <Button Grid.Column="1" x:Name="refresh" Click="Refresh_Click" />
+    <!-- Row 0: Header & Steam Account Connection Card -->
+    <Grid x:Name="accountBar" RowDefinitions="Auto,Auto,Auto" RowSpacing="8" Margin="0,0,0,10">
+      <TextBlock x:Name="pageTitle" Classes="pageTitle" />
+      <Border Grid.Row="1" x:Name="accountCard" Classes="card" Padding="14,10">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+          <Border x:Name="accountStatusDot" Width="8" Height="8" VerticalAlignment="Center"
+                  Background="{DynamicResource SemanticSuccessBrush}" IsVisible="False" />
+          <TextBlock x:Name="accountStatusGlyph" Classes="glyphIcon" Text="&#xE7BA;" FontSize="16"
+                     Foreground="{DynamicResource SemanticWarningBrush}" IsVisible="True" />
+          <TextBlock Grid.Column="1" x:Name="account" VerticalAlignment="Center" TextWrapping="Wrap" FontSize="13.5" />
+          <Button Grid.Column="2" x:Name="refresh" Classes="primary" Click="Refresh_Click" VerticalAlignment="Center" />
+        </Grid>
+      </Border>
+      <local:UiInfoBar Grid.Row="2" x:Name="operationErrorBar" Severity="Error" IsClosable="True" IsVisible="False" />
     </Grid>
-    <TabStrip Grid.Row="1" x:Name="modeTabs" SelectedIndex="0" Margin="0,0,0,8">
+
+    <!-- Row 1: Mode Tabs -->
+    <TabStrip Grid.Row="1" x:Name="modeTabs" SelectedIndex="0" Margin="0,0,0,10">
       <TabStripItem x:Name="createTab" />
       <TabStripItem x:Name="manageTab" />
       <TabStripItem x:Name="draftTab" />
     </TabStrip>
-    <Grid Grid.Row="2" x:Name="library" RowDefinitions="*,Auto,Auto" RowSpacing="8" IsVisible="False">
-      <DataGrid x:Name="works" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
-        CanUserResizeColumns="True" CanUserSortColumns="False">
-        <DataGrid.Columns>
-          <DataGridTemplateColumn Width="*" MinWidth="145">
-            <DataGridTemplateColumn.CellTemplate>
-              <DataTemplate x:DataType="wp:WorkshopItemRow">
-                <StackPanel Margin="8,4">
-                  <TextBlock Text="{Binding Item.Title}" ToolTip.Tip="{Binding Item.Title}" TextTrimming="CharacterEllipsis" />
-                  <TextBlock Text="{Binding Item.Id}" Opacity="0.7" FontSize="12" />
-                </StackPanel>
-              </DataTemplate>
-            </DataGridTemplateColumn.CellTemplate>
-          </DataGridTemplateColumn>
-          <DataGridTextColumn x:DataType="wp:WorkshopItemRow" Width="Auto" Binding="{Binding VisibilityText}" />
-          <DataGridTextColumn x:DataType="wp:WorkshopItemRow" Width="Auto" Binding="{Binding StatusText}" />
-          <DataGridTextColumn x:DataType="wp:WorkshopItemRow" Width="Auto" Binding="{Binding UpdatedText}" />
-        </DataGrid.Columns>
-      </DataGrid>
-      <TextBlock x:Name="emptyWorks" VerticalAlignment="Center" HorizontalAlignment="Center" TextWrapping="Wrap" />
-      <WrapPanel Grid.Row="1">
-        <Button x:Name="editWork" Click="EditWork_Click" Margin="0,0,8,0" />
+
+    <!-- Row 2A: Manage Existing Mods List -->
+    <Grid Grid.Row="2" x:Name="library" RowDefinitions="*,Auto,Auto" RowSpacing="10" IsVisible="False">
+      <Border Classes="card" Padding="0">
+        <Grid>
+          <DataGrid x:Name="works" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
+            CanUserResizeColumns="True" CanUserSortColumns="False" Background="Transparent" BorderThickness="0">
+            <DataGrid.Columns>
+              <DataGridTemplateColumn Width="*" MinWidth="160">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate x:DataType="wp:WorkshopItemRow">
+                    <StackPanel Margin="8,5" Spacing="1">
+                      <TextBlock Text="{Binding Item.Title}" ToolTip.Tip="{Binding Item.Title}"
+                                 FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding Item.Id}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11.5" />
+                    </StackPanel>
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
+              <DataGridTextColumn x:DataType="wp:WorkshopItemRow" Width="Auto" Binding="{Binding VisibilityText}" />
+              <DataGridTextColumn x:DataType="wp:WorkshopItemRow" Width="Auto" Binding="{Binding StatusText}" />
+              <DataGridTextColumn x:DataType="wp:WorkshopItemRow" Width="Auto" Binding="{Binding UpdatedText}" />
+            </DataGrid.Columns>
+          </DataGrid>
+          <TextBlock x:Name="emptyWorks" Classes="subtitle" VerticalAlignment="Center" HorizontalAlignment="Center"
+                     Margin="20" TextAlignment="Center" TextWrapping="Wrap" />
+        </Grid>
+      </Border>
+
+      <WrapPanel Grid.Row="1" ItemSpacing="8" LineSpacing="6">
+        <Button x:Name="editWork" Classes="primary" Click="EditWork_Click" />
       </WrapPanel>
-      <Grid Grid.Row="2" x:Name="recoveryBar" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
-        <TextBlock x:Name="recoveryLabel" VerticalAlignment="Center" />
-        <ComboBox Grid.Column="1" x:Name="recoveries" HorizontalAlignment="Stretch" />
-        <Button Grid.Column="2" x:Name="linkWork" Click="LinkWork_Click" />
-        <Button Grid.Column="2" x:Name="resumePublication" Click="ResumePublication_Click" />
-        <Button Grid.Column="3" x:Name="dismissRecovery" Click="DismissRecovery_Click" />
-      </Grid>
+
+      <Border Grid.Row="2" x:Name="recoveryCard" Padding="14,10" BorderThickness="1"
+              Background="{DynamicResource SemanticWarningSurfaceBrush}"
+              BorderBrush="{DynamicResource SemanticWarningBorderBrush}" IsVisible="False">
+        <StackPanel Spacing="8">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+            <TextBlock Classes="glyphIcon" Text="&#xE7BA;" FontSize="15"
+                       Foreground="{DynamicResource SemanticWarningBrush}" />
+            <StackPanel Grid.Column="1" Spacing="2">
+              <TextBlock x:Name="recoveryLabel" FontSize="13.5" FontWeight="SemiBold"
+                         Foreground="{DynamicResource TextPrimaryBrush}" />
+              <TextBlock x:Name="recoveryGuide" Classes="subtitle" FontSize="12" IsVisible="False" />
+            </StackPanel>
+          </Grid>
+          <Grid x:Name="recoveryBar" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+            <ComboBox x:Name="recoveries" HorizontalAlignment="Stretch" />
+            <Button Grid.Column="1" x:Name="linkWork" Classes="primary" Click="LinkWork_Click" />
+            <Button Grid.Column="1" x:Name="resumePublication" Classes="primary" Click="ResumePublication_Click" />
+            <Button Grid.Column="2" x:Name="dismissRecovery" Classes="danger" Click="DismissRecovery_Click" />
+          </Grid>
+        </StackPanel>
+      </Border>
     </Grid>
+
+    <!-- Row 2B: Create / Edit / Draft Form Workspace -->
     <Grid Grid.Row="2" x:Name="formWorkspace" ColumnSpacing="12">
       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="*" MaxWidth="260" />
+        <ColumnDefinition Width="*" MaxWidth="270" MinWidth="200" />
         <ColumnDefinition Width="2.5*" />
       </Grid.ColumnDefinitions>
-      <Grid x:Name="draftPane" RowDefinitions="Auto,*,Auto" RowSpacing="6">
-        <TextBlock x:Name="draftPaneTitle" FontWeight="SemiBold" />
-        <ListBox Grid.Row="1" x:Name="drafts" SelectionMode="Single" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-          <ListBox.ItemTemplate>
-            <DataTemplate x:DataType="wp:WorkshopDraft">
-              <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding DisplayName}" />
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
-        <TextBlock Grid.Row="1" x:Name="emptyDrafts" Margin="8" TextWrapping="Wrap" IsHitTestVisible="False" />
-        <WrapPanel Grid.Row="2" x:Name="draftActions">
-          <Button x:Name="newDraft" Click="NewDraft_Click" Margin="0,0,6,0" />
-          <Button x:Name="deleteDraft" Click="DeleteDraft_Click" />
-        </WrapPanel>
-      </Grid>
-      <Grid Grid.Column="1" RowDefinitions="Auto,*" RowSpacing="6">
-        <Grid ColumnDefinitions="*,Auto">
-          <Button x:Name="backToList" Click="BackToList_Click" HorizontalAlignment="Left" />
-          <Button Grid.Column="1" x:Name="saveAsDraft" Click="SaveAsDraft_Click" />
-          <Button Grid.Column="1" x:Name="save" Click="Save_Click" />
-        </Grid>
-        <ScrollViewer Grid.Row="1" x:Name="formView">
-          <StackPanel x:Name="editor" Spacing="7">
-            <StackPanel x:Name="formFields" Spacing="7">
-              <TextBlock x:Name="target" FontWeight="SemiBold" TextWrapping="Wrap" />
-              <TextBlock x:Name="lastUpload" FontSize="12" Opacity="0.7" TextWrapping="Wrap" IsVisible="False" />
-              <TextBlock x:Name="fieldHint" TextWrapping="Wrap" />
-              <TextBlock x:Name="draftNameLabel" />
-              <TextBox x:Name="draftName" />
-              <TextBlock Classes="createFieldLabel" Text="{Binding #useContent.Content}" />
-              <CheckBox x:Name="useContent" />
-              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                <TextBox x:Name="folder" />
-                <Button Grid.Column="1" x:Name="chooseFolder" Click="ChooseFolder_Click" />
-              </Grid>
-              <TextBlock Classes="createFieldLabel" Text="{Binding #useTitle.Content}" />
-              <CheckBox x:Name="useTitle" />
-              <TextBox x:Name="titleInput" />
-              <TextBlock Classes="createFieldLabel" Text="{Binding #useDescription.Content}" />
-              <CheckBox x:Name="useDescription" />
-              <TextBox x:Name="description" MinHeight="78" MaxHeight="240" AcceptsReturn="True" TextWrapping="Wrap" />
-              <TextBlock Classes="createFieldLabel" Text="{Binding #usePreview.Content}" />
-              <CheckBox x:Name="usePreview" />
-              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                <TextBox x:Name="preview" />
-                <Button Grid.Column="1" x:Name="choosePreview" Click="ChoosePreview_Click" />
-              </Grid>
-              <Image x:Name="coverImage" HorizontalAlignment="Left" MaxWidth="360" MaxHeight="180"
-                     Stretch="Uniform" StretchDirection="DownOnly" IsVisible="False" />
-              <TextBlock x:Name="coverError" IsVisible="False" TextWrapping="Wrap" />
-              <TextBlock Classes="createFieldLabel" Text="{Binding #useTags.Content}" />
-              <CheckBox x:Name="useTags" />
-              <TextBox x:Name="tags" />
-              <TextBlock Classes="createFieldLabel" Text="{Binding #useVisibility.Content}" />
-              <CheckBox x:Name="useVisibility" />
-              <ComboBox x:Name="visibility" HorizontalAlignment="Left" MinWidth="160" />
-              <TextBlock x:Name="noteLabel" />
-              <TextBox x:Name="note" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
-              <WrapPanel>
-                <Button x:Name="publish" Click="Publish_Click" Margin="0,0,8,4" />
-                <Button x:Name="itemPage" Click="ItemPage_Click" Margin="0,0,8,4" />
-              </WrapPanel>
-            </StackPanel>
+
+      <!-- Left Column: Drafts Sidebar -->
+      <Border Classes="card" Padding="12">
+        <Grid x:Name="draftPane" RowDefinitions="Auto,*,Auto" RowSpacing="8">
+          <StackPanel Spacing="2">
+            <TextBlock x:Name="draftPaneTitle" Classes="sectionTitle" />
+            <TextBlock x:Name="draftPaneHint" Classes="caption" IsVisible="False" />
           </StackPanel>
-        </ScrollViewer>
+          <Grid Grid.Row="1">
+            <ListBox x:Name="drafts" SelectionMode="Single" Background="Transparent"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="wp:WorkshopDraft">
+                  <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding DisplayName}" />
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <TextBlock x:Name="emptyDrafts" Classes="caption" Margin="8" VerticalAlignment="Center"
+                       HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" IsHitTestVisible="False" />
+          </Grid>
+          <StackPanel Grid.Row="2" Spacing="6">
+            <Button x:Name="applyDraft" Classes="secondary" HorizontalAlignment="Stretch"
+                    Click="ApplyDraft_Click" ToolTip.ShowOnDisabled="True" />
+            <WrapPanel x:Name="draftActions" ItemSpacing="6" LineSpacing="6">
+              <Button x:Name="newDraft" Classes="primary" Click="NewDraft_Click" />
+              <Button x:Name="deleteDraft" Classes="danger" Click="DeleteDraft_Click" />
+            </WrapPanel>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- Right Column: Form Editor -->
+      <Grid Grid.Column="1" RowDefinitions="Auto,*" RowSpacing="8">
+        <Grid ColumnDefinitions="*,Auto">
+          <Button x:Name="backToList" Classes="secondary" Click="BackToList_Click" HorizontalAlignment="Left" />
+          <Button Grid.Column="1" x:Name="saveAsDraft" Classes="secondary" Click="SaveAsDraft_Click" />
+          <Button Grid.Column="1" x:Name="save" Classes="primary" Click="Save_Click" />
+        </Grid>
+
+        <Border Grid.Row="1" Classes="card" Padding="0">
+          <Grid>
+            <StackPanel x:Name="emptyDraftEditor" VerticalAlignment="Center" HorizontalAlignment="Center"
+                        Spacing="8" Margin="24" IsVisible="False">
+              <TextBlock Classes="glyphIcon" Text="&#xE8A5;" FontSize="28" Foreground="{DynamicResource TextMutedBrush}" />
+              <TextBlock x:Name="emptyDraftEditorText" Classes="subtitle" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="340" />
+            </StackPanel>
+            <ScrollViewer x:Name="formView" Padding="16,14">
+            <StackPanel x:Name="editor" Spacing="10">
+              <!-- Hidden internal field-inclusion CheckBoxes preserving WorkshopFields state -->
+              <StackPanel IsVisible="False">
+                <CheckBox x:Name="useContent" />
+                <CheckBox x:Name="useTitle" />
+                <CheckBox x:Name="useDescription" />
+                <CheckBox x:Name="usePreview" />
+                <CheckBox x:Name="useTags" />
+                <CheckBox x:Name="useVisibility" />
+              </StackPanel>
+
+              <StackPanel x:Name="formFields" Spacing="10">
+                <StackPanel Spacing="2">
+                  <TextBlock x:Name="target" Classes="sectionTitle" TextWrapping="Wrap" />
+                  <TextBlock x:Name="lastUpload" Classes="caption" TextWrapping="Wrap" IsVisible="False" />
+                </StackPanel>
+
+                <local:UiInfoBar x:Name="fieldHintBar" Severity="Warning" IsVisible="False" />
+
+                <!-- Local draft name (Draft manager tab only) -->
+                <StackPanel x:Name="draftNameSection" Spacing="4" IsVisible="False">
+                  <TextBlock x:Name="draftNameLabel" FontSize="13" FontWeight="SemiBold" />
+                  <TextBox x:Name="draftName" />
+                </StackPanel>
+
+                <!-- Field 1: Content folder -->
+                <StackPanel Spacing="4">
+                  <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                    <TextBlock x:Name="contentLabel" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" x:Name="badgeContent" Click="FieldBadge_Click" Padding="8,2" FontSize="11.5" IsVisible="False" />
+                    <Button Grid.Column="2" x:Name="revertContent" Classes="subtle" Click="RevertField_Click" Padding="6,2" FontSize="11.5" IsVisible="False" />
+                  </Grid>
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <TextBox x:Name="folder" />
+                    <Button Grid.Column="1" x:Name="chooseFolder" Classes="secondary" Click="ChooseFolder_Click" />
+                  </Grid>
+                </StackPanel>
+
+                <!-- Field 2: Title -->
+                <StackPanel Spacing="4">
+                  <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                    <TextBlock x:Name="titleLabel" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" x:Name="badgeTitle" Click="FieldBadge_Click" Padding="8,2" FontSize="11.5" IsVisible="False" />
+                    <Button Grid.Column="2" x:Name="revertTitle" Classes="subtle" Click="RevertField_Click" Padding="6,2" FontSize="11.5" IsVisible="False" />
+                  </Grid>
+                  <TextBox x:Name="titleInput" />
+                </StackPanel>
+
+                <!-- Field 3: Description -->
+                <StackPanel Spacing="4">
+                  <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                    <TextBlock x:Name="descriptionLabel" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" x:Name="badgeDescription" Click="FieldBadge_Click" Padding="8,2" FontSize="11.5" IsVisible="False" />
+                    <Button Grid.Column="2" x:Name="revertDescription" Classes="subtle" Click="RevertField_Click" Padding="6,2" FontSize="11.5" IsVisible="False" />
+                  </Grid>
+                  <TextBox x:Name="description" MinHeight="78" MaxHeight="240" AcceptsReturn="True" TextWrapping="Wrap" />
+                </StackPanel>
+
+                <!-- Field 4: Preview image -->
+                <StackPanel Spacing="4">
+                  <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                    <TextBlock x:Name="previewLabel" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" x:Name="badgePreview" Click="FieldBadge_Click" Padding="8,2" FontSize="11.5" IsVisible="False" />
+                    <Button Grid.Column="2" x:Name="revertPreview" Classes="subtle" Click="RevertField_Click" Padding="6,2" FontSize="11.5" IsVisible="False" />
+                  </Grid>
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <TextBox x:Name="preview" />
+                    <Button Grid.Column="1" x:Name="choosePreview" Classes="secondary" Click="ChoosePreview_Click" />
+                  </Grid>
+                  <Image x:Name="coverImage" HorizontalAlignment="Left" MaxWidth="360" MaxHeight="180"
+                         Stretch="Uniform" StretchDirection="DownOnly" IsVisible="False" Margin="0,4,0,0" />
+                  <TextBlock x:Name="coverError" Foreground="{DynamicResource SemanticDangerBrush}" FontSize="12.5"
+                             IsVisible="False" TextWrapping="Wrap" />
+                </StackPanel>
+
+                <!-- Field 5: Tags -->
+                <StackPanel Spacing="4">
+                  <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                    <TextBlock x:Name="tagsLabel" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" x:Name="badgeTags" Click="FieldBadge_Click" Padding="8,2" FontSize="11.5" IsVisible="False" />
+                    <Button Grid.Column="2" x:Name="revertTags" Classes="subtle" Click="RevertField_Click" Padding="6,2" FontSize="11.5" IsVisible="False" />
+                  </Grid>
+                  <TextBox x:Name="tags" />
+                </StackPanel>
+
+                <!-- Field 6: Visibility -->
+                <StackPanel Spacing="4">
+                  <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                    <TextBlock x:Name="visibilityLabel" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" x:Name="badgeVisibility" Click="FieldBadge_Click" Padding="8,2" FontSize="11.5" IsVisible="False" />
+                    <Button Grid.Column="2" x:Name="revertVisibility" Classes="subtle" Click="RevertField_Click" Padding="6,2" FontSize="11.5" IsVisible="False" />
+                  </Grid>
+                  <ComboBox x:Name="visibility" HorizontalAlignment="Left" MinWidth="180" />
+                </StackPanel>
+
+                <!-- Change note -->
+                <StackPanel Spacing="4">
+                  <TextBlock x:Name="noteLabel" FontSize="13" FontWeight="SemiBold" />
+                  <TextBox x:Name="note" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="52" />
+                </StackPanel>
+
+                <WrapPanel ItemSpacing="8" LineSpacing="6" Margin="0,4,0,0">
+                  <Button x:Name="publish" Classes="primary" Click="Publish_Click" Padding="20,9" />
+                  <Button x:Name="itemPage" Classes="secondary" Click="ItemPage_Click" />
+                </WrapPanel>
+              </StackPanel>
+            </StackPanel>
+          </ScrollViewer>
+          </Grid>
+        </Border>
       </Grid>
     </Grid>
-    <ProgressBar Grid.Row="3" x:Name="uploadProgress" IsVisible="False" Minimum="0" Maximum="100" Margin="0,8,0,0" />
+
+    <ProgressBar Grid.Row="3" x:Name="uploadProgress" IsVisible="False" Minimum="0" Maximum="100" Height="6" Margin="0,8,0,0" />
   </Grid>
 </UserControl>

@@ -74,50 +74,124 @@ public sealed partial class ModSubscriptionsPage
         {
             if (entry.File is not null && entry.Group is { } version && version.Id != previousGroup)
             {
-                var heading = Text(version.Title, 13); heading.FontWeight = FontWeight.SemiBold;
+                var heading = Text(version.Title, 13);
+                heading.FontWeight = FontWeight.SemiBold;
+                heading.Foreground = ThemeBrush("TextSecondaryBrush", "#B6C1D0");
+                heading.Margin = new Thickness(2, previousGroup is null ? 0 : 8, 0, 2);
                 files.Children.Add(heading);
             }
             previousGroup = entry.Group?.Id;
+            bool isSelected = entry.Key == current.File;
             var row = new Grid { ColumnDefinitions = new("Auto,*") };
             var file = entry.File;
             var presentation = file is null ? null : ModFilePresentation.From(file, mod.Id.Provider);
             string caption = presentation?.Title ?? entry.Group!.Title;
-            var label = Column(); label.Spacing = 2;
-            var name = Text(caption); name.Name = "subscriptionFileName";
+
+            var label = Column(); label.Spacing = 4;
+            var name = Text(caption, 13.5); name.Name = "subscriptionFileName";
+            name.FontWeight = isSelected ? FontWeight.SemiBold : FontWeight.Normal;
+            name.Foreground = ThemeBrush("TextPrimaryBrush", "#F3F6FA");
             name.TextWrapping = TextWrapping.NoWrap; name.TextTrimming = TextTrimming.CharacterEllipsis; name.MaxLines = 1;
             label.Children.Add(name);
+
+            // Compact single-row metadata strip (Date · Size · Source Host · Update badge)
+            var metaRow = new WrapPanel { ItemSpacing = 6, LineSpacing = 3, VerticalAlignment = VerticalAlignment.Center };
             if ((file?.PublishedAt ?? file?.UpdatedAt ?? (file is null ? entry.Group?.PublishedAt : null)) is { } date)
             {
-                var dateLabel = Text(date.ToLocalTime().ToString("d"), 12); dateLabel.Name = "subscriptionFileDate"; label.Children.Add(dateLabel);
+                var dateLabel = new TextBlock
+                {
+                    Name = "subscriptionFileDate",
+                    Text = date.ToLocalTime().ToString("d"),
+                    FontSize = 11.5,
+                    Foreground = ThemeBrush("TextMutedBrush", "#8894A6"),
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+                metaRow.Children.Add(dateLabel);
             }
             if (file?.SizeBytes is { } size)
             {
-                var sizeLabel = Text(FormatBytes(size), 12); sizeLabel.Name = "subscriptionFileSize"; label.Children.Add(sizeLabel);
+                var sizeLabel = new TextBlock
+                {
+                    Name = "subscriptionFileSize",
+                    Text = FormatBytes(size),
+                    FontSize = 11.5,
+                    Foreground = ThemeBrush("TextSecondaryBrush", "#B6C1D0"),
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+                metaRow.Children.Add(sizeLabel);
             }
             if (presentation?.Host is { } host)
             {
-                var hostLabel = Text(string.Format(T("FileDownloadHost"), host), 12); hostLabel.Name = "subscriptionFileHost"; label.Children.Add(hostLabel);
+                var hostLabel = new TextBlock
+                {
+                    Name = "subscriptionFileHost",
+                    Text = string.Format(T("FileDownloadHost"), host),
+                    FontSize = 11.5,
+                    Foreground = ThemeBrush("SemanticInfoBrush", "#4CA6FF"),
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+                metaRow.Children.Add(hostLabel);
             }
-            if (file is null) label.Children.Add(Text(T("ReleaseWithoutFiles"), 12));
+            if (file is null)
+            {
+                metaRow.Children.Add(new TextBlock
+                {
+                    Text = T("ReleaseWithoutFiles"),
+                    FontSize = 11.5,
+                    Foreground = ThemeBrush("TextMutedBrush", "#8894A6"),
+                    VerticalAlignment = VerticalAlignment.Center
+                });
+            }
             if (file is not null && notices.FirstOrDefault(item => item.File.Id == file.Id && item.File.Revision == file.Revision) is { } notice)
             {
-                var badge = Text(T(notice.Kind == FileUpdateKind.NewFile ? "NewFile" : "ChangedFile"), 12);
-                badge.Name = "subscriptionFileNotice"; badge.FontWeight = FontWeight.SemiBold; label.Children.Add(badge);
+                var badgeText = new TextBlock
+                {
+                    Name = "subscriptionFileNotice",
+                    Text = T(notice.Kind == FileUpdateKind.NewFile ? "NewFile" : "ChangedFile"),
+                    FontSize = 11,
+                    FontWeight = FontWeight.SemiBold,
+                    Foreground = ThemeBrush("SemanticInfoBrush", "#4CA6FF")
+                };
+                metaRow.Children.Add(new Border
+                {
+                    CornerRadius = new CornerRadius(0),
+                    Padding = new Thickness(5, 1),
+                    Background = ThemeBrush("AccentSurfaceBrush", "#2E0078D4"),
+                    BorderBrush = ThemeBrush("AccentBorderBrush", "#80198CE6"),
+                    BorderThickness = new Thickness(1),
+                    Child = badgeText
+                });
             }
-            var button = new Button();
+            if (metaRow.Children.Count > 0) label.Children.Add(metaRow);
+
+            var button = new Button
+            {
+                Tag = entry.Key,
+                Content = label,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                Background = Brushes.Transparent,
+                BorderThickness = new Thickness(0),
+                Padding = new Thickness(10, 8),
+                CornerRadius = new CornerRadius(0)
+            };
             button.Click += (_, _) => SelectFile(entry.Key);
-            button.Tag = entry.Key;
-            button.Content = label; button.HorizontalAlignment = HorizontalAlignment.Stretch;
-            button.HorizontalContentAlignment = HorizontalAlignment.Stretch;
+            if (isSelected) button.FontWeight = FontWeight.Bold;
             ToolTip.SetTip(button, caption);
             Avalonia.Automation.AutomationProperties.SetName(button, caption);
-            if (entry.Key == current.File) button.FontWeight = FontWeight.Bold;
+
             if (file is not null)
             {
                 bool available = snapshot?.Files.Any(item => item.Id == file.Id && item.Revision == file.Revision && item.CanDownload) == true;
-                var choice = new CheckBox { Name = "subscriptionFileChoice", VerticalAlignment = VerticalAlignment.Top,
+                var choice = new CheckBox
+                {
+                    Name = "subscriptionFileChoice",
+                    VerticalAlignment = VerticalAlignment.Center,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    Margin = new Thickness(0),
                     IsEnabled = available && subscription?.State is not (SubscriptionState.RemovalPending or SubscriptionState.RemovalFailed),
-                    IsChecked = available && chosen.Contains((file.Id, file.Revision)) };
+                    IsChecked = available && chosen.Contains((file.Id, file.Revision))
+                };
                 ToolTip.SetTip(choice, T("SelectForDownload") + " " + caption);
                 choice.IsCheckedChanged += (_, _) =>
                 {
@@ -125,9 +199,32 @@ public sealed partial class ModSubscriptionsPage
                     else current.Chosen.Remove((file.Id, file.Revision));
                     UpdateFileSelection();
                 };
-                fileChoices.Add(file, choice); row.Children.Add(choice);
+                fileChoices.Add(file, choice);
+                var checkZone = new Border
+                {
+                    Padding = new Thickness(10, 6, 8, 6),
+                    BorderBrush = ThemeBrush("SurfaceBorderBrush", "#29FFFFFF"),
+                    BorderThickness = new Thickness(0, 0, 1, 0),
+                    VerticalAlignment = VerticalAlignment.Stretch,
+                    Child = choice
+                };
+                row.Children.Add(checkZone);
             }
-            Grid.SetColumn(button, 1); row.Children.Add(button); files.Children.Add(row);
+            Grid.SetColumn(button, 1); row.Children.Add(button);
+
+            var rowCard = new Border
+            {
+                CornerRadius = new CornerRadius(0),
+                Background = isSelected
+                    ? ThemeBrush("AccentSurfaceBrush", "#2E0078D4")
+                    : ThemeBrush("SurfaceSubtleBrush", "#A6181D25"),
+                BorderBrush = isSelected
+                    ? ThemeBrush("AccentBorderBrush", "#80198CE6")
+                    : ThemeBrush("SurfaceBorderBrush", "#29FFFFFF"),
+                BorderThickness = new Thickness(1),
+                Child = row
+            };
+            files.Children.Add(rowCard);
         }
         if (entries.Count == 0 && snapshot is not null) files.Children.Add(Text(T("Empty")));
         UpdateFileSelection(); UpdateFileNavigationLayout(); RenderSelectedFile();
@@ -138,7 +235,9 @@ public sealed partial class ModSubscriptionsPage
     {
         int count = fileChoices.Count(pair => pair.Value.IsEnabled && pair.Value.IsChecked == true);
         selectedFileCount.Text = string.Format(T("SelectedFileCount"), count);
+        downloadSelected.Content = count > 0 ? string.Format(T("SubscribeDownloadCount"), count) : T("SubscribeDownload");
         downloadSelected.IsEnabled = count > 0 && !operationBusy;
+        ToolTip.SetTip(downloadSelected, count == 0 ? T("SelectFilesFirstTip") : null);
         downloadSelected.IsVisible = Subscription()?.State is not (SubscriptionState.RemovalPending or SubscriptionState.RemovalFailed);
     }
 
@@ -169,30 +268,41 @@ public sealed partial class ModSubscriptionsPage
         if (details.SelectedIndex == 1) PrepareTranslationSource(fileDocument, groupDocument);
         if (file is not null)
         {
-            if (file.IsSourceSnapshot) fileReader.Children.Add(Text(T("SourceSnapshot")));
-            if (string.IsNullOrWhiteSpace(file.Description) && (!ModDocumentParser.HasDocument(file.Document) || file.Document!.Blocks.Length == 0))
-                fileReader.Children.Add(Text(T("NoFileDescription")));
-            else AddContextDocument(fileReader, fileDocument, FileContext());
+            if (file.IsSourceSnapshot)
+                fileReader.Children.Add(new UiInfoBar { Severity = UiSeverity.Info, Message = T("SourceSnapshot") });
             bool present = snapshot?.Files.Any(item => item.Id == file.Id && item.Revision == file.Revision) == true;
-            if (!present) fileReader.Children.Add(Text(T("FileUnavailable")));
+            if (!present)
+                fileReader.Children.Add(new UiInfoBar { Severity = UiSeverity.Warning, Message = T("FileUnavailable") });
             else if (!file.CanDownload)
             {
-                fileReader.Children.Add(Text(T("DownloadUnavailable")));
+                fileReader.Children.Add(new UiInfoBar { Severity = UiSeverity.Warning, Message = T("DownloadUnavailable") });
                 if (!string.IsNullOrWhiteSpace(file.DownloadUnavailableReason))
                 {
                     var diagnostic = BeginStatus("fileDownload", "Completed", ModFilePresentation.From(file, current.Mod.Id.Provider).Title);
                     EndStatus(diagnostic, ModPageOperationState.Succeeded, file.DownloadUnavailableReason);
                 }
             }
+            if (string.IsNullOrWhiteSpace(file.Description) && (!ModDocumentParser.HasDocument(file.Document) || file.Document!.Blocks.Length == 0))
+            {
+                var emptyNote = Text(T("NoFileDescription"), 13);
+                emptyNote.Foreground = ThemeBrush("TextSecondaryBrush", "#B6C1D0");
+                fileReader.Children.Add(emptyNote);
+            }
+            else AddContextDocument(fileReader, fileDocument, FileContext());
             AddFileAcknowledgements(current.Mod, file);
         }
         if (group is not null)
         {
             var context = new ReadingContext("release", group.PageUrl);
-            var heading = Text(T("SharedVersionNotes"), 16); BindReadingContext(heading, context); fileReader.Children.Add(heading);
-            if (file is null) fileReader.Children.Add(Text(T("ReleaseWithoutFiles")));
+            var heading = Text(T("SharedVersionNotes"), 15.5);
+            heading.FontWeight = FontWeight.SemiBold;
+            heading.Margin = new Thickness(0, 6, 0, 0);
+            BindReadingContext(heading, context); fileReader.Children.Add(heading);
+            if (file is null)
+                fileReader.Children.Add(new UiInfoBar { Severity = UiSeverity.Info, Message = T("ReleaseWithoutFiles") });
             AddContextDocument(fileReader, groupDocument, context);
-            if (group.InstallationInstructions.Length > 0) fileReader.Children.Add(Text(T("InstallationInOverview")));
+            if (group.InstallationInstructions.Length > 0)
+                fileReader.Children.Add(new UiInfoBar { Severity = UiSeverity.Info, Message = T("InstallationInOverview") });
         }
         if (details.SelectedIndex == 1 && !operation.IsVisible)
         {
@@ -208,14 +318,18 @@ public sealed partial class ModSubscriptionsPage
         if (Subscription(mod) is not { } sub || !ModUpdateCheckService.GetNotices(sub).Any(item => item.File.Id == file.Id && item.File.Revision == file.Revision)) return;
         var actions = new WrapPanel { ItemSpacing = 6, LineSpacing = 6 };
         foreach (var state in new[] { FileNoticeState.Read, FileNoticeState.Ignored })
-            actions.Children.Add(Action(T(state == FileNoticeState.Read ? "MarkRead" : "Ignore"), async () =>
+        {
+            var button = Action(T(state == FileNoticeState.Read ? "MarkRead" : "Ignore"), async () =>
             {
                 var expected = session; var token = DetailToken;
                 await Task.Run(() => runtime!.Updates.Acknowledge(sub.Id, file.Id, file.Revision, state), token);
                 await runtime!.RefreshLibraryAsync(token);
                 if (expected is null || !IsCurrent(expected, token)) return;
                 runtime.NotifyChanged(); RefreshTracking(); RenderFiles(mod, token);
-            }));
+            });
+            button.Classes.Add("secondary");
+            actions.Children.Add(button);
+        }
         fileReader.Children.Add(actions);
     }
 }

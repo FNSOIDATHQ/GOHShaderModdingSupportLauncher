@@ -11,6 +11,10 @@ public sealed partial class ModSubscriptionsPage
     private Border statusDetails = null!;
     private StackPanel statusEntries = null!;
     private Button statusToggle = null!;
+    private UiInfoBar alertBar = null!;
+    private Func<Task>? alertAction;
+    private string? dismissedAlertSignature;
+    private bool pendingRecoveryAlert;
     private readonly Dictionary<string, Func<Task>> statusRetries = [];
 
     private ModPageScope StatusScope(string document = "") => new(main.SubscriptionGameDirectory, SelectedProvider, selected?.Id, document);
@@ -21,6 +25,7 @@ public sealed partial class ModSubscriptionsPage
     private void ResetStatus()
     {
         pageStatus.Reset(); statusRetries.Clear();
+        dismissedAlertSignature = null;
         if (statusDetails is not null) statusDetails.IsVisible = false;
         RenderStatus();
     }
@@ -70,7 +75,69 @@ public sealed partial class ModSubscriptionsPage
             : entries.LastOrDefault(item => item.Key == "action" && item.State == ModPageOperationState.Succeeded)?.Message
                 ?? (entries.Any(item => item.State == ModPageOperationState.Succeeded) ? T("StatusCompleted") : T("Ready"));
         ToolTip.SetTip(statusToggle, status.Text + " · " + T("StatusDetails"));
+        RenderAlertBar(entries);
         if (statusDetails.IsVisible) RenderStatusDetails();
+    }
+
+    private void RenderAlertBar(ModPageOperation[] entries)
+    {
+        if (alertBar is null) return;
+        var issue = entries
+            .Where(item => item.State is ModPageOperationState.Failed or ModPageOperationState.Warning)
+            .OrderByDescending(item => item.State == ModPageOperationState.Failed)
+            .ThenByDescending(item => item.Id)
+            .FirstOrDefault();
+
+        if (issue is not null)
+        {
+            string message = issue.Message.Length > 0 ? issue.Message : T("StatusState_" + issue.State);
+            string signature = $"op:{issue.Id}:{issue.State}:{message}";
+            if (signature == dismissedAlertSignature)
+            {
+                alertBar.IsVisible = false;
+                return;
+            }
+            alertBar.Severity = issue.State == ModPageOperationState.Failed ? UiSeverity.Error : UiSeverity.Warning;
+            alertBar.Title = string.Join(" · ", new[] { issue.Scope.Document, T("StatusPhase_" + issue.Phase) }.Where(v => !string.IsNullOrEmpty(v)));
+            if (string.IsNullOrWhiteSpace(alertBar.Title)) alertBar.Title = T("AlertErrorTitle");
+            alertBar.Message = message;
+            if (statusRetries.TryGetValue(issue.Key, out var retry))
+            {
+                alertAction = retry;
+                alertBar.ActionText = T("RetryContent");
+            }
+            else
+            {
+                alertAction = null;
+                alertBar.ActionText = null;
+            }
+            alertBar.Tag = signature;
+            alertBar.IsClosable = true;
+            alertBar.IsVisible = true;
+            return;
+        }
+
+        if (pendingRecoveryAlert && !tasksOpen)
+        {
+            const string recoverySig = "recovery:pending";
+            if (recoverySig == dismissedAlertSignature)
+            {
+                alertBar.IsVisible = false;
+                return;
+            }
+            alertBar.Severity = UiSeverity.Warning;
+            alertBar.Title = T("AlertRecoveryTitle");
+            alertBar.Message = T("RecoveryScope");
+            alertAction = ReviewRecoveryAsync;
+            alertBar.ActionText = T("Recover");
+            alertBar.Tag = recoverySig;
+            alertBar.IsClosable = true;
+            alertBar.IsVisible = true;
+            return;
+        }
+
+        alertAction = null;
+        alertBar.IsVisible = false;
     }
 
     private void RenderStatusDetails()
@@ -107,12 +174,26 @@ public sealed partial class ModSubscriptionsPage
     private void BuildStatusDetails(Grid root)
     {
         statusEntries = Column();
-        statusDetails = new Border { Name = "subscriptionStatusDetails", IsVisible = false, Padding = new Thickness(10),
-            BorderThickness = new Thickness(1), BorderBrush = Avalonia.Media.Brushes.Gray,
-            Background = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse("#20242C")), ZIndex = 1,
-            MaxWidth = 640, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom,
-            Child = new ScrollViewer { Content = statusEntries, MaxHeight = 160,
-                HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled } };
+        statusDetails = new Border
+        {
+            Name = "subscriptionStatusDetails",
+            IsVisible = false,
+            Padding = new Thickness(12),
+            CornerRadius = new CornerRadius(0),
+            BorderThickness = new Thickness(1),
+            BorderBrush = ThemeBrush("SurfaceBorderStrongBrush", "#42FFFFFF"),
+            Background = ThemeBrush("SurfaceElevatedBrush", "#E8262C37"),
+            ZIndex = 2,
+            MaxWidth = 640,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Bottom,
+            Child = new ScrollViewer
+            {
+                Content = statusEntries,
+                MaxHeight = 160,
+                HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled
+            }
+        };
         Grid.SetRow(statusDetails, 5); root.Children.Add(statusDetails);
     }
 }

@@ -128,6 +128,7 @@ public sealed partial class ModSubscriptionsPage
             CurrentOperation(generation, picker.Game) && choices.SelectedIndex is var index && index >= 0 && index < installations.Length
                 ? OpenInstallationInManagerAsync(picker.SubscriptionId, installations[index].Id) : Task.CompletedTask, independent: true);
         locate.Name = "subscriptionLocateInstallation"; locate.IsEnabled = choices.SelectedIndex >= 0;
+        locate.Classes.Add("primary");
         choices.SelectionChanged += (_, _) =>
         {
             if (workflowView != WorkflowView.LocateInstallation || !SameWorkflow(generation, picker.Game)) return;

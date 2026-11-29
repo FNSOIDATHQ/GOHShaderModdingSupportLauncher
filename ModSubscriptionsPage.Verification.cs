@@ -20,7 +20,7 @@ public sealed partial class ModSubscriptionsPage
         verificationBanner.IsVisible = origin is not null || verificationOpenedFor is not null || verificationBusy;
         string key = !supported && !verificationBusy ? "VerificationUnsupported" :
             verificationNotice ?? (verificationOpenedFor is null ? "VerificationRequired" : "VerificationBrowserOpen");
-        verificationMessage.Text = T(key) + (origin is null ? "" : "\n" + origin.Host);
+        verificationMessage.Text = T(key) + (origin is null ? "" : " · " + origin.Host);
         verificationPrivacy.IsVisible = supported || verificationOpenedFor is not null;
         verificationOpen.IsEnabled = !verificationBusy && origin is not null && supported;
         verificationRetry.IsEnabled = !verificationBusy && origin is not null;
