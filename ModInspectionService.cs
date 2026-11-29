@@ -135,10 +135,19 @@ public sealed class ModInspectionService
                 try { _ = File.GetAttributes(root.FullName); }
                 catch (Exception ex) when (ex is DirectoryNotFoundException or FileNotFoundException) { return; }
                 if (HasLinkAncestor(root)) { issues.Add(new(ModInspectionReason.ReparsePoint, path)); return; }
+                WorkshopManifestSnapshot workshopManifest = default;
+                if (source == ModSourceKind.Workshop)
+                {
+                    workshopManifest = SteamWorkshopCatalog.ReadManifest(root.FullName);
+                    if (workshopManifest.State == WorkshopManifestState.NoneInstalled) return;
+                }
                 foreach (var child in root.EnumerateDirectories())
                 {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (child.Name.Equals(".gohsms", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (source == ModSourceKind.Workshop &&
+                        !SteamWorkshopCatalog.ShouldIncludeWorkshopDirectory(child, workshopManifest, cancellationToken))
+                        continue;
                     if (results.Count >= MaxEntries) { issues.Add(new(ModInspectionReason.ScanLimit, path)); break; }
                     string id = source == ModSourceKind.Workshop ? "mod_" + child.Name : child.Name.ToLowerInvariant();
                     results.Add(new(child.FullName, source, source + ":" + child.FullName.ToUpperInvariant(),

@@ -61,6 +61,12 @@ internal static class MultiplayerSyncDiagnosticsSmokeTest
         string dupLocal = Directory.CreateDirectory(Path.Combine(localModsDir, "mod_777")).FullName;
         Directory.CreateDirectory(Path.Combine(dupLocal, "resource"));
         Directory.CreateDirectory(Path.Combine(workshopDir, "777", "resource"));
+        File.WriteAllText(Path.Combine(workshopDir, "777", "mod.info"), "{mod {name \"Workshop 777\"}}");
+
+        // Empty Workshop residual skeleton ("888") must not count as a duplicate of local "mod_888".
+        string nonDupLocal = Directory.CreateDirectory(Path.Combine(localModsDir, "mod_888")).FullName;
+        Directory.CreateDirectory(Path.Combine(nonDupLocal, "resource"));
+        Directory.CreateDirectory(Path.Combine(workshopDir, "888", "resource"));
 
         // Selected profile log + newer log in the alternate profile root.
         Directory.CreateDirectory(Path.Combine(profileRoot, "profiles", "12345"));
@@ -122,6 +128,8 @@ internal static class MultiplayerSyncDiagnosticsSmokeTest
             "loose entity/tank.def must win over a_base.pak under NTFS order");
         Require(report.DuplicateLoadIds.Any(d => d.LoadId == "mod_777" && d.IsActive),
             "expected duplicate Load ID mod_777 across Local and Workshop");
+        Require(!report.DuplicateLoadIds.Any(d => d.LoadId == "mod_888"),
+            "empty Workshop residual skeleton must not trigger a duplicate Load ID");
         Require(report.GameLog.RootCrc == "DEADBEEF" && report.GameLog.MapsCrc == "CAFEBABE",
             "expected root_crc/maps_crc parsed from game.log");
         Require(report.GameLog.AppliedMods.Count == 2 && report.GameLog.AppliedMods[0].LoadId == "alpha",

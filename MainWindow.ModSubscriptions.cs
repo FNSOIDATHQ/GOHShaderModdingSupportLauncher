@@ -197,7 +197,8 @@ public partial class MainWindow
             identifiers.RemoveWhere(id => available.TryGetValue(id, out var mod) &&
                 !removed.Contains(SubscriptionPaths.Normalize(mod.path)));
             identifiers.RemoveWhere(id => id.StartsWith("mod_", StringComparison.OrdinalIgnoreCase) && id.Length > 4 &&
-                main.universalVars.workshopDir is { } workshop && Directory.Exists(Path.Combine(workshop.FullName, id[4..])));
+                main.universalVars.workshopDir is { } workshop &&
+                SteamWorkshopCatalog.IsInstalledWorkshopMod(workshop.FullName, id[4..]));
 
             string options = SubscriptionPaths.Normalize(main.universalVars.optionLoc);
             ManagedModFiles.EnsureSafe(options);

@@ -283,6 +283,7 @@ internal static partial class MultiplayerSyncDiagnostics
             ? loadId[4..]
             : loadId;
         if (string.IsNullOrWhiteSpace(folder)) return null;
+        if (isWorkshop && !SteamWorkshopCatalog.IsInstalledWorkshopMod(root, folder)) return null;
         string candidate = Path.Combine(root, folder);
         return Directory.Exists(candidate) ? candidate : null;
     }
@@ -1132,11 +1133,20 @@ internal static partial class MultiplayerSyncDiagnostics
             if (string.IsNullOrWhiteSpace(rootPath) || !Directory.Exists(rootPath)) return;
             try
             {
+                WorkshopManifestSnapshot workshopManifest = default;
+                if (isWorkshop)
+                {
+                    workshopManifest = SteamWorkshopCatalog.ReadManifest(rootPath);
+                    if (workshopManifest.State == WorkshopManifestState.NoneInstalled) return;
+                }
                 foreach (string child in Directory.EnumerateDirectories(rootPath))
                 {
                     cancellationToken.ThrowIfCancellationRequested();
                     string name = Path.GetFileName(child);
                     if (name.Equals(".gohsms", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (isWorkshop &&
+                        !SteamWorkshopCatalog.ShouldIncludeWorkshopDirectory(new DirectoryInfo(child), workshopManifest, cancellationToken))
+                        continue;
                     string id = isWorkshop ? "mod_" + name : name.ToLowerInvariant();
                     if (!byId.TryGetValue(id, out var list))
                     {

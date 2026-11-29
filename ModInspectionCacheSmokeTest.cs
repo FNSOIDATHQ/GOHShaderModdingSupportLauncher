@@ -162,7 +162,46 @@ internal static class ModInspectionCacheSmokeTest
                 window.universalVars.modDic.TryGetValue("mod_456", out var moved) && moved.CanActivate));
         }
         finally { window.Close(); Dispatcher.UIThread.RunJobs(); }
-        AppDiagnostics.Log($"Incremental Mod inspection self-test passed: stable/bypass and disk parity, {(reliable ? "strong Windows" : "weak")} versions, targeted archive/metadata changes, unknown coverage, duplicates, corrupt/unwritable cache, invalidation, targeted launch, live changes/rename and lost-coverage recovery.");
+
+        // Live Steam Workshop manifest watcher updates without reclassifying unchanged Workshop Mods.
+        string steamApps = Directory.CreateDirectory(Path.Combine(root, "steam-watch", "steamapps")).FullName;
+        string steamWorkshopRoot = Directory.CreateDirectory(Path.Combine(steamApps, "workshop")).FullName;
+        string steamContent = Directory.CreateDirectory(Path.Combine(steamWorkshopRoot, "content", "400750")).FullName;
+        string steamLocal = Directory.CreateDirectory(Path.Combine(steamApps, "common", "game", "mods")).FullName;
+        File.WriteAllText(Path.Combine(steamApps, "appmanifest_400750.acf"), "\"AppState\" { \"appid\" \"400750\" }\n");
+        string manifestPath = Path.Combine(steamWorkshopRoot, "appworkshop_400750.acf");
+        MakeMod(steamContent, "101");
+        MakeMod(steamContent, "102");
+        File.WriteAllText(manifestPath,
+            "\"AppWorkshop\"\n{\n\t\"appid\"\t\"400750\"\n\t\"WorkshopItemsInstalled\"\n\t{\n\t\t\"101\"\n\t\t{\n\t\t\t\"size\"\t\"10\"\n\t\t}\n\t}\n}\n");
+        string steamOptions = Path.Combine(root, "steam-options.set");
+        File.WriteAllText(steamOptions, "{options\n{mods\n}\n}\n");
+        var steamWindow = new TestWindow(Path.Combine(root, "steam-settings.conf")) { SuppressSubscriptionActivation = true };
+        steamWindow.universalVars.localDir = new DirectoryInfo(steamLocal);
+        steamWindow.universalVars.workshopDir = new DirectoryInfo(steamContent);
+        steamWindow.universalVars.optionLoc = steamOptions;
+        try
+        {
+            steamWindow.Content = new ModManager(steamWindow);
+            steamWindow.Show();
+            ModActivationSmokeTest.Pump(steamWindow.PendingModRefresh);
+            Require(steamWindow.universalVars.modDic.ContainsKey("mod_101") && !steamWindow.universalVars.modDic.ContainsKey("mod_102"),
+                "initial Steam manifest scan includes only installed items");
+            var firstItem = steamWindow.universalVars.modDic["mod_101"];
+            var firstInspection = firstItem.Inspection;
+            File.WriteAllText(manifestPath,
+                "\"AppWorkshop\"\n{\n\t\"appid\"\t\"400750\"\n\t\"WorkshopItemsInstalled\"\n\t{\n\t\t\"101\"\n\t\t{\n\t\t\t\"size\"\t\"10\"\n\t\t}\n\t\t\"102\"\n\t\t{\n\t\t\t\"size\"\t\"10\"\n\t\t}\n\t}\n}\n");
+            ModActivationSmokeTest.Pump(WaitForAsync(() =>
+                steamWindow.universalVars.modDic.TryGetValue("mod_102", out var added) && added.CanActivate));
+            Require(ReferenceEquals(steamWindow.universalVars.modDic["mod_101"], firstItem) &&
+                ReferenceEquals(firstItem.Inspection, firstInspection),
+                "manifest update adds new Workshop Mod without reclassifying unchanged items");
+            File.Delete(manifestPath);
+            ModActivationSmokeTest.Pump(WaitForAsync(() => steamWindow.universalVars.modDic.Count == 0));
+        }
+        finally { steamWindow.Close(); Dispatcher.UIThread.RunJobs(); }
+
+        AppDiagnostics.Log($"Incremental Mod inspection self-test passed: stable/bypass and disk parity, {(reliable ? "strong Windows" : "weak")} versions, targeted archive/metadata changes, unknown coverage, duplicates, corrupt/unwritable cache, invalidation, targeted launch, live changes/rename, Steam manifest updates and lost-coverage recovery.");
     }
 
     private static async Task WaitForAsync(Func<bool> condition)

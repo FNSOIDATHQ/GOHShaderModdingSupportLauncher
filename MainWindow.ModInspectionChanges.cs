@@ -29,6 +29,7 @@ public partial class MainWindow
         HasModDirectoryCoverage = true;
         foreach (string root in new[] { workshop, local }.OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase))
         {
+            bool isWorkshop = workshop is not null && root.Equals(workshop, StringComparison.OrdinalIgnoreCase);
             try
             {
                 var directory = new DirectoryInfo(root);
@@ -51,25 +52,25 @@ public partial class MainWindow
                     NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite |
                         NotifyFilters.Size | NotifyFilters.Attributes };
                 modDirectoryWatchers.Add(contents);
-                contents.Created += (_, e) => ModPathChanged(root, e.FullPath, epoch, nameChanged: true);
-                contents.Deleted += (_, e) => ModPathChanged(root, e.FullPath, epoch, nameChanged: true);
+                contents.Created += (_, e) => ModPathChanged(root, e.FullPath, epoch, nameChanged: true, isWorkshop);
+                contents.Deleted += (_, e) => ModPathChanged(root, e.FullPath, epoch, nameChanged: true, isWorkshop);
                 contents.Changed += (_, e) =>
                 {
                     // Enumerating a directory can produce a metadata notification on Windows.
                     // Its own timestamp does not affect classification; child names and writes have their own events.
-                    if (!IsPlainDirectory(e.FullPath)) ModPathChanged(root, e.FullPath, epoch, nameChanged: false);
+                    if (!IsPlainDirectory(e.FullPath)) ModPathChanged(root, e.FullPath, epoch, nameChanged: false, isWorkshop);
                 };
                 contents.Renamed += (_, e) =>
                 {
-                    ModPathChanged(root, e.OldFullPath, epoch, nameChanged: true);
-                    ModPathChanged(root, e.FullPath, epoch, nameChanged: true);
+                    ModPathChanged(root, e.OldFullPath, epoch, nameChanged: true, isWorkshop);
+                    ModPathChanged(root, e.FullPath, epoch, nameChanged: true, isWorkshop);
                 };
                 contents.Error += (_, e) => LoseModDirectoryCoverage(root, epoch, replaceWatcher: e.GetException() is not InternalBufferOverflowException);
                 contents.EnableRaisingEvents = true;
 
                 var security = new FileSystemWatcher(root) { IncludeSubdirectories = true, NotifyFilter = NotifyFilters.Security };
                 modDirectoryWatchers.Add(security);
-                security.Changed += (_, e) => ModPathChanged(root, e.FullPath, epoch, nameChanged: false);
+                security.Changed += (_, e) => ModPathChanged(root, e.FullPath, epoch, nameChanged: false, isWorkshop);
                 security.Error += (_, e) => LoseModDirectoryCoverage(root, epoch, replaceWatcher: e.GetException() is not InternalBufferOverflowException);
                 security.EnableRaisingEvents = true;
             }
@@ -77,6 +78,33 @@ public partial class MainWindow
             {
                 HasModDirectoryCoverage = false;
                 AppDiagnostics.Log("Unable to monitor a Mod directory.", ex);
+            }
+        }
+        if (workshop is not null &&
+            SteamWorkshopCatalog.TryGetSteamManifestPaths(workshop, out _, out _, out string workshopManifestPath))
+        {
+            try
+            {
+                var manifestDir = new DirectoryInfo(Path.GetDirectoryName(workshopManifestPath)!);
+                if (ModInspectionService.CanReadDirectory(manifestDir))
+                {
+                    var manifestWatcher = new FileSystemWatcher(manifestDir.FullName, Path.GetFileName(workshopManifestPath))
+                    {
+                        NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size | NotifyFilters.CreationTime
+                    };
+                    modDirectoryWatchers.Add(manifestWatcher);
+                    manifestWatcher.Created += (_, _) => WorkshopManifestChanged(epoch);
+                    manifestWatcher.Deleted += (_, _) => WorkshopManifestChanged(epoch);
+                    manifestWatcher.Changed += (_, _) => WorkshopManifestChanged(epoch);
+                    manifestWatcher.Renamed += (_, _) => WorkshopManifestChanged(epoch);
+                    manifestWatcher.Error += (_, _) => LoseModDirectoryCoverage(workshop, epoch, replaceWatcher: true);
+                    manifestWatcher.EnableRaisingEvents = true;
+                }
+            }
+            catch (Exception ex) when (FileManager.IsFileError(ex) || ex is Win32Exception)
+            {
+                HasModDirectoryCoverage = false;
+                AppDiagnostics.Log("Unable to monitor Steam workshop manifest.", ex);
             }
         }
         if (!HasModDirectoryCoverage)
@@ -107,7 +135,7 @@ public partial class MainWindow
         catch (Exception ex) when (FileManager.IsFileError(ex)) { return false; }
     }
 
-    private void ModPathChanged(string root, string path, long epoch, bool nameChanged)
+    private void ModPathChanged(string root, string path, long epoch, bool nameChanged, bool isWorkshop)
     {
         var segments = Path.GetRelativePath(root, path).Split(Path.DirectorySeparatorChar);
         if (segments[0] is "." or ".." || segments[0].Equals(".gohsms", StringComparison.OrdinalIgnoreCase) ||
@@ -116,9 +144,19 @@ public partial class MainWindow
         lock (modChangesGate)
         {
             if (epoch != modWatcherEpoch) return;
-            if (nameChanged && segments.Length == 1) Interlocked.Increment(ref modDirectoryRevision);
+            if (nameChanged && (segments.Length == 1 || isWorkshop)) Interlocked.Increment(ref modDirectoryRevision);
             modInspector.Invalidate(directory, path, nameChanged || ModInspectionService.IsArchive(path));
             changedModPaths.Add(directory);
+            PostModChanges(epoch);
+        }
+    }
+
+    private void WorkshopManifestChanged(long epoch)
+    {
+        lock (modChangesGate)
+        {
+            if (epoch != modWatcherEpoch) return;
+            Interlocked.Increment(ref modDirectoryRevision);
             PostModChanges(epoch);
         }
     }

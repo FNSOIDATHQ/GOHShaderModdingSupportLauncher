@@ -309,17 +309,59 @@ internal static class ModInspectionSmokeTest
         Write(workshopMod, "mod.info", "{mod {name \"Workshop\"}}");
         Write(workshopMod, "resource/test.set");
         Write(duplicate, "resource/test.set");
+        Directory.CreateDirectory(Path.Combine(workshop, "999", "resource", "entity"));
+        string nonDuplicateLocal = Make("mod_999");
+        Write(nonDuplicateLocal, "resource/test.set");
         Make(".gohsms");
         var scan = inspector.Scan(workshop, local);
         Require(scan.Mods.Count(item => item.LoadId == "mod_123") == 2 && scan.Mods.Where(item => item.LoadId == "mod_123").All(item =>
             item.HasRegularFeature && !item.CanActivate && item.Issues.Any(issue => issue.Reason == ModInspectionReason.DuplicateLoadId)),
             "duplicate IDs independently block activation while retaining ordinary labels");
+        Require(scan.Mods.All(item => Path.GetFileName(item.DirectoryPath) != "999") &&
+            scan.Mods.Single(item => item.LoadId == "mod_999") is { Source: ModSourceKind.Local, CanActivate: true },
+            "empty Workshop residual skeletons are excluded and cannot trigger DuplicateLoadId against local Mods");
         Require(scan.Mods.All(item => Path.GetFileName(item.DirectoryPath) != ".gohsms"), "launcher internals excluded");
+
+        // Standard Steam library manifest filtering + fallback.
+        string steamLibrary = Directory.CreateDirectory(Path.Combine(root, "steam-workshop-catalog")).FullName;
+        string steamApps = Directory.CreateDirectory(Path.Combine(steamLibrary, "steamapps")).FullName;
+        string steamWorkshopRoot = Directory.CreateDirectory(Path.Combine(steamApps, "workshop")).FullName;
+        string steamContent = Directory.CreateDirectory(Path.Combine(steamWorkshopRoot, "content", "400750")).FullName;
+        string steamLocal = Directory.CreateDirectory(Path.Combine(steamApps, "common", "game", "mods")).FullName;
+        string appManifest = Path.Combine(steamApps, "appmanifest_400750.acf");
+        string workshopManifest = Path.Combine(steamWorkshopRoot, "appworkshop_400750.acf");
+        File.WriteAllText(appManifest, "\"AppState\" { \"appid\" \"400750\" }\n");
+        string installedMod = Directory.CreateDirectory(Path.Combine(steamContent, "101")).FullName;
+        Write(installedMod, "mod.info", "{mod {name \"Installed\"}}");
+        Write(installedMod, "resource/test.set");
+        Directory.CreateDirectory(Path.Combine(steamContent, "102", "resource", "entity"));
+        string orphanedMod = Directory.CreateDirectory(Path.Combine(steamContent, "103")).FullName;
+        Write(orphanedMod, "mod.info", "{mod {name \"Orphaned\"}}");
+        Write(orphanedMod, "resource/test.set");
+        string localMatch = Directory.CreateDirectory(Path.Combine(steamLocal, "mod_103")).FullName;
+        Write(localMatch, "mod.info", "{mod {name \"Local 103\"}}");
+        Write(localMatch, "resource/test.set");
+        var noneScan = inspector.Scan(steamContent, steamLocal);
+        Require(noneScan.Mods.All(item => item.Source == ModSourceKind.Local) &&
+            noneScan.Mods.Single().CanActivate,
+            "missing appworkshop manifest in a Steam library reports zero Workshop Mods");
+        File.WriteAllText(workshopManifest,
+            "\"AppWorkshop\"\n{\n\t\"appid\"\t\"400750\"\n\t\"WorkshopItemsInstalled\"\n\t{\n\t\t\"101\"\n\t\t{\n\t\t\t\"size\"\t\"123\"\n\t\t}\n\t\t\"102\"\n\t\t{\n\t\t\t\"size\"\t\"0\"\n\t\t}\n\t}\n}\n");
+        var manifestScan = inspector.Scan(steamContent, steamLocal);
+        Require(manifestScan.Mods.Count(item => item.Source == ModSourceKind.Workshop) == 1 &&
+            manifestScan.Mods.Single(item => item.Source == ModSourceKind.Workshop) is { LoadId: "mod_101", CanActivate: true } &&
+            manifestScan.Mods.Single(item => item.Source == ModSourceKind.Local) is { LoadId: "mod_103", CanActivate: true },
+            "appworkshop manifest includes only installed non-empty Workshop items and excludes orphaned folders");
+        File.WriteAllText(workshopManifest, "\"AppWorkshop\"\n{\n\t\"appid\"\t\"400750\"\n\t\"WorkshopItemsInstalled\"\n\t{");
+        var fallbackScan = inspector.Scan(steamContent, null);
+        Require(fallbackScan.Mods.Select(item => item.LoadId).OrderBy(id => id, StringComparer.Ordinal).SequenceEqual(["mod_101", "mod_103"]),
+            "unreadable or truncated appworkshop manifest falls back to non-empty directories without exposing empty skeletons");
+
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
         bool canceled = false;
         try { inspector.Scan(workshop, local, cancellation.Token); } catch (OperationCanceledException) { canceled = true; }
         Require(canceled, "cancellation propagated without a partial snapshot");
-        AppDiagnostics.Log($"Mod inspection self-test passed: {checks} checks; ordinary/mixed/localization/PAK content, independent states, metadata, IDs, refresh and cancellation.");
+        AppDiagnostics.Log($"Mod inspection self-test passed: {checks} checks; ordinary/mixed/localization/PAK content, independent states, metadata, IDs, Workshop manifest/empty filtering, refresh and cancellation.");
     }
 }
