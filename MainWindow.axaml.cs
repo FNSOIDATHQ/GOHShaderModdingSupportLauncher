@@ -444,11 +444,7 @@ namespace GOHShaderModdingSupportLauncher
 
         private void GetProfileLoc()
         {
-            var candidates = new[]
-            {
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "digitalmindsoft", "gates of hell"),
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "my games", "gates of hell")
-            };
+            var candidates = GameProfileResolver.GetOrderedCandidateRoots();
 
             string preferred = selectedProfileOptions;
             foreach (string candidate in candidates)

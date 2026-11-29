@@ -1278,4 +1278,60 @@
   <data name="WP_ConfirmNoItem" xml:space="preserve"><value>你已核对作品列表，并确认 Steam 未创建“{0}”吗？确认后将清除本次待核对状态。</value></data>
   <data name="WP_DiscardTemplate" xml:space="preserve"><value>放弃这份草稿尚未保存的更改？</value></data>
   <data name="WP_PublicationChanged" xml:space="preserve"><value>发布记录已在另一个窗口更改。请刷新并核对工坊作品后继续。</value></data>
+  <data name="U_MultiplayerSyncDiagnostics" xml:space="preserve"><value>联机同步诊断</value></data>
+  <data name="MSD_Title" xml:space="preserve"><value>联机同步诊断</value></data>
+  <data name="MSD_TabLocal" xml:space="preserve"><value>本机诊断报告</value></data>
+  <data name="MSD_TabCompare" xml:space="preserve"><value>对比队友报告</value></data>
+  <data name="MSD_CompareHint" xml:space="preserve"><value>粘贴队友从「联机同步诊断」复制的完整报告文本，再点击「开始比对」。</value></data>
+  <data name="MSD_CompareWatermark" xml:space="preserve"><value>粘贴以 # GOH-MP-SYNC-REPORT v1 开头的队友报告…</value></data>
+  <data name="MSD_PasteAndCompare" xml:space="preserve"><value>粘贴并比对</value></data>
+  <data name="MSD_RunCompare" xml:space="preserve"><value>开始比对</value></data>
+  <data name="MSD_ClearCompare" xml:space="preserve"><value>清空</value></data>
+  <data name="MSD_CopyReport" xml:space="preserve"><value>复制报告</value></data>
+  <data name="MSD_SaveReport" xml:space="preserve"><value>保存报告…</value></data>
+  <data name="MSD_CompareTeammate" xml:space="preserve"><value>对比队友报告</value></data>
+  <data name="MSD_Rescan" xml:space="preserve"><value>重新扫描</value></data>
+  <data name="MSD_Close" xml:space="preserve"><value>关闭</value></data>
+  <data name="MSD_Scanning" xml:space="preserve"><value>正在扫描配置目录、已启用 Mod 与 game.log…</value></data>
+  <data name="MSD_ScanCompleted" xml:space="preserve"><value>诊断扫描完成。</value></data>
+  <data name="MSD_ScanFailed" xml:space="preserve"><value>诊断扫描失败：{0}</value></data>
+  <data name="MSD_ClipboardUnavailable" xml:space="preserve"><value>当前环境无法访问剪贴板。</value></data>
+  <data name="MSD_ClipboardEmpty" xml:space="preserve"><value>剪贴板中没有文本内容。</value></data>
+  <data name="MSD_Copied" xml:space="preserve"><value>已将诊断报告复制到剪贴板。</value></data>
+  <data name="MSD_CopyFailed" xml:space="preserve"><value>复制报告失败：{0}</value></data>
+  <data name="MSD_Saved" xml:space="preserve"><value>已保存报告至 {0}。</value></data>
+  <data name="MSD_SaveFailed" xml:space="preserve"><value>保存报告失败：{0}</value></data>
+  <data name="MSD_PasteFailed" xml:space="preserve"><value>读取剪贴板失败：{0}</value></data>
+  <data name="MSD_SummaryProfileAligned" xml:space="preserve"><value>Profile 已对齐（默认 Documents）：{0}</value></data>
+  <data name="MSD_SummaryProfileAlignedLocal" xml:space="preserve"><value>Profile 已对齐（OneDrive 下默认 LocalAppData，并附加 -useLocalDataFolder）：{0}</value></data>
+  <data name="MSD_SummaryProfileAlignedFlag" xml:space="preserve"><value>Profile 已对齐（LocalAppData，启动时将附加 -useLocalDataFolder）：{0}</value></data>
+  <data name="MSD_SummaryProfileOneDriveMismatch" xml:space="preserve"><value>Profile 错位：当前选了 {0}，但因 OneDrive 路径游戏本体会强制读取 {1}。</value></data>
+  <data name="MSD_SummaryProfileCustomMismatch" xml:space="preserve"><value>Profile 错位：自定义目录 {0} 不会被 call_to_arms.exe 采用（游戏实际将使用 {1}）。</value></data>
+  <data name="MSD_SummaryProfileUnselected" xml:space="preserve"><value>未选择游戏配置（Profile）目录。</value></data>
+  <data name="MSD_SummaryNonNtfs" xml:space="preserve"><value>检测到非 NTFS 盘符（游戏：{0}，本地 Mod：{1}，工坊：{2}），VFS 散文件与 .pak 挂载顺序在双机间可能相反。</value></data>
+  <data name="MSD_SummaryDriveFsOk" xml:space="preserve"><value>盘符文件系统：{0}。</value></data>
+  <data name="MSD_SummaryDuplicateMods" xml:space="preserve"><value>本地与创意工坊存在 {0} 个重复 Mod ID（其中 {1} 个已启用）；游戏会静默优先加载本地副本。</value></data>
+  <data name="MSD_SummaryCollisionsFound" xml:space="preserve"><value>已启用 Mod 内发现 {0} 处联机同步路径碰撞（其中 {1} 处在 NTFS 下会由 .pak 覆盖散文件）。</value></data>
+  <data name="MSD_SummaryCollisionsNone" xml:space="preserve"><value>已扫描 {0} 个已启用 Mod，未发现联机同步路径的散文件/.pak 碰撞。</value></data>
+  <data name="MSD_SummaryLogCrc" xml:space="preserve"><value>最近一次 game.log 校验值：RootCRC={0}，MapsCRC={1}（已应用 {2} 个 Mod）。</value></data>
+  <data name="MSD_SummaryLogMissing" xml:space="preserve"><value>未找到 {0}，请先运行一次游戏以生成联机 CRC 日志。</value></data>
+  <data name="MSD_SummaryLogNoCrc" xml:space="preserve"><value>已读取 game.log，但未找到 multiplayer_resources 的 root_crc/maps_crc 记录。</value></data>
+  <data name="MSD_SummaryNewerOtherLog" xml:space="preserve"><value>另一个 Profile 目录存在更新的 game.log：{0}</value></data>
+  <data name="MSD_CompareInvalid" xml:space="preserve"><value>粘贴的内容不是有效的联机同步诊断报告（缺少 # GOH-MP-SYNC-REPORT 报告头）。</value></data>
+  <data name="MSD_ComparePair" xml:space="preserve"><value>本机={0}，队友={1}</value></data>
+  <data name="MSD_MissingValue" xml:space="preserve"><value>（无）</value></data>
+  <data name="MSD_CompareGameVersion" xml:space="preserve"><value>游戏版本</value></data>
+  <data name="MSD_CompareAppliedMods" xml:space="preserve"><value>实际加载 Mod（game.log）</value></data>
+  <data name="MSD_CompareActiveMods" xml:space="preserve"><value>已启用 Mod（options.set）</value></data>
+  <data name="MSD_CompareModSources" xml:space="preserve"><value>已启用 Mod 来源差异（本地 vs 工坊）</value></data>
+  <data name="MSD_ComparePaks" xml:space="preserve"><value>已启用 Mod 的 .pak 文件</value></data>
+  <data name="MSD_CompareDriveFs" xml:space="preserve"><value>盘符文件系统</value></data>
+  <data name="MSD_CompareCollisions" xml:space="preserve"><value>.pak 覆盖散文件碰撞数</value></data>
+  <data name="MSD_CompareModCountMatch" xml:space="preserve"><value>完全一致（共 {0} 个 Mod，顺序一致）</value></data>
+  <data name="MSD_ComparePakCountMatch" xml:space="preserve"><value>完全一致（共 {0} 个 .pak，字节大小与条目数一致）</value></data>
+  <data name="MSD_CompareOnlyLocal" xml:space="preserve"><value>仅本机有：{0}</value></data>
+  <data name="MSD_CompareOnlyPeer" xml:space="preserve"><value>仅队友有：{0}</value></data>
+  <data name="MSD_CompareOrderDiff" xml:space="preserve"><value>条目集合相同（{0} 项），但加载顺序不同</value></data>
+  <data name="MSD_CompareAllMatched" xml:space="preserve"><value>未发现核心差异（警告 {0} 项）。</value></data>
+  <data name="MSD_CompareFoundDiffs" xml:space="preserve"><value>发现 {0} 项核心差异，{1} 项警告。</value></data>
 </root>

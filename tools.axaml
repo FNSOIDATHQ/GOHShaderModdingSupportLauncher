@@ -44,6 +44,8 @@
                   Content="{Binding U_OpenCacheFolder, Source={x:Static local:LocalizedStrings.Instance}}" />
           <Button x:Name="openWorkshopModFolder" Click="openWorkshopModFolder_Click"
                   Content="{Binding U_OpenWorkshopModFolder, Source={x:Static local:LocalizedStrings.Instance}}" />
+          <Button x:Name="multiplayerSyncDiagnostics" Click="multiplayerSyncDiagnostics_Click" Margin="0,8,0,0"
+                  Content="{Binding U_MultiplayerSyncDiagnostics, Source={x:Static local:LocalizedStrings.Instance}}" />
           <Button x:Name="clearShaderCache" Click="clearShaderCache_Click" Margin="0,8,0,0"
                   Content="{Binding U_ClearAllCache, Source={x:Static local:LocalizedStrings.Instance}}" />
           <Button x:Name="restore" Click="restore_Click"

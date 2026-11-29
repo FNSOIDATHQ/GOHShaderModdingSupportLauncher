@@ -351,8 +351,7 @@ namespace GOHShaderModdingSupportLauncher
                     MessageBox.Show($"{i18n.L_ShaderSettingsWarning}\n\n{main.universalVars.optionLoc}\n\n{settingsError.Message}",
                         i18n.Universal_Warning, MessageBoxButton.OK, MessageBoxImage.Warning,
                         attachToMainWindow: false);
-                string args = vars.lm == MainWindow.LauncherVars.LaunchMethod.DX101 ? "-dx 10.1" : "";
-                if (vars.showAddModInfo) args += " -showmodinfo";
+                string args = GameProfileResolver.BuildLaunchArguments(vars.lm, vars.showAddModInfo, main.universalVars.profileLoc);
                 if (vars.AdminUsed && !vars.runAsAdmin)
                 {
                     MessageBox.Show(i18n.L_AdminDisabledNotice, i18n.Universal_Warning,
@@ -430,7 +429,7 @@ namespace GOHShaderModdingSupportLauncher
                 {
                     FileName = main.universalVars.gameDir!.GetFiles("call_to_arms.exe")[0].FullName,
                     WorkingDirectory = main.universalVars.gameDir.FullName,
-                    Arguments = "-no_mods",
+                    Arguments = GameProfileResolver.BuildSafeLaunchArguments(main.universalVars.profileLoc),
                     UseShellExecute = true
                 }) ?? throw new InvalidOperationException("Game process did not start.");
                 main.Hide();

@@ -16,6 +16,7 @@ namespace GOHShaderModdingSupportLauncher
 
         private MainWindow.ToolsVars vars;
         private bool clearingModCache;
+        private MultiplayerSyncDiagnosticsDialog? syncDiagnosticsDialog;
         public Tools(MainWindow owner)
         {
             main = owner;
@@ -173,6 +174,23 @@ namespace GOHShaderModdingSupportLauncher
                 MessageBox.Show(i18n.U_WorkshopNotExist, i18n.Universal_Warning, MessageBoxButton.OK, MessageBoxImage.Warning);
             }
             
+        }
+
+        private void multiplayerSyncDiagnostics_Click(object? sender, RoutedEventArgs e)
+        {
+            if (syncDiagnosticsDialog is not null)
+            {
+                syncDiagnosticsDialog.Activate();
+                return;
+            }
+            var dialog = new MultiplayerSyncDiagnosticsDialog(main);
+            syncDiagnosticsDialog = dialog;
+            dialog.Closed += (_, _) =>
+            {
+                if (ReferenceEquals(syncDiagnosticsDialog, dialog))
+                    syncDiagnosticsDialog = null;
+            };
+            dialog.Show(main);
         }
     }
 }

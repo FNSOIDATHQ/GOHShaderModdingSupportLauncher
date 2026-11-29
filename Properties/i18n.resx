@@ -1278,4 +1278,60 @@ Manual changes outside mods cannot be undone here.</value></data>
   <data name="WP_ConfirmNoItem" xml:space="preserve"><value>Have you checked your published items and confirmed that Steam did not create “{0}”? This clears its pending creation record.</value></data>
   <data name="WP_DiscardTemplate" xml:space="preserve"><value>Discard unsaved edits to this draft?</value></data>
   <data name="WP_PublicationChanged" xml:space="preserve"><value>The publication record changed in another window. Refresh and check the Workshop item before continuing.</value></data>
+  <data name="U_MultiplayerSyncDiagnostics" xml:space="preserve"><value>Multiplayer Sync Diagnostics</value></data>
+  <data name="MSD_Title" xml:space="preserve"><value>Multiplayer Sync Diagnostics</value></data>
+  <data name="MSD_TabLocal" xml:space="preserve"><value>Local Report</value></data>
+  <data name="MSD_TabCompare" xml:space="preserve"><value>Compare Teammate Report</value></data>
+  <data name="MSD_CompareHint" xml:space="preserve"><value>Paste the full report copied from a teammate's Multiplayer Sync Diagnostics, then click Compare.</value></data>
+  <data name="MSD_CompareWatermark" xml:space="preserve"><value>Paste teammate report starting with # GOH-MP-SYNC-REPORT v1 ...</value></data>
+  <data name="MSD_PasteAndCompare" xml:space="preserve"><value>Paste &amp; Compare</value></data>
+  <data name="MSD_RunCompare" xml:space="preserve"><value>Compare</value></data>
+  <data name="MSD_ClearCompare" xml:space="preserve"><value>Clear</value></data>
+  <data name="MSD_CopyReport" xml:space="preserve"><value>Copy Report</value></data>
+  <data name="MSD_SaveReport" xml:space="preserve"><value>Save Report...</value></data>
+  <data name="MSD_CompareTeammate" xml:space="preserve"><value>Compare Teammate Report</value></data>
+  <data name="MSD_Rescan" xml:space="preserve"><value>Rescan</value></data>
+  <data name="MSD_Close" xml:space="preserve"><value>Close</value></data>
+  <data name="MSD_Scanning" xml:space="preserve"><value>Scanning profile, active mods, and game.log...</value></data>
+  <data name="MSD_ScanCompleted" xml:space="preserve"><value>Diagnostic scan completed.</value></data>
+  <data name="MSD_ScanFailed" xml:space="preserve"><value>Diagnostic scan failed: {0}</value></data>
+  <data name="MSD_ClipboardUnavailable" xml:space="preserve"><value>Clipboard is unavailable in this environment.</value></data>
+  <data name="MSD_ClipboardEmpty" xml:space="preserve"><value>Clipboard does not contain text.</value></data>
+  <data name="MSD_Copied" xml:space="preserve"><value>Report copied to clipboard.</value></data>
+  <data name="MSD_CopyFailed" xml:space="preserve"><value>Failed to copy report: {0}</value></data>
+  <data name="MSD_Saved" xml:space="preserve"><value>Saved report to {0}.</value></data>
+  <data name="MSD_SaveFailed" xml:space="preserve"><value>Failed to save report: {0}</value></data>
+  <data name="MSD_PasteFailed" xml:space="preserve"><value>Failed to paste from clipboard: {0}</value></data>
+  <data name="MSD_SummaryProfileAligned" xml:space="preserve"><value>Profile aligned (Documents default): {0}</value></data>
+  <data name="MSD_SummaryProfileAlignedLocal" xml:space="preserve"><value>Profile aligned (LocalAppData default under OneDrive, passing -useLocalDataFolder): {0}</value></data>
+  <data name="MSD_SummaryProfileAlignedFlag" xml:space="preserve"><value>Profile aligned (LocalAppData; launcher will pass -useLocalDataFolder): {0}</value></data>
+  <data name="MSD_SummaryProfileOneDriveMismatch" xml:space="preserve"><value>Profile mismatch: selected {0}, but OneDrive causes the game to force {1}.</value></data>
+  <data name="MSD_SummaryProfileCustomMismatch" xml:space="preserve"><value>Profile mismatch: custom folder {0} is not used by call_to_arms.exe (game will use {1}).</value></data>
+  <data name="MSD_SummaryProfileUnselected" xml:space="preserve"><value>No game profile directory is selected.</value></data>
+  <data name="MSD_SummaryNonNtfs" xml:space="preserve"><value>Non-NTFS drive detected (Game: {0}, Local Mods: {1}, Workshop: {2}). VFS loose-vs-.pak order can differ across PCs.</value></data>
+  <data name="MSD_SummaryDriveFsOk" xml:space="preserve"><value>Drive file system: {0}.</value></data>
+  <data name="MSD_SummaryDuplicateMods" xml:space="preserve"><value>Found {0} duplicate Mod ID(s) across Local and Workshop ({1} active). Local mods override Workshop copies.</value></data>
+  <data name="MSD_SummaryCollisionsFound" xml:space="preserve"><value>Found {0} sync-relevant VFS collision(s) inside enabled mods ({1} where .pak overrides loose files on NTFS).</value></data>
+  <data name="MSD_SummaryCollisionsNone" xml:space="preserve"><value>No loose-vs-.pak sync collisions found across {0} enabled mod(s).</value></data>
+  <data name="MSD_SummaryLogCrc" xml:space="preserve"><value>Latest game.log CRC: RootCRC={0}, MapsCRC={1} ({2} applied mods).</value></data>
+  <data name="MSD_SummaryLogMissing" xml:space="preserve"><value>game.log not found at {0}. Launch the game once to generate CRC logs.</value></data>
+  <data name="MSD_SummaryLogNoCrc" xml:space="preserve"><value>game.log exists, but no multiplayer_resources root_crc/maps_crc entry was found.</value></data>
+  <data name="MSD_SummaryNewerOtherLog" xml:space="preserve"><value>A newer game.log exists in another profile directory: {0}</value></data>
+  <data name="MSD_CompareInvalid" xml:space="preserve"><value>The pasted text is not a valid GOH multiplayer sync report (missing # GOH-MP-SYNC-REPORT header).</value></data>
+  <data name="MSD_ComparePair" xml:space="preserve"><value>Local={0} vs Teammate={1}</value></data>
+  <data name="MSD_MissingValue" xml:space="preserve"><value>(missing)</value></data>
+  <data name="MSD_CompareGameVersion" xml:space="preserve"><value>Game Version</value></data>
+  <data name="MSD_CompareAppliedMods" xml:space="preserve"><value>Applied Mods (game.log)</value></data>
+  <data name="MSD_CompareActiveMods" xml:space="preserve"><value>Active Mods (options.set)</value></data>
+  <data name="MSD_CompareModSources" xml:space="preserve"><value>Active Mod Source Differences</value></data>
+  <data name="MSD_ComparePaks" xml:space="preserve"><value>Active Mod .pak Files</value></data>
+  <data name="MSD_CompareDriveFs" xml:space="preserve"><value>Drive File System</value></data>
+  <data name="MSD_CompareCollisions" xml:space="preserve"><value>.pak Overrides Loose Count</value></data>
+  <data name="MSD_CompareModCountMatch" xml:space="preserve"><value>Matched ({0} mods in identical order)</value></data>
+  <data name="MSD_ComparePakCountMatch" xml:space="preserve"><value>Matched ({0} .pak files with identical sizes &amp; entry counts)</value></data>
+  <data name="MSD_CompareOnlyLocal" xml:space="preserve"><value>Only local: {0}</value></data>
+  <data name="MSD_CompareOnlyPeer" xml:space="preserve"><value>Only teammate: {0}</value></data>
+  <data name="MSD_CompareOrderDiff" xml:space="preserve"><value>Same {0} item(s) but in a different order</value></data>
+  <data name="MSD_CompareAllMatched" xml:space="preserve"><value>No core differences detected ({0} warning(s)).</value></data>
+  <data name="MSD_CompareFoundDiffs" xml:space="preserve"><value>Found {0} difference(s) and {1} warning(s).</value></data>
 </root>

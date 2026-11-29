@@ -42,6 +42,7 @@ internal static class UiSmokeTest
             ModInspectionSmokeTest.Run(fixture);
             ModInspectionCacheSmokeTest.Run(fixture);
             ModInspectionUiSmokeTest.Run(fixture);
+            MultiplayerSyncDiagnosticsSmokeTest.Run(fixture);
             var mods = Directory.CreateDirectory(Path.Combine(fixture, "mods"));
             foreach (var name in new[] { "alpha", "beta", "zeta", "gamma" })
             {
@@ -277,7 +278,7 @@ internal static class UiSmokeTest
                     tabs.SelectedIndex = 1;
                     if (tabs.SelectedItem is not TabItem gameTab || gameTab.Header as string != "Game" ||
                         !Actions(gameTab).SequenceEqual(["openProfileFolder", "openLogFolder", "openCacheFolder",
-                            "openWorkshopModFolder", "clearShaderCache", "restore"]))
+                            "openWorkshopModFolder", "multiplayerSyncDiagnostics", "clearShaderCache", "restore"]))
                         throw new InvalidOperationException("Game utilities are missing or grouped incorrectly.");
                 }
             }
