@@ -29,6 +29,7 @@ public partial class MainWindow
                 accelerateUpdates: () => InterfacePreferences.AccelerateLauncherUpdates);
             var result = await launcherUpdates.CheckAsync(AppVersion.Current, force: manual, launcherUpdateLifetime.Token);
             if (!IsVisible || launcherUpdateLifetime.IsCancellationRequested) return;
+            UpdateTitleBarUpdateBadge(result.Release.State == LauncherUpdateState.Available ? result.Release.Tag : null);
             if (!manual && result.Release.State != LauncherUpdateState.Available)
             {
                 AppDiagnostics.Log($"Launcher update check: {result.Release.State}; {result.Release.Tag}.");

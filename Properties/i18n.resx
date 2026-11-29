@@ -1334,4 +1334,41 @@ Manual changes outside mods cannot be undone here.</value></data>
   <data name="MSD_CompareOrderDiff" xml:space="preserve"><value>Same {0} item(s) but in a different order</value></data>
   <data name="MSD_CompareAllMatched" xml:space="preserve"><value>No core differences detected ({0} warning(s)).</value></data>
   <data name="MSD_CompareFoundDiffs" xml:space="preserve"><value>Found {0} difference(s) and {1} warning(s).</value></data>
+  <data name="Nav_Language" xml:space="preserve"><value>Language / 语言</value></data>
+  <data name="Nav_DisabledPathHint" xml:space="preserve"><value>Configure game and profile paths first</value></data>
+  <data name="Nav_StatusMissing" xml:space="preserve"><value>Setup required</value></data>
+  <data name="Nav_StatusTooltipReady" xml:space="preserve"><value>Game: {0}&#10;Profile: {1}&#10;Click to change in Settings</value></data>
+  <data name="Nav_StatusTooltipMissing" xml:space="preserve"><value>Game or profile path is not configured.&#10;Click to complete setup.</value></data>
+  <data name="Nav_UpdateBadge" xml:space="preserve"><value>Update {0}</value></data>
+  <data name="Nav_UpdateBadgeTip" xml:space="preserve"><value>New launcher version {0} is available. Click to view.</value></data>
+  <data name="Setup_Title" xml:space="preserve"><value>Welcome — Quick Setup</value></data>
+  <data name="Setup_Subtitle" xml:space="preserve"><value>Confirm your game and profile folders once to unlock all launcher features.</value></data>
+  <data name="Setup_StepGame" xml:space="preserve"><value>Game Folder</value></data>
+  <data name="Setup_StepProfile" xml:space="preserve"><value>Profile Folder</value></data>
+  <data name="Setup_StepDone" xml:space="preserve"><value>Ready</value></data>
+  <data name="Setup_GameDesc" xml:space="preserve"><value>Select the binaries\x64 folder containing call_to_arms.exe.</value></data>
+  <data name="Setup_ProfileDesc" xml:space="preserve"><value>Select the Gates of Hell profile folder containing profiles\&lt;account&gt;\options.set.</value></data>
+  <data name="Setup_NotSet" xml:space="preserve"><value>Not detected yet</value></data>
+  <data name="Setup_Detected" xml:space="preserve"><value>Verified</value></data>
+  <data name="Setup_Redetect" xml:space="preserve"><value>Auto-Detect</value></data>
+  <data name="Setup_OpenSettings" xml:space="preserve"><value>Open Settings</value></data>
+  <data name="Setup_Continue" xml:space="preserve"><value>Open Launcher</value></data>
+  <data name="Setup_AutoDetectedToast" xml:space="preserve"><value>Game folder automatically detected.</value></data>
+  <data name="L_PageTitle" xml:space="preserve"><value>Launch Game</value></data>
+  <data name="L_SummaryTitle" xml:space="preserve"><value>Current Loadout</value></data>
+  <data name="L_SummaryMods" xml:space="preserve"><value>{0} active mod(s)</value></data>
+  <data name="L_SummaryNoMods" xml:space="preserve"><value>Vanilla (no mods active)</value></data>
+  <data name="L_SummaryShaderActive" xml:space="preserve"><value>Shader Mod</value></data>
+  <data name="L_SummaryProfile" xml:space="preserve"><value>Account: {0}</value></data>
+  <data name="L_OptionsTitle" xml:space="preserve"><value>Launch Options</value></data>
+  <data name="L_MethodFileReplaceDesc" xml:space="preserve"><value>Recommended for DirectX 11. Temporarily patches shader.pak so shader mods load cleanly.</value></data>
+  <data name="L_MethodDX101Desc" xml:space="preserve"><value>Launches with DirectX 10.1 renderer without replacing shader.pak.</value></data>
+  <data name="L_ModInfoDesc" xml:space="preserve"><value>Shows extra diagnostic details about loaded mods in-game.</value></data>
+  <data name="L_RunAsAdminDesc" xml:space="preserve"><value>Avoids permission issues when writing game or cache files.</value></data>
+  <data name="L_MoreActions" xml:space="preserve"><value>Repair &amp; Safe Launch</value></data>
+  <data name="L_AutoFixDesc" xml:space="preserve"><value>Clears shader cache and restores shader.pak, then launches normally.</value></data>
+  <data name="L_SafeDesc" xml:space="preserve"><value>Restores files and launches in safe mode for troubleshooting crashes.</value></data>
+  <data name="L_DismissBanner" xml:space="preserve"><value>Don't show again</value></data>
+  <data name="A_PageTitle" xml:space="preserve"><value>About</value></data>
+  <data name="A_CommunityTitle" xml:space="preserve"><value>Feedback &amp; Support</value></data>
 </root>

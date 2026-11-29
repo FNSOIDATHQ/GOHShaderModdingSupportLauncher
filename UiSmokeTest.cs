@@ -27,8 +27,10 @@ internal static class UiSmokeTest
         Directory.CreateDirectory(fixture);
         try
         {
-            if (Application.Current?.Styles.Count != 2)
-                throw new InvalidOperationException("Avalonia theme or DataGrid styles did not load.");
+            if (Application.Current?.Styles.Count != 3 ||
+                Application.Current.TryFindResource("AppChromeBrush", out _) != true)
+                throw new InvalidOperationException("Avalonia theme, DataGrid, or shared UI design styles did not load.");
+            CheckSharedUiComponents();
             CheckSubscriptionMedia();
             CheckLauncherDataReset(fixture);
             WorkshopPublishing.WorkshopPublishingSmokeTest.Run(fixture);
@@ -88,22 +90,24 @@ internal static class UiSmokeTest
             var layout = window.FindControl<Grid>("windowLayout")
                 ?? throw new InvalidOperationException("Main window layout is missing.");
             var titleBar = window.FindControl<Border>("titleBar")
-                ?? throw new InvalidOperationException("Custom title bar is missing.");
-            var minimizeButton = window.FindControl<Button>("minimizeButton")
-                ?? throw new InvalidOperationException("Minimize button is missing.");
-            var maximizeButton = window.FindControl<Button>("maximizeButton")
-                ?? throw new InvalidOperationException("Maximize button is missing.");
-            var closeButton = window.FindControl<Button>("closeButton")
-                ?? throw new InvalidOperationException("Close button is missing.");
-            var resizeGrips = window.FindControl<Grid>("resizeGrips")
-                ?? throw new InvalidOperationException("Resize grips are missing.");
+                ?? throw new InvalidOperationException("Extended title bar is missing.");
+            var titleBarContent = window.FindControl<Grid>("titleBarContent")
+                ?? throw new InvalidOperationException("Title bar content grid is missing.");
+            var languageButton = window.FindControl<Button>("languageButton")
+                ?? throw new InvalidOperationException("Title bar language button is missing.");
+            var toastHost = window.FindControl<UiToastHost>("toastHost")
+                ?? throw new InvalidOperationException("Window toast host is missing.");
             var splitView = window.FindControl<SplitView>("mainView")
                 ?? throw new InvalidOperationException("Navigation sidebar is missing.");
-            if (splitView.DisplayMode != SplitViewDisplayMode.CompactInline || splitView.OpenPaneLength != 240 || splitView.CompactPaneLength != 52 ||
-                window.ExtendClientAreaToDecorationsHint || !window.CanResize ||
-                window.WindowDecorations != WindowDecorations.None ||
-                resizeGrips.Children.Count != 8 || !resizeGrips.IsVisible ||
-                layout.RowDefinitions[0].Height.Value != 56 ||
+            if (splitView.DisplayMode != SplitViewDisplayMode.CompactInline || splitView.OpenPaneLength != 228 || splitView.CompactPaneLength != 52 ||
+                window.WindowDecorations != WindowDecorations.Full ||
+                !window.ExtendClientAreaToDecorationsHint ||
+                window.ExtendClientAreaTitleBarHeightHint != 42 ||
+                Avalonia.Controls.Chrome.WindowDecorationProperties.GetElementRole(titleBar) != Avalonia.Input.WindowDecorationsElementRole.TitleBar ||
+                !window.CanResize ||
+                window.FindControl<Grid>("resizeGrips") is not null ||
+                window.FindControl<Button>("environmentStatusButton") is not null ||
+                layout.RowDefinitions[0].Height.Value != 42 ||
                 layout.Background is not ImageBrush
                 {
                     Stretch: Stretch.UniformToFill,
@@ -113,18 +117,31 @@ internal static class UiSmokeTest
                 } ||
                 titleBar.Background is not SolidColorBrush titleBrush ||
                 splitView.PaneBackground is not SolidColorBrush paneBrush ||
-                titleBrush.Color != paneBrush.Color || titleBrush.Color.A == 255)
-                throw new InvalidOperationException("Window background, title bar, or sidebar layout is incorrect.");
-            maximizeButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            if (window.WindowState != WindowState.Maximized || resizeGrips.IsVisible ||
-                maximizeButton.Content as string != "\uE923" ||
-                minimizeButton.Parent is null || maximizeButton.Parent != minimizeButton.Parent ||
-                closeButton.Parent != minimizeButton.Parent)
-                throw new InvalidOperationException("Maximizing removed the custom title bar controls.");
-            maximizeButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            if (window.WindowState != WindowState.Normal || !resizeGrips.IsVisible ||
-                maximizeButton.Content as string != "\uE922")
+                titleBrush.Color != paneBrush.Color || titleBrush.Color.A == 255 ||
+                window.FindControl<Border>("backdropScrim") is null ||
+                !languageButton.IsVisible ||
+                titleBarContent.Margin.Right < 130)
+                throw new InvalidOperationException("Window background, native extended title bar, or sidebar layout is incorrect.");
+            window.WindowState = WindowState.Maximized;
+            if (window.WindowState != WindowState.Maximized || !titleBar.IsVisible ||
+                window.FindControl<Button>("navigationToggle")?.IsVisible != true)
+                throw new InvalidOperationException("Maximizing broke the native extended title bar controls.");
+            window.WindowState = WindowState.Normal;
+            if (window.WindowState != WindowState.Normal || !titleBar.IsVisible)
                 throw new InvalidOperationException("Restoring the window did not restore its title bar.");
+            window.ShowToast("Phase 1 toast check", UiSeverity.Success);
+            if (toastHost.ActiveCount != 1)
+                throw new InvalidOperationException("Toast host did not show a toast notification.");
+            toastHost.Clear();
+            window.UpdateTitleBarUpdateBadge("v9.99");
+            if (window.FindControl<Button>("updateBadgeButton")?.IsVisible != true)
+                throw new InvalidOperationException("Title bar update badge did not appear.");
+            window.UpdateTitleBarUpdateBadge(null);
+            if (window.FindControl<Button>("updateBadgeButton")?.IsVisible != false)
+                throw new InvalidOperationException("Title bar update badge did not clear.");
+            window.ShowPathSetupGuide();
+            if (window.FindControl<ContentControl>("pageHost")?.Content is not PathSetupGuide)
+                throw new InvalidOperationException("Guided two-step path setup view failed to open.");
             var material = "{material simple\r\n}\r\n";
             if (!Converter.EnableEnvInMTLFile(ref material) ||
                 !material.Contains("{material bump", StringComparison.Ordinal) ||
@@ -341,22 +358,29 @@ internal static class UiSmokeTest
                     throw new InvalidOperationException("Embedded Chinese strings did not load.");
             }
             finally { i18n.Culture = previous; }
-            var languageSelector = window.FindControl<ComboBox>("languageSelector")
-                ?? throw new InvalidOperationException("Sidebar language selector is missing.");
-            if (languageSelector.SelectedIndex != 0)
-                throw new InvalidOperationException("Saved English language was not selected.");
-            languageSelector.SelectedIndex = 1;
+            var languageShortLabel = window.FindControl<TextBlock>("languageShortLabel")
+                ?? throw new InvalidOperationException("Title bar language indicator is missing.");
+            if (languageShortLabel.Text != "EN")
+                throw new InvalidOperationException("Saved English language was not reflected in title bar.");
+            window.SelectLanguage("zh-CN");
             Dispatcher.UIThread.RunJobs();
             if (window.Title != i18n.Title || window.Title is null ||
+                languageShortLabel.Text != "中文" ||
                 NavigationLabel((ListBoxItem)primary.Items[0]!) != i18n.Tab_Launcher ||
                 NavigationLabel((ListBoxItem)footer.Items[0]!) != i18n.Tab_Settings ||
                 NavigationLabel(subscriptionsItem) != LocalizedStrings.Instance.Tab_ModSubscriptions + " (2)" ||
                 (FileManager.ReadSettings(settingsPath).Length != 17 || FileManager.ReadSettings(settingsPath)[13] != "zh-CN"))
                 throw new InvalidOperationException($"Chinese language did not update or persist: title={window.Title}, expectedTitle={i18n.Title}, nav={((ListBoxItem)primary.Items[0]!).Content}, expectedNav={i18n.Tab_Launcher}, footer={((ListBoxItem)footer.Items[0]!).Content}, expectedFooter={i18n.Tab_Settings}, saved={FileManager.ReadSettings(settingsPath)[13]}.");
             primary.SelectedIndex = 0;
-            var gameButton = ((Launcher)host.Content!).FindControl<Button>("game")!;
-            if (gameButton.Content as string != i18n.L_Main)
-                throw new InvalidOperationException("Cached launcher page did not change language.");
+            var launcherPage = (Launcher)host.Content!;
+            var gameButton = launcherPage.FindControl<Button>("game")!;
+            if (gameButton.Content as string != i18n.L_Main ||
+                launcherPage.FindControl<Border>("loadoutSummaryCard") is null ||
+                launcherPage.FindControl<Button>("manageModsShortcut") is not null ||
+                launcherPage.FindControl<Button>("summaryAccountButton") is null ||
+                string.IsNullOrWhiteSpace(launcherPage.FindControl<TextBlock>("summaryModCount")?.Text) ||
+                string.IsNullOrWhiteSpace(launcherPage.FindControl<TextBlock>("launchMethodDescription")?.Text))
+                throw new InvalidOperationException("Cached launcher dashboard did not update language or summary.");
             primary.SelectedIndex = 1;
             var modManager = (ModManager)host.Content!;
             var modGrid = modManager.FindControl<DataGrid>("unloadedMods")!;
@@ -370,13 +394,14 @@ internal static class UiSmokeTest
             if (conversionPath.Text != "keep this path")
                 throw new InvalidOperationException("Language switching discarded converter input.");
             var restoredWindow = new MainWindow(settingsPath);
-            if (restoredWindow.FindControl<ComboBox>("languageSelector")?.SelectedIndex != 1 ||
+            if (restoredWindow.FindControl<TextBlock>("languageShortLabel")?.Text != "中文" ||
                 restoredWindow.Title != i18n.Title)
                 throw new InvalidOperationException("A new window did not restore the selected language.");
             primary.SelectedIndex = 1;
-            languageSelector.SelectedIndex = 0;
+            window.SelectLanguage("en-US");
             Dispatcher.UIThread.RunJobs();
             if ((FileManager.ReadSettings(settingsPath).Length != 17 || FileManager.ReadSettings(settingsPath)[13] != "en-US") ||
+                languageShortLabel.Text != "EN" ||
                 gameButton.Content as string != i18n.L_Main ||
                 window.universalVars.modDic["alpha"].type != i18n.Main_ModLocal ||
                 window.universalVars.modDic["mod_123"].type != i18n.Main_ModWorkshop)
@@ -447,6 +472,45 @@ internal static class UiSmokeTest
                 throw new InvalidOperationException("UI fixture path escaped the temporary directory.");
             Directory.Delete(fixture, recursive: true);
         }
+    }
+
+    private static void CheckSharedUiComponents()
+    {
+        bool actionFired = false;
+        bool closedFired = false;
+        var infoBar = new UiInfoBar
+        {
+            Severity = UiSeverity.Warning,
+            Title = "Warning",
+            Message = "Check path",
+            ActionText = "Fix",
+            IsClosable = true
+        };
+        infoBar.ActionClicked += (_, _) => actionFired = true;
+        infoBar.Closed += (_, _) => closedFired = true;
+        var buttons = infoBar.GetLogicalDescendants().OfType<Button>().ToArray();
+        if (buttons.Length != 2)
+            throw new InvalidOperationException("UiInfoBar did not render action and close buttons.");
+        buttons[0].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        buttons[1].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        if (!actionFired || !closedFired || infoBar.IsVisible)
+            throw new InvalidOperationException("UiInfoBar action or dismiss interaction failed.");
+
+        var stepBar = new UiStepBar();
+        stepBar.SetSteps([
+            new UiStepItem("Step 1", UiStepState.Completed),
+            new UiStepItem("Step 2", UiStepState.Current),
+            new UiStepItem("Step 3", UiStepState.Pending)
+        ]);
+        stepBar.Measure(new Size(640, 40));
+        stepBar.Arrange(new Rect(0, 0, 640, 40));
+        stepBar.Measure(new Size(320, 40));
+        stepBar.Arrange(new Rect(0, 0, 320, 40));
+
+        var dialog = MessageBox.Create("Warning details", "Warning", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        if (dialog.GetLogicalDescendants().OfType<Button>().Count() != 2 ||
+            !dialog.GetLogicalDescendants().OfType<TextBlock>().Any(text => text.Text == "\uE7BA"))
+            throw new InvalidOperationException("Upgraded MessageBox did not render semantic warning icon and actions.");
     }
 
     private static string? NavigationLabel(ListBoxItem item) => item.GetLogicalDescendants().OfType<TextBlock>()

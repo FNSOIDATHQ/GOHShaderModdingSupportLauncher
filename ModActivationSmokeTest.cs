@@ -100,7 +100,8 @@ internal static class ModActivationSmokeTest
                 Click(manager.FindControl<Button>("loadMod")!);
                 Pump(manager.PendingActivation, propagate: false);
                 var dialog = window.OwnedWindows.Single();
-                string message = ((TextBlock)((StackPanel)dialog.Content!).Children.OfType<ScrollViewer>().Single().Content!).Text!;
+                string message = dialog.GetLogicalDescendants().OfType<TextBlock>()
+                    .Single(text => text.Name == "messageBoxBody").Text!;
                 string expected = ModInspectionPresentation.Text("ActivationBlocked") + (dll ? "\n" + ModInspectionPresentation.Text("DllManualInstall") : "");
                 Require(message == expected && File.ReadAllText(options) == bytes &&
                     window.universalVars.modLoaded.Select(mod => mod.folderName).SequenceEqual(order), "exact rejection, unchanged file and order");

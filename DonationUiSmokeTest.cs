@@ -82,9 +82,6 @@ internal static class DonationUiSmokeTest
                 button.Content as string == LocalizedStrings.Instance.A_LinkWorkshop), "Workshop button is hidden");
             Require(Find<TextBlock>(about, "versionText").Text?.Contains("v" + AppVersion.Current, StringComparison.Ordinal) == true,
                 "About displays the current project version");
-            var readers = about.GetLogicalDescendants().OfType<ScrollViewer>().ToArray();
-            Require(readers.Length == 2 && readers.All(reader => reader.Viewport.Width > 0),
-                "About and donation content have independent usable scroll areas");
             var content = support.Content as Control ?? throw new InvalidOperationException("Donation UI: About content missing");
             bool SidebarIsLaidOut() => support.IsPaneOpen && content.Bounds.Width > 0 &&
                 Math.Abs(content.Bounds.Width + support.OpenPaneLength - support.Bounds.Width) < 2;
@@ -93,6 +90,9 @@ internal static class DonationUiSmokeTest
                 $"paneLength={support.OpenPaneLength}, isOpen={support.IsPaneOpen}, " +
                 $"reopenVisible={Find<Button>(about, "openDonationSidebarButton").IsVisible}";
             Layout(main, width, SidebarIsLaidOut, SidebarState);
+            var readers = about.GetLogicalDescendants().OfType<ScrollViewer>().ToArray();
+            Require(readers.Length == 2 && readers.All(reader => reader.Viewport.Width > 0),
+                $"About and donation content have independent usable scroll areas (count={readers.Length}, viewports=[{string.Join(", ", readers.Select(r => $"{r.Viewport.Width:0.#}x{r.Viewport.Height:0.#}"))}], about={about.Bounds.Width:0.#}x{about.Bounds.Height:0.#})");
             double openWidth = content.Bounds.Width;
             Click(Find<Button>(about, "closeDonationSidebarButton"));
             Layout(main, width, () => !support.IsPaneOpen && Find<Button>(about, "openDonationSidebarButton").IsVisible &&
@@ -131,8 +131,7 @@ internal static class DonationUiSmokeTest
                 "compact navigation retains beta context and update notification");
 
             string prior = Find<TextBlock>(about, "collapsedDonationTitle").Text ?? "";
-            var languages = Find<ComboBox>(main, "languageSelector");
-            languages.SelectedIndex = language == "en-US" ? 1 : 0;
+            main.SelectLanguage(language == "en-US" ? "zh-CN" : "en-US");
             Layout(main, width);
             Require(Find<TextBlock>(about, "collapsedDonationTitle").Text is { } current && current != prior &&
                 current == LocalizedStrings.Instance.D_Title &&

@@ -1334,4 +1334,41 @@
   <data name="MSD_CompareOrderDiff" xml:space="preserve"><value>条目集合相同（{0} 项），但加载顺序不同</value></data>
   <data name="MSD_CompareAllMatched" xml:space="preserve"><value>未发现核心差异（警告 {0} 项）。</value></data>
   <data name="MSD_CompareFoundDiffs" xml:space="preserve"><value>发现 {0} 项核心差异，{1} 项警告。</value></data>
+  <data name="Nav_Language" xml:space="preserve"><value>语言 / Language</value></data>
+  <data name="Nav_DisabledPathHint" xml:space="preserve"><value>请先完成游戏与配置路径设置</value></data>
+  <data name="Nav_StatusMissing" xml:space="preserve"><value>待配置路径</value></data>
+  <data name="Nav_StatusTooltipReady" xml:space="preserve"><value>游戏目录：{0}&#10;配置目录：{1}&#10;点击前往设置修改</value></data>
+  <data name="Nav_StatusTooltipMissing" xml:space="preserve"><value>游戏或配置路径尚未配置。&#10;点击前往完成引导设置。</value></data>
+  <data name="Nav_UpdateBadge" xml:space="preserve"><value>新版本 {0}</value></data>
+  <data name="Nav_UpdateBadgeTip" xml:space="preserve"><value>发现启动器新版本 {0}，点击查看更新。</value></data>
+  <data name="Setup_Title" xml:space="preserve"><value>欢迎使用 — 快速配置</value></data>
+  <data name="Setup_Subtitle" xml:space="preserve"><value>确认游戏目录与配置目录后即可解锁全部功能。</value></data>
+  <data name="Setup_StepGame" xml:space="preserve"><value>游戏目录</value></data>
+  <data name="Setup_StepProfile" xml:space="preserve"><value>配置目录</value></data>
+  <data name="Setup_StepDone" xml:space="preserve"><value>就绪</value></data>
+  <data name="Setup_GameDesc" xml:space="preserve"><value>请选择包含 call_to_arms.exe 的 binaries\x64 文件夹。</value></data>
+  <data name="Setup_ProfileDesc" xml:space="preserve"><value>请选择包含 profiles\账号\options.set 的游戏配置文件夹。</value></data>
+  <data name="Setup_NotSet" xml:space="preserve"><value>尚未检测到</value></data>
+  <data name="Setup_Detected" xml:space="preserve"><value>已验证</value></data>
+  <data name="Setup_Redetect" xml:space="preserve"><value>重新自动检测</value></data>
+  <data name="Setup_OpenSettings" xml:space="preserve"><value>前往完整设置</value></data>
+  <data name="Setup_Continue" xml:space="preserve"><value>进入启动器</value></data>
+  <data name="Setup_AutoDetectedToast" xml:space="preserve"><value>已自动检测到游戏目录。</value></data>
+  <data name="L_PageTitle" xml:space="preserve"><value>启动游戏</value></data>
+  <data name="L_SummaryTitle" xml:space="preserve"><value>当前启动配置</value></data>
+  <data name="L_SummaryMods" xml:space="preserve"><value>已启用 {0} 个 Mod</value></data>
+  <data name="L_SummaryNoMods" xml:space="preserve"><value>原版模式（未启用 Mod）</value></data>
+  <data name="L_SummaryShaderActive" xml:space="preserve"><value>含着色器 Mod</value></data>
+  <data name="L_SummaryProfile" xml:space="preserve"><value>配置账号：{0}</value></data>
+  <data name="L_OptionsTitle" xml:space="preserve"><value>启动选项</value></data>
+  <data name="L_MethodFileReplaceDesc" xml:space="preserve"><value>DirectX 11 推荐模式，启动时自动替换着色器包以加载着色器 Mod。</value></data>
+  <data name="L_MethodDX101Desc" xml:space="preserve"><value>使用 DirectX 10.1 渲染启动，不替换游戏着色器包文件。</value></data>
+  <data name="L_ModInfoDesc" xml:space="preserve"><value>在游戏中显示已加载 Mod 的额外信息，便于排查。</value></data>
+  <data name="L_RunAsAdminDesc" xml:space="preserve"><value>避免读写游戏目录或缓存时出现权限不足。</value></data>
+  <data name="L_MoreActions" xml:space="preserve"><value>故障修复与安全启动</value></data>
+  <data name="L_AutoFixDesc" xml:space="preserve"><value>清除着色器缓存并复原着色器文件后正常启动游戏。</value></data>
+  <data name="L_SafeDesc" xml:space="preserve"><value>复原文件并以安全模式启动，用于排查闪退或画面异常。</value></data>
+  <data name="L_DismissBanner" xml:space="preserve"><value>不再提示</value></data>
+  <data name="A_PageTitle" xml:space="preserve"><value>关于</value></data>
+  <data name="A_CommunityTitle" xml:space="preserve"><value>反馈与社区</value></data>
 </root>

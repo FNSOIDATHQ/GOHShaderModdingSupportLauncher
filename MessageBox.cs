@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Layout;
+using Avalonia.Media;
 using GOHShaderModdingSupportLauncher.Properties;
 
 namespace GOHShaderModdingSupportLauncher;
@@ -26,55 +27,61 @@ internal static class MessageBox
         MessageBoxButton buttons = MessageBoxButton.OK, MessageBoxImage image = MessageBoxImage.Information)
     {
         var dialog = Create(message, title, buttons, image);
-        if (owner?.IsVisible == true) dialog.Show(owner);
+        if (owner?.IsVisible == true) _ = dialog.ShowDialog(owner);
         else dialog.Show();
     }
 
-    public static async Task<MessageBoxResult> ConfirmAsync(Window owner, string message, string title)
+    public static async Task<MessageBoxResult> ConfirmAsync(Window owner, string message, string title,
+        MessageBoxImage image = MessageBoxImage.Information)
     {
-        var dialog = Create(message, title, MessageBoxButton.YesNo, MessageBoxImage.Information);
+        var dialog = Create(message, title, MessageBoxButton.YesNo, image);
         return await dialog.ShowDialog<MessageBoxResult>(owner);
     }
 
-    private static Window Create(string message, string title, MessageBoxButton buttons, MessageBoxImage image)
+    internal static Window Create(string message, string title, MessageBoxButton buttons, MessageBoxImage image)
     {
-        var dialog = new Window
+        var severity = image switch
         {
-            Title = title,
-            Width = 520,
-            MinHeight = 160,
-            MaxHeight = 600,
-            SizeToContent = SizeToContent.Height,
-            CanResize = false,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner
+            MessageBoxImage.Warning => UiSeverity.Warning,
+            MessageBoxImage.Error => UiSeverity.Error,
+            _ => UiSeverity.Info
         };
-        var content = new StackPanel { Margin = new Thickness(20), Spacing = 20 };
-        content.Children.Add(new ScrollViewer { MaxHeight = 430, Content = new TextBlock { Text = message, TextWrapping = Avalonia.Media.TextWrapping.Wrap } });
-        var actions = new StackPanel
+        var body = new TextBlock
         {
-            Orientation = Orientation.Horizontal,
-            HorizontalAlignment = HorizontalAlignment.Right,
-            Spacing = 8
+            Name = "messageBoxBody",
+            Text = message,
+            FontSize = 14,
+            LineHeight = 21,
+            Foreground = UiThemeBrushes.Resolve("TextPrimaryBrush", "#F3F6FA"),
+            TextWrapping = TextWrapping.Wrap,
+            VerticalAlignment = VerticalAlignment.Center
         };
+
         var chinese = (i18n.Culture ?? System.Globalization.CultureInfo.CurrentUICulture)
             .TwoLetterISOLanguageName == "zh";
+        var actions = new List<Button>();
+        Window? dialog = null;
+
         if (buttons == MessageBoxButton.YesNo)
         {
-            var yes = new Button { Content = chinese ? "是" : "Yes", MinWidth = 80 };
-            var no = new Button { Content = chinese ? "否" : "No", MinWidth = 80 };
-            yes.Click += (_, _) => dialog.Close(MessageBoxResult.Yes);
-            no.Click += (_, _) => dialog.Close(MessageBoxResult.No);
-            actions.Children.Add(yes);
-            actions.Children.Add(no);
+            var yes = new Button { Content = chinese ? "是" : "Yes", MinWidth = 88, IsDefault = true };
+            yes.Classes.Add("primary");
+            var no = new Button { Content = chinese ? "否" : "No", MinWidth = 88, IsCancel = true };
+            no.Classes.Add("secondary");
+            yes.Click += (_, _) => dialog?.Close(MessageBoxResult.Yes);
+            no.Click += (_, _) => dialog?.Close(MessageBoxResult.No);
+            actions.Add(yes);
+            actions.Add(no);
         }
         else
         {
-            var ok = new Button { Content = chinese ? "确定" : "OK", MinWidth = 80 };
-            ok.Click += (_, _) => dialog.Close();
-            actions.Children.Add(ok);
+            var ok = new Button { Content = chinese ? "确定" : "OK", MinWidth = 88, IsDefault = true, IsCancel = true };
+            ok.Classes.Add("primary");
+            ok.Click += (_, _) => dialog?.Close();
+            actions.Add(ok);
         }
-        content.Children.Add(actions);
-        dialog.Content = content;
+
+        dialog = AppDialog.Create(title, body, actions, severity: severity, width: 520, maxHeight: 600);
         return dialog;
     }
 }

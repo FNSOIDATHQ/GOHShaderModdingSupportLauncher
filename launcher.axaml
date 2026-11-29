@@ -2,45 +2,154 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="using:GOHShaderModdingSupportLauncher"
              x:Class="GOHShaderModdingSupportLauncher.Launcher">
-  <Grid RowDefinitions="Auto,*">
-    <Border x:Name="donationBanner" Margin="20,16,20,0" Padding="16,12"
-            Background="#E62A3440" BorderBrush="#756245" BorderThickness="1" CornerRadius="6">
-      <Grid ColumnDefinitions="*,Auto">
-        <TextBlock Text="{Binding L_DonationBanner, Source={x:Static local:LocalizedStrings.Instance}}"
-                   TextWrapping="Wrap" FontSize="16" VerticalAlignment="Center" Margin="0,0,16,0" />
-        <Button x:Name="supportDevelopmentButton" Grid.Column="1" Click="SupportDevelopment_Click"
-                Content="{Binding D_ViewSupport, Source={x:Static local:LocalizedStrings.Instance}}"
-                AutomationProperties.Name="{Binding D_ViewSupport, Source={x:Static local:LocalizedStrings.Instance}}"
-                VerticalAlignment="Center" Padding="14,8" />
-      </Grid>
-    </Border>
-  <ScrollViewer Grid.Row="1">
-    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" Margin="20">
-      <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="10">
-        <TextBlock Text="{Binding L_Method, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="24" VerticalAlignment="Center" />
-        <ComboBox x:Name="launchMethod" Width="230" Height="54"
-                  SelectionChanged="LaunchMethod_SelectionChanged">
-          <ComboBoxItem Content="{Binding L_FileReplace, Source={x:Static local:LocalizedStrings.Instance}}" />
-          <ComboBoxItem Content="{Binding L_DX101, Source={x:Static local:LocalizedStrings.Instance}}" />
-        </ComboBox>
-      </StackPanel>
-      <CheckBox x:Name="addModInfo" Click="AddModInfo_Click"
-                Content="{Binding L_ModInfo, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="22" />
-      <CheckBox x:Name="runAsAdmin" Click="RunAsAdmin_Click"
-                Content="{Binding L_RunAsAdmin, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="22" />
-      <Button x:Name="game" Width="360" Height="60" Click="Game_Click"
-              Content="{Binding L_Main, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="24"
-              HorizontalContentAlignment="Center" VerticalContentAlignment="Center" />
-      <Button x:Name="editor" Width="360" Height="60" Click="Editor_Click"
-              Content="{Binding L_Editor, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="24"
-              HorizontalContentAlignment="Center" VerticalContentAlignment="Center" />
-      <Button x:Name="autoFix" Width="360" Height="60" Click="AutoFix_Click"
-              Content="{Binding L_AutoFix, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="24"
-              HorizontalContentAlignment="Center" VerticalContentAlignment="Center" />
-      <Button x:Name="safe" Width="360" Height="60" Click="Safe_Click"
-              Content="{Binding L_Safe, Source={x:Static local:LocalizedStrings.Instance}}" FontSize="24"
-              HorizontalContentAlignment="Center" VerticalContentAlignment="Center" />
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel MaxWidth="720" Margin="28,24" Spacing="12"
+                HorizontalAlignment="Stretch" VerticalAlignment="Center">
+      <!-- Optional Support Banner -->
+      <Border x:Name="donationBanner" Classes="card" Padding="14,10"
+              BorderBrush="#7A9E7D4A">
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+          <TextBlock Classes="glyphIcon" Text="&#xEB52;" FontSize="15"
+                     Foreground="{DynamicResource SemanticWarningBrush}" />
+          <TextBlock Grid.Column="1"
+                     Text="{Binding L_DonationBanner, Source={x:Static local:LocalizedStrings.Instance}}"
+                     TextWrapping="Wrap" FontSize="13.5"
+                     Foreground="{DynamicResource TextPrimaryBrush}"
+                     VerticalAlignment="Center" />
+          <Button x:Name="dismissDonationBannerButton" Grid.Column="2" Classes="subtle"
+                  FontSize="12.5" Padding="8,5"
+                  Content="{Binding L_DismissBanner, Source={x:Static local:LocalizedStrings.Instance}}"
+                  Click="DismissDonationBanner_Click" VerticalAlignment="Center" />
+          <Button x:Name="supportDevelopmentButton" Grid.Column="3" Classes="secondary"
+                  Padding="12,6" FontSize="13"
+                  Content="{Binding D_ViewSupport, Source={x:Static local:LocalizedStrings.Instance}}"
+                  AutomationProperties.Name="{Binding D_ViewSupport, Source={x:Static local:LocalizedStrings.Instance}}"
+                  Click="SupportDevelopment_Click" VerticalAlignment="Center" />
+        </Grid>
+      </Border>
+
+      <!-- Header & Current Loadout Summary -->
+      <Border x:Name="loadoutSummaryCard" Classes="card" Padding="18,14">
+        <StackPanel Spacing="10">
+          <StackPanel Spacing="2">
+            <TextBlock Classes="pageTitle"
+                       Text="{Binding L_PageTitle, Source={x:Static local:LocalizedStrings.Instance}}" />
+            <TextBlock Classes="caption"
+                       Text="{Binding L_SummaryTitle, Source={x:Static local:LocalizedStrings.Instance}}" />
+          </StackPanel>
+          <WrapPanel ItemSpacing="8" LineSpacing="6">
+            <Border Classes="badge">
+              <TextBlock x:Name="summaryModCount" FontSize="12.5"
+                         Foreground="{DynamicResource TextPrimaryBrush}" />
+            </Border>
+            <Border x:Name="summaryShaderBadge" Classes="badgeAccent" IsVisible="False">
+              <TextBlock FontSize="12.5" Foreground="{DynamicResource SemanticInfoBrush}"
+                         Text="{Binding L_SummaryShaderActive, Source={x:Static local:LocalizedStrings.Instance}}" />
+            </Border>
+            <Button x:Name="summaryAccountButton" Classes="pill" Padding="8,3"
+                    Click="SummaryAccount_Click">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <Border x:Name="summaryAccountDot" Width="6" Height="6" CornerRadius="0"
+                        VerticalAlignment="Center" Background="{DynamicResource SemanticWarningBrush}" />
+                <TextBlock x:Name="summaryAccountText" FontSize="12.5"
+                           Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </WrapPanel>
+          <Border Height="1" Margin="0,2" Background="{DynamicResource SurfaceBorderBrush}" />
+          <Grid ColumnDefinitions="1.45*,*" ColumnSpacing="10">
+            <Button x:Name="game" Classes="primary" Height="44" FontSize="15"
+                    HorizontalAlignment="Stretch" Click="Game_Click"
+                    Content="{Binding L_Main, Source={x:Static local:LocalizedStrings.Instance}}" />
+            <Button x:Name="editor" Grid.Column="1" Classes="secondary" Height="44" FontSize="14"
+                    HorizontalAlignment="Stretch" Click="Editor_Click"
+                    Content="{Binding L_Editor, Source={x:Static local:LocalizedStrings.Instance}}" />
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <!-- Launch Options Panel -->
+      <Border Classes="card" Padding="18,14">
+        <StackPanel Spacing="12">
+          <TextBlock Classes="sectionTitle"
+                     Text="{Binding L_OptionsTitle, Source={x:Static local:LocalizedStrings.Instance}}" />
+
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+            <StackPanel Spacing="2" VerticalAlignment="Center">
+              <TextBlock FontSize="13.5"
+                         Text="{Binding L_Method, Source={x:Static local:LocalizedStrings.Instance}}" />
+              <TextBlock x:Name="launchMethodDescription" Classes="subtitle" />
+            </StackPanel>
+            <ComboBox x:Name="launchMethod" Grid.Column="1" MinWidth="200" VerticalAlignment="Center"
+                      SelectionChanged="LaunchMethod_SelectionChanged">
+              <ComboBoxItem Content="{Binding L_FileReplace, Source={x:Static local:LocalizedStrings.Instance}}" />
+              <ComboBoxItem Content="{Binding L_DX101, Source={x:Static local:LocalizedStrings.Instance}}" />
+            </ComboBox>
+          </Grid>
+
+          <Border Height="1" Background="{DynamicResource SurfaceBorderBrush}" />
+
+          <CheckBox x:Name="addModInfo" Click="AddModInfo_Click" HorizontalAlignment="Stretch"
+                    AutomationProperties.Name="{Binding L_ModInfo, Source={x:Static local:LocalizedStrings.Instance}}">
+            <StackPanel Spacing="2">
+              <TextBlock FontSize="13.5"
+                         Text="{Binding L_ModInfo, Source={x:Static local:LocalizedStrings.Instance}}" />
+              <TextBlock Classes="subtitle"
+                         Text="{Binding L_ModInfoDesc, Source={x:Static local:LocalizedStrings.Instance}}" />
+            </StackPanel>
+          </CheckBox>
+
+          <Border Height="1" Background="{DynamicResource SurfaceBorderBrush}" />
+
+          <CheckBox x:Name="runAsAdmin" Click="RunAsAdmin_Click" HorizontalAlignment="Stretch"
+                    AutomationProperties.Name="{Binding L_RunAsAdmin, Source={x:Static local:LocalizedStrings.Instance}}">
+            <StackPanel Spacing="2">
+              <TextBlock FontSize="13.5"
+                         Text="{Binding L_RunAsAdmin, Source={x:Static local:LocalizedStrings.Instance}}" />
+              <TextBlock Classes="subtitle"
+                         Text="{Binding L_RunAsAdminDesc, Source={x:Static local:LocalizedStrings.Instance}}" />
+            </StackPanel>
+          </CheckBox>
+        </StackPanel>
+      </Border>
+
+      <!-- Troubleshooting & Safe Launch -->
+      <Expander x:Name="repairLaunchExpander" HorizontalAlignment="Stretch" IsExpanded="False"
+                Padding="16,12">
+        <Expander.Header>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock Classes="glyphIcon" Text="&#xE90F;" FontSize="14"
+                       Foreground="{DynamicResource TextSecondaryBrush}" />
+            <TextBlock FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center"
+                       Text="{Binding L_MoreActions, Source={x:Static local:LocalizedStrings.Instance}}" />
+          </StackPanel>
+        </Expander.Header>
+        <StackPanel Spacing="10" Margin="0,6,0,0">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <StackPanel Spacing="2" VerticalAlignment="Center">
+              <TextBlock FontSize="13.5" FontWeight="Medium"
+                         Text="{Binding L_AutoFix, Source={x:Static local:LocalizedStrings.Instance}}" />
+              <TextBlock Classes="subtitle"
+                         Text="{Binding L_AutoFixDesc, Source={x:Static local:LocalizedStrings.Instance}}" />
+            </StackPanel>
+            <Button x:Name="autoFix" Grid.Column="1" Classes="secondary" MinWidth="170"
+                    Click="AutoFix_Click" VerticalAlignment="Center"
+                    Content="{Binding L_AutoFix, Source={x:Static local:LocalizedStrings.Instance}}" />
+          </Grid>
+          <Border Height="1" Background="{DynamicResource SurfaceBorderBrush}" />
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <StackPanel Spacing="2" VerticalAlignment="Center">
+              <TextBlock FontSize="13.5" FontWeight="Medium"
+                         Text="{Binding L_Safe, Source={x:Static local:LocalizedStrings.Instance}}" />
+              <TextBlock Classes="subtitle"
+                         Text="{Binding L_SafeDesc, Source={x:Static local:LocalizedStrings.Instance}}" />
+            </StackPanel>
+            <Button x:Name="safe" Grid.Column="1" Classes="secondary" MinWidth="170"
+                    Click="Safe_Click" VerticalAlignment="Center"
+                    Content="{Binding L_Safe, Source={x:Static local:LocalizedStrings.Instance}}" />
+          </Grid>
+        </StackPanel>
+      </Expander>
     </StackPanel>
   </ScrollViewer>
-  </Grid>
 </UserControl>

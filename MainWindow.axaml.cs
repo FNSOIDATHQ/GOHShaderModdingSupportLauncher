@@ -10,8 +10,13 @@ using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Controls.Chrome;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Microsoft.Win32;
 using GOHShaderModdingSupportLauncher.Properties;
 using System.Linq;
@@ -37,9 +42,17 @@ namespace GOHShaderModdingSupportLauncher
         private bool HasGetGameRoot, HasGetProfileLoc;
         private bool openSettingsOnStartup;
         private bool settingsOnly;
+        internal bool HasGameRoot => HasGetGameRoot;
+        internal bool HasProfileLoc => HasGetProfileLoc;
         internal bool PathsReady => HasGetGameRoot && HasGetProfileLoc;
+        internal string? ActiveProfileAccountName =>
+            string.IsNullOrWhiteSpace(universalVars.optionLoc)
+                ? null
+                : Directory.GetParent(universalVars.optionLoc)?.Name;
         internal enum PageId { Launcher, ModManager, Converter, Tools, ModSubscriptions, Settings, About, WorkshopPublishing }
         private readonly Dictionary<PageId, UserControl> pages = new();
+        private PathSetupGuide? setupGuide;
+        private string? availableUpdateTag;
         // UI checks construct every page while keeping all remote services idle.
         internal bool SuppressSubscriptionActivation { get; set; }
         private int subscriptionNoticeCount;
@@ -135,13 +148,19 @@ namespace GOHShaderModdingSupportLauncher
             settingsVars = new SettingsVars();
             toolsVars = new ToolsVars();
             modManagerVars = new ModManagerVars();
-            languageSelector.SelectedIndex = LocalizedStrings.Instance.Culture.Name == "zh-CN" ? 1 : 0;
-            languageSelector.IsEnabled = false;
+            UpdateLanguageIndicator();
+            languageButton.IsEnabled = false;
             PropertyChanged += (_, change) =>
             {
-                if (change.Property != WindowStateProperty) return;
-                UpdateWindowChrome();
-                TrackWindowState();
+                if (change.Property == WindowStateProperty)
+                {
+                    UpdateWindowChrome();
+                    TrackWindowState();
+                }
+                else if (change.Property == OffScreenMarginProperty || change.Property == IsActiveProperty)
+                {
+                    UpdateWindowChrome();
+                }
             };
             PositionChanged += (_, _) => ScheduleWindowPlacementCapture();
             Resized += (_, _) => ScheduleWindowPlacementCapture();
@@ -174,69 +193,121 @@ namespace GOHShaderModdingSupportLauncher
             }
         }
 
+        internal void ShowToast(string message, UiSeverity severity = UiSeverity.Info,
+            string? actionText = null, Action? onAction = null) =>
+            toastHost?.Show(message, severity, actionText, onAction);
+
         private void UpdateWindowChrome()
         {
-            maximizeButton.Content = WindowState is WindowState.Maximized or WindowState.FullScreen
-                ? "\uE923" : "\uE922";
-            resizeGrips.IsVisible = WindowState == WindowState.Normal;
+            if (windowLayout is not null)
+                windowLayout.Margin = WindowState == WindowState.Maximized ? OffScreenMargin : default;
+            if (titleBarContent is not null)
+                titleBarContent.Opacity = IsActive ? 1.0 : 0.72;
+            HideDefaultDrawnTitle();
         }
 
-        private void TitleBar_PointerPressed(object? sender, PointerPressedEventArgs e)
+        protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
         {
-            if (!e.Pointer.IsPrimary || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
-
-            var point = e.GetPosition(captionButtons);
-            if (point.X >= 0 && point.X < captionButtons.Bounds.Width &&
-                point.Y >= 0 && point.Y < captionButtons.Bounds.Height) return;
-
-            if (e.ClickCount == 2) ToggleMaximize();
-            else BeginMoveDrag(e);
-            e.Handled = true;
+            base.OnApplyTemplate(e);
+            Dispatcher.UIThread.Post(HideDefaultDrawnTitle, DispatcherPriority.Loaded);
         }
 
-        private void ResizeGrip_PointerPressed(object? sender, PointerPressedEventArgs e)
+        private void HideDefaultDrawnTitle()
         {
-            if (WindowState != WindowState.Normal || !e.Pointer.IsPrimary ||
-                !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed ||
-                sender is not Control { Tag: string edgeName } ||
-                !Enum.TryParse<WindowEdge>(edgeName, out var edge)) return;
-
-            BeginResizeDrag(edge, e);
-            e.Handled = true;
+            foreach (var decorations in this.GetLogicalDescendants().OfType<WindowDrawnDecorations>())
+            {
+                // Keep Window.Title for taskbar/Alt+Tab and preserve the standard 3 Windows caption buttons
+                // (Minimize/Maximize/Close), while hiding the duplicate drawn title text and extra fullscreen button.
+                foreach (var layer in new Control?[] { decorations.Content?.Overlay, decorations.Content?.Underlay }.OfType<Control>())
+                {
+                    foreach (var text in layer.GetVisualDescendants().OfType<TextBlock>())
+                    {
+                        if (text.FindAncestorOfType<Button>() is null)
+                            text.IsVisible = false;
+                    }
+                    foreach (var button in layer.GetVisualDescendants().OfType<Button>())
+                    {
+                        if (button.Name is "PART_FullScreenButton" or "PART_PopoverFullScreenButton")
+                            button.IsVisible = false;
+                    }
+                }
+            }
         }
 
-        private void MinimizeButton_Click(object? sender, RoutedEventArgs e)
+        private void UpdateLanguageIndicator()
         {
-            WindowState = WindowState.Minimized;
+            if (languageShortLabel is null) return;
+            languageShortLabel.Text = LocalizedStrings.Instance.Culture.Name == "zh-CN" ? "中文" : "EN";
         }
 
-        private void MaximizeButton_Click(object? sender, RoutedEventArgs e)
+        internal void UpdateTitleBarUpdateBadge(string? tag)
         {
-            ToggleMaximize();
+            availableUpdateTag = string.IsNullOrWhiteSpace(tag) ? null : tag;
+            if (updateBadgeButton is null || updateBadgeText is null) return;
+            if (availableUpdateTag is null)
+            {
+                updateBadgeButton.IsVisible = false;
+                return;
+            }
+            var t = LocalizedStrings.Instance;
+            updateBadgeText.Text = string.Format(t.Get("Nav_UpdateBadge"), availableUpdateTag);
+            ToolTip.SetTip(updateBadgeButton, string.Format(t.Get("Nav_UpdateBadgeTip"), availableUpdateTag));
+            updateBadgeButton.IsVisible = true;
         }
 
-        private void ToggleMaximize()
+        internal void OpenEnvironmentSettings()
         {
-            WindowState = WindowState is WindowState.Maximized or WindowState.FullScreen
-                ? WindowState.Normal : WindowState.Maximized;
+            if (!PathsReady) ShowPathSetupGuide();
+            else OpenSettingsPage();
         }
 
-        private void CloseButton_Click(object? sender, RoutedEventArgs e)
+        private async void UpdateBadgeButton_Click(object? sender, RoutedEventArgs e) =>
+            await CheckLauncherUpdateAsync(manual: true);
+
+        internal void OpenSettingsPage() => SelectNavigationPage(PageId.Settings);
+
+        internal void OpenLauncherIfReady()
         {
-            Close();
+            if (PathsReady) SelectNavigationPage(PageId.Launcher);
+        }
+
+        internal void ShowPathSetupGuide()
+        {
+            setupGuide ??= new PathSetupGuide(this);
+            setupGuide.RefreshState();
+            primaryNavigation.SelectedIndex = -1;
+            footerNavigation.SelectedIndex = -1;
+            if (pageHost.Content is WorkshopPublishingPage previous) previous.Leave();
+            pageHost.Content = setupGuide;
+        }
+
+        internal void RefreshLauncherSummary()
+        {
+            if (pages.TryGetValue(PageId.Launcher, out var page) && page is Launcher launcher)
+                launcher.RefreshSummary();
+        }
+
+        internal async Task RedetectPathsAsync()
+        {
+            if (!HasGetProfileLoc) GetProfileLoc();
+            if (!HasGetGameRoot) await GetGameRootAsync(showToastOnDetect: false);
+            if (PathsReady) BeginModRefresh();
+            UpdatePathAvailability();
+            SaveSettings();
         }
 
         private async void OnOpened(object? sender, EventArgs e)
         {
             CaptureNormalWindowPlacement();
+            HideDefaultDrawnTitle();
             if (initialized) return;
             initialized = true;
             try
             {
                 await InitBasicDataAsync();
-                languageSelector.IsEnabled = true;
                 languageButton.IsEnabled = true;
-                SelectNavigationPage(openSettingsOnStartup ? PageId.Settings : PageId.Launcher);
+                if (!PathsReady) ShowPathSetupGuide();
+                else SelectNavigationPage(openSettingsOnStartup ? PageId.Settings : PageId.Launcher);
                 AppDiagnostics.Log("Main window rendered.");
                 if (!SuppressSubscriptionActivation) StartSubscriptionRuntime();
                 _ = CheckLauncherUpdateAsync();
@@ -432,14 +503,33 @@ namespace GOHShaderModdingSupportLauncher
             primaryNavigation.IsEnabled = HasGetGameRoot;
             foreach (var item in primaryNavigation.Items.OfType<ListBoxItem>())
                 item.IsEnabled = PathsReady || (HasGetGameRoot && item.Tag as string == nameof(PageId.WorkshopPublishing));
+            UpdateNavigationTooltips();
             FindNavigationItem(PageId.About).IsEnabled = true;
-            if (settingsOnly && !(HasGetGameRoot && pageHost.Content is WorkshopPublishingPage))
+            if (settingsOnly &&
+                pageHost.Content is not (Settings or About or PathSetupGuide) &&
+                !(HasGetGameRoot && pageHost.Content is WorkshopPublishingPage))
             {
                 primaryNavigation.SelectedIndex = -1;
-                SelectNavigationPage(PageId.Settings);
+                ShowPathSetupGuide();
             }
             if (pages.TryGetValue(PageId.Settings, out var page) && page is Settings settings)
                 settings.UpdatePathStatus();
+            setupGuide?.RefreshState();
+            RefreshLauncherSummary();
+        }
+
+        private void UpdateNavigationTooltips()
+        {
+            if (primaryNavigation is null) return;
+            string disabledHint = LocalizedStrings.Instance.Get("Nav_DisabledPathHint");
+            foreach (var item in primaryNavigation.Items.OfType<ListBoxItem>())
+            {
+                if (item.Tag as string is { } tag && tag != nameof(PageId.ModSubscriptions))
+                {
+                    string baseLabel = LocalizedStrings.Instance.Get("Tab_" + tag);
+                    ToolTip.SetTip(item, item.IsEnabled ? baseLabel : $"{baseLabel} · {disabledHint}");
+                }
+            }
         }
 
         private void GetProfileLoc()
@@ -470,7 +560,7 @@ namespace GOHShaderModdingSupportLauncher
             else AppDiagnostics.Log("Game profile was not found; manual selection is required.");
         }
 
-        private async Task<bool> GetGameRootAsync()
+        private Task<bool> GetGameRootAsync(bool showToastOnDetect = true)
         {
             var libraries = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             // Shortcuts can start in an unrelated working directory
@@ -554,25 +644,13 @@ namespace GOHShaderModdingSupportLauncher
             if (HasGetGameRoot == false)
             {
                 AppDiagnostics.Log("Game installation was not found; manual selection is required.");
-                return false;
+                return Task.FromResult(false);
             }
 
-            string message = $"{i18n.Main_FoundGame0}\n{universalVars.gameDir}\n\n{i18n.Main_FoundGame1}";
-            if (await MessageBox.ConfirmAsync(this, message, i18n.Main_MaunalCheck) != MessageBoxResult.Yes)
-            {
-                // Do not cache a path that the user rejected.
-                HasGetGameRoot = false;
-                universalVars.gameDir = null;
-                universalVars.resourceDir = null;
-                universalVars.localDir = null;
-                universalVars.workshopDir = null;
-                SaveSettings();
-                AppDiagnostics.Log("User declined the detected game path.");
-                return false;
-            }
-            
             if (HasGetProfileLoc) ClearCacheWork();
-            return true;
+            if (showToastOnDetect)
+                ShowToast(LocalizedStrings.Instance.Get("Setup_AutoDetectedToast"), UiSeverity.Success);
+            return Task.FromResult(true);
         }
 
         public void ClearCacheWork()
@@ -740,19 +818,22 @@ namespace GOHShaderModdingSupportLauncher
             }
         }
 
-        private void LanguageSelector_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+        internal void SelectLanguage(string code)
         {
-            if (languageSelector?.SelectedItem is not ComboBoxItem { Tag: string code }) return;
-
             var culture = CultureInfo.GetCultureInfo(code);
             if (LocalizedStrings.Instance.Culture.Name == culture.Name) return;
 
             LocalizedStrings.Instance.SetCulture(culture);
+            UpdateLanguageIndicator();
             if (pages.TryGetValue(PageId.WorkshopPublishing, out var workshop))
                 ((WorkshopPublishingPage)workshop).ApplyLanguage();
             UpdateSubscriptionBadge(subscriptionNoticeCount);
             UpdateNavigationLayout();
+            UpdateNavigationTooltips();
+            UpdateTitleBarUpdateBadge(availableUpdateTag);
+            setupGuide?.RefreshState();
             RefreshModOrigins();
+            RefreshLauncherSummary();
 
             SaveSettings();
         }
@@ -835,6 +916,7 @@ namespace GOHShaderModdingSupportLauncher
             if (pageHost.Content is WorkshopPublishingPage previous && previous != page) previous.Leave();
             pageHost.Content = page;
             if (page is WorkshopPublishingPage workshop) workshop.Enter();
+            if (page is Launcher launcher) launcher.RefreshSummary();
             if (page is ModManager manager) { EnsureModsScanned(); manager.RefreshView(); }
             if (!SuppressSubscriptionActivation && !openingInstalledSubscription && page is ModSubscriptionsPage subscriptions) subscriptions.Activate();
         }
@@ -843,6 +925,7 @@ namespace GOHShaderModdingSupportLauncher
         {
             if (pages.TryGetValue(PageId.ModManager, out var page) && page is ModManager manager)
                 manager.RefreshView();
+            RefreshLauncherSummary();
         }
 
         //when manually close by user, only store the settings

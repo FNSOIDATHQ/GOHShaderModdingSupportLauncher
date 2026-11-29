@@ -151,7 +151,20 @@ public sealed class LocalizedStrings : INotifyPropertyChanged
         nameof(U_OpenWorkshopModFolder),
         nameof(U_MultiplayerSyncDiagnostics),
         nameof(U_Restore),
-        nameof(U_Tab_Game)
+        nameof(U_Tab_Game),
+        nameof(A_CommunityTitle),
+        nameof(A_PageTitle),
+        nameof(L_AutoFixDesc),
+        nameof(L_DismissBanner),
+        nameof(L_ModInfoDesc),
+        nameof(L_MoreActions),
+        nameof(L_OptionsTitle),
+        nameof(L_PageTitle),
+        nameof(L_RunAsAdminDesc),
+        nameof(L_SafeDesc),
+        nameof(L_SummaryShaderActive),
+        nameof(L_SummaryTitle),
+        nameof(Nav_Language)
     ];
 
     private LocalizedStrings() { }
@@ -304,6 +317,19 @@ public sealed class LocalizedStrings : INotifyPropertyChanged
     public string U_MultiplayerSyncDiagnostics => this[nameof(U_MultiplayerSyncDiagnostics)];
     public string U_Restore => this[nameof(U_Restore)];
     public string U_Tab_Game => this[nameof(U_Tab_Game)];
+    public string A_CommunityTitle => this[nameof(A_CommunityTitle)];
+    public string A_PageTitle => this[nameof(A_PageTitle)];
+    public string L_AutoFixDesc => this[nameof(L_AutoFixDesc)];
+    public string L_DismissBanner => this[nameof(L_DismissBanner)];
+    public string L_ModInfoDesc => this[nameof(L_ModInfoDesc)];
+    public string L_MoreActions => this[nameof(L_MoreActions)];
+    public string L_OptionsTitle => this[nameof(L_OptionsTitle)];
+    public string L_PageTitle => this[nameof(L_PageTitle)];
+    public string L_RunAsAdminDesc => this[nameof(L_RunAsAdminDesc)];
+    public string L_SafeDesc => this[nameof(L_SafeDesc)];
+    public string L_SummaryShaderActive => this[nameof(L_SummaryShaderActive)];
+    public string L_SummaryTitle => this[nameof(L_SummaryTitle)];
+    public string Nav_Language => this[nameof(Nav_Language)];
 
     public event PropertyChangedEventHandler? PropertyChanged;
 

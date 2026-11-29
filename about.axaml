@@ -5,97 +5,123 @@
   <Grid>
     <SplitView x:Name="aboutSupportView" PanePlacement="Right" DisplayMode="Inline"
                IsPaneOpen="False" OpenPaneLength="320" Background="Transparent"
-               PaneBackground="#EE242A33">
+               PaneBackground="{DynamicResource AppChromeBrush}">
       <SplitView.Pane>
-        <Grid RowDefinitions="Auto,*" Margin="20,16">
-          <Grid ColumnDefinitions="*,Auto">
-            <TextBlock Text="{Binding D_Title, Source={x:Static local:LocalizedStrings.Instance}}"
-                       FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center"
-                       TextWrapping="Wrap" Margin="0,0,8,0" />
-            <Button x:Name="closeDonationSidebarButton" Grid.Column="1"
-                    Width="36" Height="36" Padding="0" Content="&#xE76C;"
-                    FontFamily="Segoe MDL2 Assets" FontSize="16"
-                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                    ToolTip.Tip="{Binding D_CloseSidebar, Source={x:Static local:LocalizedStrings.Instance}}"
-                    AutomationProperties.Name="{Binding D_CloseSidebar, Source={x:Static local:LocalizedStrings.Instance}}"
-                    Click="CloseDonationSidebar_Click" />
+        <Border BorderBrush="{DynamicResource AppChromeBorderBrush}" BorderThickness="1,0,0,0">
+          <Grid RowDefinitions="Auto,*" Margin="18,16">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <TextBlock Text="{Binding D_Title, Source={x:Static local:LocalizedStrings.Instance}}"
+                         FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"
+                         Foreground="{DynamicResource TextPrimaryBrush}"
+                         TextWrapping="Wrap" />
+              <Button x:Name="closeDonationSidebarButton" Grid.Column="1" Classes="subtle"
+                      Width="32" Height="32" Padding="0" Content="&#xE76C;"
+                      FontFamily="Segoe MDL2 Assets" FontSize="14"
+                      ToolTip.Tip="{Binding D_CloseSidebar, Source={x:Static local:LocalizedStrings.Instance}}"
+                      AutomationProperties.Name="{Binding D_CloseSidebar, Source={x:Static local:LocalizedStrings.Instance}}"
+                      Click="CloseDonationSidebar_Click" />
+            </Grid>
+            <ScrollViewer Grid.Row="1" Margin="0,14,0,0" HorizontalScrollBarVisibility="Disabled">
+              <StackPanel Spacing="12">
+                <TextBlock Text="{Binding D_Message, Source={x:Static local:LocalizedStrings.Instance}}"
+                           FontSize="13.5" LineHeight="21" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                <TextBlock Text="{Binding D_MessageMore, Source={x:Static local:LocalizedStrings.Instance}}"
+                           FontSize="13" LineHeight="20" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                <Button x:Name="koFiButton" Classes="secondary"
+                        Content="{Binding D_KoFi, Source={x:Static local:LocalizedStrings.Instance}}"
+                        HorizontalAlignment="Stretch" FontSize="14" Padding="12,9"
+                        Click="KoFi_Click"
+                        ToolTip.Tip="https://ko-fi.com/federationstudio" />
+                <Button x:Name="mianBaoDuoButton" Classes="secondary"
+                        Content="{Binding D_MianBaoDuo, Source={x:Static local:LocalizedStrings.Instance}}"
+                        HorizontalAlignment="Stretch" FontSize="14" Padding="12,9"
+                        Click="MianBaoDuo_Click"
+                        ToolTip.Tip="https://mbd.pub/o/fedStudio" />
+                <Expander x:Name="alipayDonationExpander" IsExpanded="False"
+                          HorizontalAlignment="Stretch">
+                  <Expander.Header>
+                    <TextBlock Text="{Binding D_AlipayExpand, Source={x:Static local:LocalizedStrings.Instance}}"
+                               FontSize="13.5" TextWrapping="Wrap" />
+                  </Expander.Header>
+                  <StackPanel Margin="0,10,0,0" Spacing="10">
+                    <Border Background="White" Padding="10" CornerRadius="0"
+                            HorizontalAlignment="Center">
+                      <Image x:Name="alipayQrCode"
+                             MaxWidth="220" Stretch="Uniform"
+                             AutomationProperties.Name="{Binding D_Alipay, Source={x:Static local:LocalizedStrings.Instance}}">
+                        <Image.Source>
+                          <!-- Show the official image's QR region with its white quiet zone,
+                               so shrinking the full donation poster does not make the code too small. -->
+                          <CroppedBitmap Source="avares://GOHShaderModdingSupportLauncher/img/donation-alipay.webp"
+                                         SourceRect="250,715,690,690" />
+                        </Image.Source>
+                      </Image>
+                    </Border>
+                  </StackPanel>
+                </Expander>
+                <TextBlock Text="{Binding D_Thanks, Source={x:Static local:LocalizedStrings.Instance}}"
+                           Classes="caption" Margin="0,2,0,8" />
+              </StackPanel>
+            </ScrollViewer>
           </Grid>
-          <ScrollViewer Grid.Row="1" Margin="0,16,0,0" HorizontalScrollBarVisibility="Disabled">
-            <StackPanel Spacing="14">
-              <TextBlock Text="{Binding D_Message, Source={x:Static local:LocalizedStrings.Instance}}"
-                         FontSize="15" LineHeight="24" TextWrapping="Wrap" />
-              <TextBlock Text="{Binding D_MessageMore, Source={x:Static local:LocalizedStrings.Instance}}"
-                         FontSize="15" LineHeight="24" TextWrapping="Wrap" />
-              <Button x:Name="koFiButton" Content="{Binding D_KoFi, Source={x:Static local:LocalizedStrings.Instance}}"
-                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                      FontSize="17" Padding="12,10" Click="KoFi_Click"
-                      ToolTip.Tip="https://ko-fi.com/federationstudio" />
-              <Button x:Name="mianBaoDuoButton" Content="{Binding D_MianBaoDuo, Source={x:Static local:LocalizedStrings.Instance}}"
-                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                      FontSize="17" Padding="12,10" Click="MianBaoDuo_Click"
-                      ToolTip.Tip="https://mbd.pub/o/fedStudio" />
-              <Expander x:Name="alipayDonationExpander" IsExpanded="False"
-                        HorizontalAlignment="Stretch">
-                <Expander.Header>
-                  <TextBlock Text="{Binding D_AlipayExpand, Source={x:Static local:LocalizedStrings.Instance}}"
-                             FontSize="15" TextWrapping="Wrap" />
-                </Expander.Header>
-                <StackPanel Margin="0,12,0,0" Spacing="12">
-                  <Border Background="White" Padding="10" CornerRadius="8"
-                          HorizontalAlignment="Center">
-                    <Image x:Name="alipayQrCode"
-                           MaxWidth="240" Stretch="Uniform"
-                           AutomationProperties.Name="{Binding D_Alipay, Source={x:Static local:LocalizedStrings.Instance}}">
-                      <Image.Source>
-                        <!-- Show the official image's QR region with its white quiet zone,
-                             so shrinking the full donation poster does not make the code too small. -->
-                        <CroppedBitmap Source="avares://GOHShaderModdingSupportLauncher/img/donation-alipay.webp"
-                                       SourceRect="250,715,690,690" />
-                      </Image.Source>
-                    </Image>
-                  </Border>
-                </StackPanel>
-              </Expander>
-              <TextBlock Text="{Binding D_Thanks, Source={x:Static local:LocalizedStrings.Instance}}"
-                         FontSize="14" TextWrapping="Wrap" Margin="0,2,0,8" />
-            </StackPanel>
-          </ScrollViewer>
-        </Grid>
+        </Border>
       </SplitView.Pane>
       <Grid RowDefinitions="Auto,*">
-        <Grid x:Name="collapsedDonationHeader" ColumnDefinitions="*,Auto"
-              IsVisible="{Binding IsVisible, ElementName=openDonationSidebarButton}"
-              HorizontalAlignment="Right" Margin="20,16">
-          <TextBlock x:Name="collapsedDonationTitle"
-                     Text="{Binding D_Title, Source={x:Static local:LocalizedStrings.Instance}}"
-                     FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center"
-                     TextWrapping="Wrap" Margin="0,0,8,0" />
-          <Button x:Name="openDonationSidebarButton" Grid.Column="1" IsVisible="True"
-                  Width="36" Height="36" Padding="0" Content="&#xE76B;"
-                  FontFamily="Segoe MDL2 Assets" FontSize="16"
-                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                  ToolTip.Tip="{Binding D_OpenSidebar, Source={x:Static local:LocalizedStrings.Instance}}"
-                  AutomationProperties.Name="{Binding D_OpenSidebar, Source={x:Static local:LocalizedStrings.Instance}}"
-                  Click="OpenDonationSidebar_Click" />
+        <Grid ColumnDefinitions="*,Auto" Margin="24,18,24,0">
+          <TextBlock Classes="pageTitle" VerticalAlignment="Center"
+                     Text="{Binding A_PageTitle, Source={x:Static local:LocalizedStrings.Instance}}" />
+          <Grid x:Name="collapsedDonationHeader" Grid.Column="1" ColumnDefinitions="Auto,Auto" ColumnSpacing="8"
+                IsVisible="{Binding IsVisible, ElementName=openDonationSidebarButton}">
+            <TextBlock x:Name="collapsedDonationTitle"
+                       Text="{Binding D_Title, Source={x:Static local:LocalizedStrings.Instance}}"
+                       FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"
+                       Foreground="{DynamicResource TextSecondaryBrush}"
+                       TextWrapping="Wrap" />
+            <Button x:Name="openDonationSidebarButton" Grid.Column="1" Classes="secondary" IsVisible="True"
+                    Width="32" Height="32" Padding="0" Content="&#xE76B;"
+                    FontFamily="Segoe MDL2 Assets" FontSize="14"
+                    ToolTip.Tip="{Binding D_OpenSidebar, Source={x:Static local:LocalizedStrings.Instance}}"
+                    AutomationProperties.Name="{Binding D_OpenSidebar, Source={x:Static local:LocalizedStrings.Instance}}"
+                    Click="OpenDonationSidebar_Click" />
+          </Grid>
         </Grid>
         <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Margin="20" HorizontalAlignment="Center" VerticalAlignment="Center"
-                      MaxWidth="760" Spacing="10">
-            <TextBlock Text="{Binding A_BugReport, Source={x:Static local:LocalizedStrings.Instance}}"
-                       FontSize="24" TextAlignment="Center" TextWrapping="Wrap" />
-            <TextBlock Text="{Binding A_Tip, Source={x:Static local:LocalizedStrings.Instance}}"
-                       FontSize="16" TextAlignment="Center" TextWrapping="Wrap" />
-            <Button Click="Github_Click" Content="{Binding A_LinkGithub, Source={x:Static local:LocalizedStrings.Instance}}"
-                    FontSize="22" HorizontalAlignment="Center" />
-            <Image Source="avares://GOHShaderModdingSupportLauncher/img/logo.png"
-                   MaxWidth="300" Height="125" Stretch="Uniform"
-                   HorizontalAlignment="Center" Margin="0,24,0,0"
-                   AutomationProperties.Name="Federation Studio" />
-            <TextBlock x:Name="versionText" FontSize="22" TextAlignment="Center"
-                       TextWrapping="Wrap" Margin="0,4,0,0" />
-            <Button x:Name="checkUpdateButton" Click="CheckUpdate_Click"
-                    Content="{Binding A_CheckUpdate, Source={x:Static local:LocalizedStrings.Instance}}"
-                    FontSize="22" HorizontalAlignment="Center" />
+          <StackPanel Margin="24,18" HorizontalAlignment="Center" VerticalAlignment="Top"
+                      MaxWidth="640" Spacing="14">
+            <!-- Brand & Version Card -->
+            <Border Classes="card" Padding="24,22">
+              <StackPanel Spacing="12" HorizontalAlignment="Center">
+                <Image Source="avares://GOHShaderModdingSupportLauncher/img/logo.png"
+                       MaxWidth="240" Height="96" Stretch="Uniform"
+                       HorizontalAlignment="Center"
+                       AutomationProperties.Name="Federation Studio" />
+                <TextBlock Text="{Binding Title, Source={x:Static local:LocalizedStrings.Instance}}"
+                           FontSize="17" FontWeight="SemiBold" TextAlignment="Center"
+                           Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
+                <TextBlock x:Name="versionText" FontSize="13.5" TextAlignment="Center"
+                           Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                <Button x:Name="checkUpdateButton" Classes="primary" Click="CheckUpdate_Click"
+                        Content="{Binding A_CheckUpdate, Source={x:Static local:LocalizedStrings.Instance}}"
+                        FontSize="14" MinWidth="160" HorizontalAlignment="Center" Margin="0,4,0,0" />
+              </StackPanel>
+            </Border>
+
+            <!-- Community & Feedback Card -->
+            <Border Classes="card">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                <StackPanel Spacing="4" VerticalAlignment="Center">
+                  <TextBlock Classes="sectionTitle"
+                             Text="{Binding A_CommunityTitle, Source={x:Static local:LocalizedStrings.Instance}}" />
+                  <TextBlock Classes="subtitle"
+                             Text="{Binding A_BugReport, Source={x:Static local:LocalizedStrings.Instance}}" />
+                </StackPanel>
+                <Button Grid.Column="1" Classes="secondary" Click="Github_Click"
+                        Content="{Binding A_LinkGithub, Source={x:Static local:LocalizedStrings.Instance}}"
+                        FontSize="14" MinWidth="110" VerticalAlignment="Center" />
+              </Grid>
+            </Border>
           </StackPanel>
         </ScrollViewer>
       </Grid>

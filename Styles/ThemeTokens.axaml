@@ -1,0 +1,50 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Global Sharp Fluent Geometry (Zero Corner Radius) -->
+  <CornerRadius x:Key="ControlCornerRadius">0</CornerRadius>
+  <CornerRadius x:Key="OverlayCornerRadius">0</CornerRadius>
+
+  <!-- Backdrop & Window Chrome -->
+  <SolidColorBrush x:Key="AppBackdropBrush" Color="#151920" />
+  <SolidColorBrush x:Key="AppBackdropScrimBrush" Color="#8C13171E" />
+  <SolidColorBrush x:Key="AppChromeBrush" Color="#DC14181F" />
+  <SolidColorBrush x:Key="AppChromeBorderBrush" Color="#24FFFFFF" />
+
+  <!-- Surfaces -->
+  <SolidColorBrush x:Key="SurfaceCardBrush" Color="#D61C212A" />
+  <SolidColorBrush x:Key="SurfaceCardHoverBrush" Color="#E6242A35" />
+  <SolidColorBrush x:Key="SurfaceElevatedBrush" Color="#E8262C37" />
+  <SolidColorBrush x:Key="SurfaceSubtleBrush" Color="#A6181D25" />
+  <SolidColorBrush x:Key="SurfaceDialogBrush" Color="#1C212A" />
+  <SolidColorBrush x:Key="SurfaceBorderBrush" Color="#29FFFFFF" />
+  <SolidColorBrush x:Key="SurfaceBorderStrongBrush" Color="#42FFFFFF" />
+
+  <!-- Typography Colors -->
+  <SolidColorBrush x:Key="TextPrimaryBrush" Color="#F3F6FA" />
+  <SolidColorBrush x:Key="TextSecondaryBrush" Color="#B6C1D0" />
+  <SolidColorBrush x:Key="TextMutedBrush" Color="#8894A6" />
+
+  <!-- Classic Sharp Fluent Accent -->
+  <SolidColorBrush x:Key="AccentBrush" Color="#0078D4" />
+  <SolidColorBrush x:Key="AccentHoverBrush" Color="#198CE6" />
+  <SolidColorBrush x:Key="AccentPressedBrush" Color="#006CBE" />
+  <SolidColorBrush x:Key="AccentSurfaceBrush" Color="#2E0078D4" />
+  <SolidColorBrush x:Key="AccentBorderBrush" Color="#80198CE6" />
+
+  <!-- Semantic Colors (High contrast on dark surfaces) -->
+  <SolidColorBrush x:Key="SemanticInfoBrush" Color="#4CA6FF" />
+  <SolidColorBrush x:Key="SemanticInfoSurfaceBrush" Color="#260078D4" />
+  <SolidColorBrush x:Key="SemanticInfoBorderBrush" Color="#664CA6FF" />
+
+  <SolidColorBrush x:Key="SemanticSuccessBrush" Color="#34D399" />
+  <SolidColorBrush x:Key="SemanticSuccessSurfaceBrush" Color="#2610B981" />
+  <SolidColorBrush x:Key="SemanticSuccessBorderBrush" Color="#6634D399" />
+
+  <SolidColorBrush x:Key="SemanticWarningBrush" Color="#FBBF24" />
+  <SolidColorBrush x:Key="SemanticWarningSurfaceBrush" Color="#26F59E0B" />
+  <SolidColorBrush x:Key="SemanticWarningBorderBrush" Color="#66FBBF24" />
+
+  <SolidColorBrush x:Key="SemanticDangerBrush" Color="#F87171" />
+  <SolidColorBrush x:Key="SemanticDangerSurfaceBrush" Color="#26EF4444" />
+  <SolidColorBrush x:Key="SemanticDangerBorderBrush" Color="#66F87171" />
+</ResourceDictionary>

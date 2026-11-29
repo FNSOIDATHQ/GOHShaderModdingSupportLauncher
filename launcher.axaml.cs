@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 using System.IO;
 using System.Security.Cryptography;
@@ -20,7 +20,48 @@ namespace GOHShaderModdingSupportLauncher
 
         private void SupportDevelopment_Click(object? sender, RoutedEventArgs e) => main.OpenDonationSidebar();
 
+        private void DismissDonationBanner_Click(object? sender, RoutedEventArgs e) => main.SetDonationBannerHidden(true);
+
+        private void SummaryAccount_Click(object? sender, RoutedEventArgs e) => main.OpenEnvironmentSettings();
+
         internal void RefreshDonationBanner() => donationBanner.IsVisible = main.ShouldShowDonationBanner;
+
+        internal void RefreshSummary()
+        {
+            var t = LocalizedStrings.Instance;
+            int loadedCount = main.universalVars.modLoaded.Count;
+            bool hasShaderMod = main.universalVars.modLoaded.Any(mod => mod.hasShader);
+            summaryModCount.Text = loadedCount > 0
+                ? string.Format(t.Get("L_SummaryMods"), loadedCount)
+                : t.Get("L_SummaryNoMods");
+            summaryShaderBadge.IsVisible = hasShaderMod;
+
+            if (main.PathsReady)
+            {
+                string account = main.ActiveProfileAccountName ?? Path.GetFileName(main.universalVars.profileLoc);
+                summaryAccountText.Text = string.Format(t.Get("L_SummaryProfile"), account);
+                summaryAccountDot.Background = UiThemeBrushes.Resolve("SemanticSuccessBrush", "#34D399");
+                ToolTip.SetTip(summaryAccountButton,
+                    string.Format(t.Get("Nav_StatusTooltipReady"), main.universalVars.gameDir?.FullName ?? "", main.universalVars.profileLoc));
+            }
+            else
+            {
+                summaryAccountText.Text = t.Get("Nav_StatusMissing");
+                summaryAccountDot.Background = UiThemeBrushes.Resolve("SemanticWarningBrush", "#FBBF24");
+                ToolTip.SetTip(summaryAccountButton, t.Get("Nav_StatusTooltipMissing"));
+            }
+
+            UpdateLaunchMethodDescription();
+        }
+
+        private void UpdateLaunchMethodDescription()
+        {
+            if (launchMethodDescription is null) return;
+            var t = LocalizedStrings.Instance;
+            launchMethodDescription.Text = vars.lm == MainWindow.LauncherVars.LaunchMethod.DX101
+                ? t.Get("L_MethodDX101Desc")
+                : t.Get("L_MethodFileReplaceDesc");
+        }
 
         public Launcher(MainWindow owner)
         {
@@ -31,13 +72,22 @@ namespace GOHShaderModdingSupportLauncher
             InitializeComponent();
             RefreshDonationBanner();
 
-
-
             launchMethod.SelectedIndex = (int)vars.lm;
 
             addModInfo.IsChecked = vars.showAddModInfo;
             runAsAdmin.IsChecked = vars.runAsAdmin;
+            AttachedToVisualTree += (_, _) =>
+            {
+                LocalizedStrings.Instance.PropertyChanged += OnLanguageChanged;
+                RefreshSummary();
+            };
+            DetachedFromVisualTree += (_, _) => LocalizedStrings.Instance.PropertyChanged -= OnLanguageChanged;
+            RefreshSummary();
+        }
 
+        private void OnLanguageChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(LocalizedStrings.L_PageTitle)) RefreshSummary();
         }
 
         public static void ReplaceFile(DirectoryInfo resourceDir)
@@ -447,17 +497,19 @@ namespace GOHShaderModdingSupportLauncher
 
         private void LaunchMethod_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
+            if (launchMethod.SelectedIndex < 0) return;
             vars.lm = (MainWindow.LauncherVars.LaunchMethod)launchMethod.SelectedIndex;
+            UpdateLaunchMethodDescription();
         }
 
         private void AddModInfo_Click(object sender, RoutedEventArgs e)
         {
-            vars.showAddModInfo = addModInfo.IsChecked.Value;
+            vars.showAddModInfo = addModInfo.IsChecked == true;
         }
 
         private void RunAsAdmin_Click(object sender, RoutedEventArgs e)
         {
-            vars.runAsAdmin = runAsAdmin.IsChecked.Value;
+            vars.runAsAdmin = runAsAdmin.IsChecked == true;
         }
     }
 }

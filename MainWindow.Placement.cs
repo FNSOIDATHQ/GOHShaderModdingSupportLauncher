@@ -25,7 +25,11 @@ public partial class MainWindow
     private void RestoreWindowPlacement()
     {
         if (InterfacePreferences.DisableWindowPlacement ||
-            InterfacePreferences.WindowPlacement is not { Width: > 0, Height: > 0 } saved) return;
+            InterfacePreferences.WindowPlacement is not { Width: > 0, Height: > 0 } saved)
+        {
+            ClampDefaultSizeToScreen();
+            return;
+        }
 
         var savedPosition = new PixelPoint(saved.X, saved.Y);
         var savedScreen = Screens.All.FirstOrDefault(screen => screen.Bounds.Contains(savedPosition));
@@ -47,6 +51,17 @@ public partial class MainWindow
         Height = height;
         lastWindowPlacement = new(x, y, width, height, saved.IsMaximized);
         if (saved.IsMaximized) WindowState = WindowState.Maximized;
+    }
+
+    private void ClampDefaultSizeToScreen()
+    {
+        var screen = Screens.Primary;
+        if (screen is null || screen.WorkingArea.Width <= 0 || screen.WorkingArea.Height <= 0 || screen.Scaling <= 0)
+            return;
+        var maxLogicalWidth = Math.Max(MinWidth, screen.WorkingArea.Width / screen.Scaling * 0.92);
+        var maxLogicalHeight = Math.Max(MinHeight, screen.WorkingArea.Height / screen.Scaling * 0.92);
+        Width = Math.Min(Width, maxLogicalWidth);
+        Height = Math.Min(Height, maxLogicalHeight);
     }
 
     private void TrackWindowState()

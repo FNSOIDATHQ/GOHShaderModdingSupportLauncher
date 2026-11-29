@@ -58,7 +58,7 @@ public partial class MainWindow
 
     private void LanguageMenu_Click(object? sender, RoutedEventArgs e)
     {
-        if (sender is MenuItem { Tag: string code }) languageSelector.SelectedIndex = code == "zh-CN" ? 1 : 0;
+        if (sender is MenuItem { Tag: string code }) SelectLanguage(code);
     }
 
     protected override void OnSizeChanged(SizeChangedEventArgs e)
@@ -74,17 +74,12 @@ public partial class MainWindow
         if (navigationNarrow != narrow) expandNavigationInNarrowWindow = false;
         navigationNarrow = narrow;
         bool collapsed = InterfacePreferences.NavigationCollapsed || narrow && !expandNavigationInNarrowWindow;
-        bool focusLanguage = collapsed && languagePanel.IsKeyboardFocusWithin;
-        bool focusSelector = !collapsed && languageButton.IsKeyboardFocusWithin;
         // Resizing only changes presentation; it must never overwrite the manual preference.
         mainView.IsPaneOpen = !collapsed;
         mainView.Classes.Set("compactNavigation", collapsed);
         string label = LocalizedStrings.Instance.Get(collapsed ? "Navigation_Expand" : "Navigation_Collapse");
         ToolTip.SetTip(navigationToggle, label);
         AutomationProperties.SetName(navigationToggle, label);
-        languageButton.IsVisible = collapsed;
-        languagePanel.IsVisible = !collapsed;
         subscriptionCompactBadge.IsVisible = collapsed && subscriptionNoticeCount > 0;
-        if (focusLanguage || focusSelector) (collapsed ? (Control)languageButton : languageSelector).Focus(NavigationMethod.Tab);
     }
 }
